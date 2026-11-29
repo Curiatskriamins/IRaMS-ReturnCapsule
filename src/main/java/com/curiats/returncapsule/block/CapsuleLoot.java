@@ -25,11 +25,11 @@ final class CapsuleLoot {
     private static final String TAG_TACZ = "TaCZGenerated";
     private static final String TAG_GENERATED = "LootGenerated";
 
-    private final CapsuleBlockEntity owner;
+    private final SupplyCapsuleBlockEntity owner;
     private Phase phase = Phase.UNASSIGNED;
     private boolean taczItems;
 
-    CapsuleLoot(CapsuleBlockEntity owner) {
+    CapsuleLoot(SupplyCapsuleBlockEntity owner) {
         this.owner = owner;
     }
 

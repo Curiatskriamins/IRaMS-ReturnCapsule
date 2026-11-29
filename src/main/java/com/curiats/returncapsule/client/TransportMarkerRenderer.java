@@ -7,7 +7,7 @@ import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.curiats.returncapsule.entity.TransportCapsuleEntity;
+import com.curiats.returncapsule.entity.MannedCapsuleEntity;
 
 public class TransportMarkerRenderer implements BlockEntityRenderer<TransportMarkerBlockEntity> {
     private static final float[] RED = {1.0F, 0.05F, 0.05F};
@@ -19,7 +19,7 @@ public class TransportMarkerRenderer implements BlockEntityRenderer<TransportMar
     public void render(TransportMarkerBlockEntity blockEntity, float partialTick, PoseStack pose,
                        MultiBufferSource buffer, int packedLight, int overlay) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player != null && minecraft.player.getVehicle() instanceof TransportCapsuleEntity) {
+        if (minecraft.player != null && minecraft.player.getVehicle() instanceof MannedCapsuleEntity) {
             return;
         }
         pose.pushPose();

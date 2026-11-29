@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "returncapsule:item/advanced_dagger_corrosion"
+  }
+}

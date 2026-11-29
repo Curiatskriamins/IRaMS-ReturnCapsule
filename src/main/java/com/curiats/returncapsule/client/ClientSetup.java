@@ -24,8 +24,8 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModEntities.SUPPLY_CAPSULE.get(), CapsuleRenderer::new);
-        event.registerEntityRenderer(ModEntities.TRANSPORT_CAPSULE.get(), TransportCapsuleRenderer::new);
+        event.registerEntityRenderer(ModEntities.SUPPLY_CAPSULE.get(), SupplyCapsuleRenderer::new);
+        event.registerEntityRenderer(ModEntities.TRANSPORT_CAPSULE.get(), MannedCapsuleRenderer::new);
         event.registerEntityRenderer(ModEntities.BOOM.get(), BoomRenderer::new);
         event.registerEntityRenderer(ModEntities.BASE_HUMANOID.get(), HumanoidRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CAPSULE.get(), CapsuleBlockRenderer::new);
@@ -42,6 +42,11 @@ public final class ClientSetup {
                     com.curiats.returncapsule.registry.ModItems.STANDARD_STORAGE_ANCHOR.get(),
                     com.curiats.returncapsule.ReturnCapsuleMod.id("stored"),
                     (stack, level, entity, seed) -> com.curiats.returncapsule.util.AnchorStorage.count(stack));
+            net.minecraft.client.renderer.item.ItemProperties.register(
+                    com.curiats.returncapsule.registry.ModItems.ADVANCED_DAGGER.get(),
+                    com.curiats.returncapsule.ReturnCapsuleMod.id("corrosion"),
+                    (stack, level, entity, seed) ->
+                            com.curiats.returncapsule.item.AdvancedDaggerItem.corrosionMode(stack) ? 1.0F : 0.0F);
 
             CapsuleClientHooks.install(ClientTrail::onFallingTick);
             BoomClientHooks.install(BoomClientTrail::onTick);
@@ -60,7 +65,7 @@ public final class ClientSetup {
 
             @Override
             protected void apply(Void unused, ResourceManager resourceManager, ProfilerFiller profiler) {
-                CapsuleGeoModel.reload();
+                SupplyCapsuleGeoModel.reload();
                 MannedCapsuleGeoModel.reload();
                 BoomGeoModel.reload();
             }

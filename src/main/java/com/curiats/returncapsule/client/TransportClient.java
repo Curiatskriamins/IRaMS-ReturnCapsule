@@ -1,7 +1,7 @@
 package com.curiats.returncapsule.client;
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
-import com.curiats.returncapsule.entity.TransportCapsuleEntity;
+import com.curiats.returncapsule.entity.MannedCapsuleEntity;
 import com.curiats.returncapsule.network.ModNetwork;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -24,14 +24,14 @@ public final class TransportClient {
         }
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
-        boolean riding = player != null && player.getVehicle() instanceof TransportCapsuleEntity;
+        boolean riding = player != null && player.getVehicle() instanceof MannedCapsuleEntity;
 
         boolean useDown = minecraft.options.keyUse.isDown();
         if (riding && !wasRiding) {
 
             wasUseDown = useDown;
         } else if (riding && useDown && !wasUseDown && minecraft.screen == null) {
-            ModNetwork.openTransportMenu(((TransportCapsuleEntity) player.getVehicle()).getId());
+            ModNetwork.openTransportMenu(((MannedCapsuleEntity) player.getVehicle()).getId());
         }
         wasUseDown = useDown;
         wasRiding = riding;

@@ -3,7 +3,7 @@ package com.curiats.returncapsule.item;
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.block.TransportMarkerBlockEntity;
 import com.curiats.returncapsule.compat.BeaconRecords;
-import com.curiats.returncapsule.entity.TransportCapsuleEntity;
+import com.curiats.returncapsule.entity.MannedCapsuleEntity;
 import com.curiats.returncapsule.registry.ModBlocks;
 import com.curiats.returncapsule.util.NetherStars;
 import net.minecraft.core.BlockPos;
@@ -34,6 +34,11 @@ public class TransportDesignatorItem extends Item {
     private static final int MAX_OWNED_HUMANOIDS = 3;
 
     private static final String TAG_CONFIRM_UNTIL = "ConfirmUntil";
+    private static final String TAG_LAST_USE = "LastUseTick";
+
+    private static final int USE_DEBOUNCE_TICKS = 10;
+
+    private static final int MARKER_ARM_TICKS = 600;
     private static final String TAG_LEGACY_DAMAGE = "Damage";
 
     public TransportDesignatorItem(Properties properties) {
@@ -82,6 +87,18 @@ public class TransportDesignatorItem extends Item {
         return Mth.hsvToRgb(ratio / 3.0F, 1.0F, 1.0F);
     }
 
+    /** Holding the button repeats the use every 4 ticks; a short debounce keeps one press to one action. */
+    private static boolean debounced(Level level, ItemStack stack) {
+        CompoundTag tag = stack.getOrCreateTag();
+        long now = level.getGameTime();
+        long last = tag.getLong(TAG_LAST_USE);
+        if (now - last < USE_DEBOUNCE_TICKS) {
+            return true;
+        }
+        tag.putLong(TAG_LAST_USE, now);
+        return false;
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
@@ -93,7 +110,19 @@ public class TransportDesignatorItem extends Item {
         }
 
         ItemStack stack = context.getItemInHand();
+        if (debounced(level, stack)) {
+            return InteractionResult.CONSUME;
+        }
+        if (player.getCooldowns().isOnCooldown(com.curiats.returncapsule.registry.ModItems.TRANSPORT_DESIGNATOR.get())) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                    "message.returncapsule.designator_cooldown"), true);
+            return InteractionResult.CONSUME;
+        }
         BlockPos platform = findPlatform(level, context.getClickedPos());
+        com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info(
+                "[designator] useOn clicked={} platform={} shift={} creative={} charge={}/{}",
+                context.getClickedPos(), platform, player.isShiftKeyDown(), player.isCreative(),
+                migrateCharge(stack), Config.designatorMaxCharge());
         if (platform != null) {
             return rideFromPlatform(level, stack, player, platform);
         }
@@ -108,7 +137,7 @@ public class TransportDesignatorItem extends Item {
     private static InteractionResult rideFromPlatform(Level level, ItemStack stack, ServerPlayer player,
                                                       BlockPos platform) {
         BlockPos landing = platform.above();
-        TransportCapsuleEntity inFlight = TransportCapsuleEntity.find(level, landing);
+        MannedCapsuleEntity inFlight = MannedCapsuleEntity.find(level, landing);
         if (inFlight != null) {
             return inFlight.addPassenger(player) ? InteractionResult.CONSUME : InteractionResult.FAIL;
         }
@@ -129,6 +158,8 @@ public class TransportDesignatorItem extends Item {
             tag.remove(TAG_CONFIRM_UNTIL);
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
                     "message.returncapsule.designator_marked"), true);
+            player.getCooldowns().addCooldown(
+                    com.curiats.returncapsule.registry.ModItems.TRANSPORT_DESIGNATOR.get(), MARKER_ARM_TICKS);
             return InteractionResult.CONSUME;
         }
         if (!player.isShiftKeyDown()) {
@@ -142,9 +173,11 @@ public class TransportDesignatorItem extends Item {
         if (!player.isCreative() && !canPay(player)) {
             return fail(player, "message.returncapsule.designator_payment");
         }
-        if (!(level instanceof ServerLevel server) || !TransportCapsuleEntity.spawn(server, landing, player)) {
+        if (!(level instanceof ServerLevel server) || !MannedCapsuleEntity.spawn(server, landing, player)) {
             return fail(player, "message.returncapsule.designator_spawn");
         }
+        player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                "message.returncapsule.designator_summoned"), true);
         if (!player.isCreative()) {
             NetherStars.consumeOne(player);
         }
@@ -158,6 +191,14 @@ public class TransportDesignatorItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (!(player instanceof ServerPlayer server) || level.isClientSide) {
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+        if (debounced(level, stack)) {
+            return new InteractionResultHolder<>(InteractionResult.CONSUME, stack);
+        }
+        if (player.getCooldowns().isOnCooldown(com.curiats.returncapsule.registry.ModItems.TRANSPORT_DESIGNATOR.get())) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                    "message.returncapsule.designator_cooldown"), true);
+            return new InteractionResultHolder<>(InteractionResult.CONSUME, stack);
         }
         if (getMarkerPos(stack) == null) {
             return new InteractionResultHolder<>(
@@ -191,10 +232,16 @@ public class TransportDesignatorItem extends Item {
             return fail(player, "message.returncapsule.designator_star");
         }
         BlockPos landing = player.blockPosition().above(2);
-        if (!(level instanceof ServerLevel server)
-                || !TransportCapsuleEntity.spawnManned(server, landing, player)) {
+        boolean spawned = level instanceof ServerLevel server
+                && MannedCapsuleEntity.spawnManned(server, landing, player);
+        com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info(
+                "[designator] summon landing={} spawned={} summons={} owned={}",
+                landing, spawned, summons, owned);
+        if (!spawned) {
             return fail(player, "message.returncapsule.designator_spawn");
         }
+        player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                "message.returncapsule.designator_summoned"), true);
         if (!player.isCreative()) {
             NetherStars.consumeOne(player);
         }
@@ -216,11 +263,11 @@ public class TransportDesignatorItem extends Item {
         net.minecraft.world.level.ChunkPos chunk = new net.minecraft.world.level.ChunkPos(marker);
         server.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.PORTAL, chunk, 2, marker);
         server.getChunk(chunk.x, chunk.z);
-        TransportCapsuleEntity inFlight = TransportCapsuleEntity.find(level, marker);
+        MannedCapsuleEntity inFlight = MannedCapsuleEntity.find(level, marker);
         if (inFlight != null) {
             return inFlight.addPassenger(player) ? InteractionResult.CONSUME : InteractionResult.FAIL;
         }
-        return TransportCapsuleEntity.spawn(server, marker, player)
+        return MannedCapsuleEntity.spawn(server, marker, player)
                 ? InteractionResult.CONSUME : InteractionResult.FAIL;
     }
 

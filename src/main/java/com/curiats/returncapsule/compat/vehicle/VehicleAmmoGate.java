@@ -36,7 +36,7 @@ public final class VehicleAmmoGate {
     }
 
     private static boolean decide(Entity entity) {
-        if (entity == null || entity.level().isClientSide() || !Config.VEHICLE_AMMO_FREEZE.get()) {
+        if (entity == null || entity.level().isClientSide() || !Config.vehicleAmmoEnabled()) {
             return false;
         }
         Class<?> type = entity.getClass();

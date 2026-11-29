@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>The set is issued, not salvaged: pieces never wear out. The tag is stamped on every stack that reaches a world, not
  * just on the default instance, because crafting, loot pools and the creative tab each build their stacks differently.</p>
  */
-public class HumanoidArmorItem extends ArmorItem {
+public class HumanoidArmorItem extends ArmorItem implements com.curiats.returncapsule.event.ProtectionSetMarker {
 
     public HumanoidArmorItem(ArmorItem.Type type, Item.Properties properties) {
         super(ModArmorMaterials.BASE_HUMANOID, type, properties);
@@ -28,7 +28,10 @@ public class HumanoidArmorItem extends ArmorItem {
     @Nullable
     public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
         int layer = slot == EquipmentSlot.LEGS ? 2 : 1;
-        return ReturnCapsuleMod.MODID + ":textures/models/armor/base_humanoid_layer_" + layer + ".png";
+        boolean downed = entity instanceof net.minecraft.world.entity.LivingEntity living
+                && com.curiats.returncapsule.event.DownedState.isDowned(living);
+        return ReturnCapsuleMod.MODID + ":textures/models/armor/base_humanoid_layer_" + layer
+                + (downed ? "_downed" : "") + ".png";
     }
 
     @Override

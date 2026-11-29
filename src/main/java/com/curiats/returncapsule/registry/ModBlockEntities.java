@@ -1,7 +1,7 @@
 package com.curiats.returncapsule.registry;
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
-import com.curiats.returncapsule.block.CapsuleBlockEntity;
+import com.curiats.returncapsule.block.SupplyCapsuleBlockEntity;
 import com.curiats.returncapsule.block.MannedCapsuleBlockEntity;
 import com.curiats.returncapsule.block.TransportMarkerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -13,9 +13,9 @@ public final class ModBlockEntities {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, ReturnCapsuleMod.MODID);
 
-    public static final RegistryObject<BlockEntityType<CapsuleBlockEntity>> CAPSULE =
+    public static final RegistryObject<BlockEntityType<SupplyCapsuleBlockEntity>> CAPSULE =
             BLOCK_ENTITIES.register("capsule", () -> BlockEntityType.Builder
-                    .of(CapsuleBlockEntity::new, ModBlocks.CAPSULE.get())
+                    .of(SupplyCapsuleBlockEntity::new, ModBlocks.CAPSULE.get())
                     .build(null));
 
     public static final RegistryObject<BlockEntityType<MannedCapsuleBlockEntity>> MANNED_CAPSULE =

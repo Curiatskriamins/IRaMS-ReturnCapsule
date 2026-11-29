@@ -12,6 +12,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class EntityDiscardGuardMixin {
     @Inject(method = "setRemoved", at = @At("HEAD"), cancellable = true)
     private void returncapsule$refuseDiscard(Entity.RemovalReason reason, CallbackInfo ci) {
+        if (((Object) this) instanceof net.minecraft.world.entity.item.ItemEntity item
+                && !item.level().isClientSide) {
+            net.minecraft.world.item.ItemStack stack = item.getItem();
+            boolean anchor = stack.is(com.curiats.returncapsule.registry.ModItems.STANDARD_STORAGE_ANCHOR.get());
+            boolean bound = com.curiats.returncapsule.util.BoundLoadout.isBound(stack);
+            if ((anchor || bound)
+                    && reason != Entity.RemovalReason.UNLOADED_TO_CHUNK
+                    && reason != Entity.RemovalReason.UNLOADED_WITH_PLAYER
+                    && !stack.isEmpty()
+                    && (reason == Entity.RemovalReason.KILLED || item.isInLava() || item.isOnFire()
+                        || item.getY() < item.level().getMinBuildHeight() - 4)) {
+                ci.cancel();
+                if (anchor) {
+                    com.curiats.returncapsule.event.AnchorProtectionEvents.rescue(item);
+                } else {
+                    com.curiats.returncapsule.event.BoundLoadoutEvents.rescue(item);
+                }
+                return;
+            }
+        }
         if (!((Object) this instanceof NeutralHumanoid humanoid) || humanoid.level().isClientSide) {
             return;
         }

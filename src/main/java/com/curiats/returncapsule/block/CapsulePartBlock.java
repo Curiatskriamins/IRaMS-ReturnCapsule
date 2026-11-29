@@ -179,13 +179,13 @@ public class CapsulePartBlock extends Block {
             return;
         }
         BlockState mainState = level.getBlockState(main);
-        if (!(mainState.getBlock() instanceof CapsuleBlock capsule)) {
+        if (!(mainState.getBlock() instanceof SupplyCapsuleBlock capsule)) {
             return;
         }
         BlockEntity blockEntity = level.getBlockEntity(main);
         if (player != null) {
             capsule.playerWillDestroy(level, main, mainState, player);
-        } else if (blockEntity instanceof CapsuleBlockEntity container && level instanceof ServerLevel serverLevel) {
+        } else if (blockEntity instanceof SupplyCapsuleBlockEntity container && level instanceof ServerLevel serverLevel) {
             container.ensureLootTable();
             net.minecraft.world.Containers.dropContents(serverLevel, main, container);
             container.clearContent();

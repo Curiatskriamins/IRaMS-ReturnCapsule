@@ -28,10 +28,6 @@ public enum SummonTier {
         return "container.returncapsule.capsule." + this.id;
     }
 
-    public String transportKey() {
-        return "container.returncapsule.transport." + this.id;
-    }
-
     public int maxLootStack() {
         return switch (this) {
             case BASIC -> 3;

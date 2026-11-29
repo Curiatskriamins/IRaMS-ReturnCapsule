@@ -1,6 +1,7 @@
 package com.curiats.returncapsule.mixin;
 
 import com.curiats.returncapsule.Config;
+import com.curiats.returncapsule.event.DownedState;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,6 +26,9 @@ public abstract class LivingEntityHealthGuardMixin {
             return;
         }
         if (self.tickCount % 10 != 0) {
+            return;
+        }
+        if (DownedState.isDowned(self)) {
             return;
         }
         float health = self.getHealth();

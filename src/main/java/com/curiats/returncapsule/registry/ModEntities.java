@@ -3,7 +3,7 @@ package com.curiats.returncapsule.registry;
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.entity.BoomEntity;
 import com.curiats.returncapsule.entity.SupplyCapsuleEntity;
-import com.curiats.returncapsule.entity.TransportCapsuleEntity;
+import com.curiats.returncapsule.entity.MannedCapsuleEntity;
 import com.curiats.returncapsule.entity.humanoid.BaseHumanoid;
 import com.curiats.returncapsule.entity.humanoid.HumanoidProfile;
 import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
@@ -28,9 +28,9 @@ public final class ModEntities {
                     .updateInterval(1)
                     .build(ReturnCapsuleMod.id("supply_capsule").toString()));
 
-    public static final RegistryObject<EntityType<TransportCapsuleEntity>> TRANSPORT_CAPSULE =
+    public static final RegistryObject<EntityType<MannedCapsuleEntity>> TRANSPORT_CAPSULE =
             ENTITIES.register("transport_capsule", () -> EntityType.Builder
-                    .<TransportCapsuleEntity>of(TransportCapsuleEntity::new, MobCategory.MISC)
+                    .<MannedCapsuleEntity>of(MannedCapsuleEntity::new, MobCategory.MISC)
                     // The manned model is 2.19 blocks wide at author scale and rendered at twice that, so the box
                     // matches its footprint the same way the supply capsule's box matches its own model width.
                     .sized(4.4F, 4.4F)

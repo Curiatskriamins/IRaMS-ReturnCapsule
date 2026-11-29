@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.network.chat.Component;
 
 /** The manned capsule is a separate block: 5x5 footprint, six slots, its own block entity type. */
-public class MannedCapsuleBlock extends CapsuleBlock {
+public class MannedCapsuleBlock extends SupplyCapsuleBlock {
 
     public MannedCapsuleBlock(Properties properties) {
         super(properties);

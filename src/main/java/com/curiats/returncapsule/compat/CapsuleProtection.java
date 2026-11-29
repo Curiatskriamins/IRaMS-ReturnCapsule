@@ -1,7 +1,7 @@
 package com.curiats.returncapsule.compat;
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
-import com.curiats.returncapsule.entity.TransportCapsuleEntity;
+import com.curiats.returncapsule.entity.MannedCapsuleEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
@@ -33,7 +33,7 @@ public final class CapsuleProtection {
     }
 
     private static boolean isProtected(Player player) {
-        return player.getVehicle() instanceof TransportCapsuleEntity;
+        return player.getVehicle() instanceof MannedCapsuleEntity;
     }
 
     private CapsuleProtection() {

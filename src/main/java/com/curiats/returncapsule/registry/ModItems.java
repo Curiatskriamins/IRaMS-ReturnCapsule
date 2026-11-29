@@ -1,7 +1,7 @@
 package com.curiats.returncapsule.registry;
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
-import com.curiats.returncapsule.item.CapsuleBlockItem;
+import com.curiats.returncapsule.item.SupplyCapsuleBlockItem;
 import com.curiats.returncapsule.item.CapsuleCallerItem;
 import com.curiats.returncapsule.item.HumanoidArmorItem;
 import com.curiats.returncapsule.item.KillMarkerItem;
@@ -22,10 +22,10 @@ public final class ModItems {
             () -> new CapsuleCallerItem(new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<BlockItem> CAPSULE = ITEMS.register("capsule",
-            () -> new CapsuleBlockItem(new Item.Properties().stacksTo(1).fireResistant()));
+            () -> new SupplyCapsuleBlockItem(new Item.Properties().stacksTo(1).fireResistant()));
 
     public static final RegistryObject<BlockItem> MANNED_CAPSULE = ITEMS.register("manned_capsule",
-            () -> new CapsuleBlockItem(ModBlocks.MANNED_CAPSULE,
+            () -> new SupplyCapsuleBlockItem(ModBlocks.MANNED_CAPSULE,
                     new Item.Properties().stacksTo(1).fireResistant()));
 
     public static final RegistryObject<Item> TRANSPORT_DESIGNATOR = ITEMS.register("transport_designator",
@@ -56,6 +56,16 @@ public final class ModItems {
 
     public static final RegistryObject<Item> STANDARD_ISSUE_SWORD = ITEMS.register("standard_issue_sword",
             () -> new com.curiats.returncapsule.item.StandardIssueSwordItem(new Item.Properties()));
+
+    public static final RegistryObject<Item> ADVANCEMENT_FLARE = ITEMS.register("advancement_flare",
+            () -> new Item(new Item.Properties()));
+
+    public static final RegistryObject<Item> INHIBITOR_REMAINS = ITEMS.register("inhibitor_remains",
+            () -> new com.curiats.returncapsule.item.InhibitorRemainsItem(new Item.Properties()));
+
+    public static final RegistryObject<Item> ADVANCED_DAGGER = ITEMS.register("advanced_dagger",
+            () -> new com.curiats.returncapsule.item.AdvancedDaggerItem(
+                    new Item.Properties().stacksTo(1)));
 
     private ModItems() {
     }

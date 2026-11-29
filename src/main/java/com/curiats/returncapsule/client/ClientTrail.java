@@ -3,7 +3,7 @@ package com.curiats.returncapsule.client;
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.entity.FallingCapsuleEntity;
 import com.curiats.returncapsule.entity.SupplyCapsuleEntity;
-import com.curiats.returncapsule.entity.TransportCapsuleEntity;
+import com.curiats.returncapsule.entity.MannedCapsuleEntity;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -20,7 +20,7 @@ public final class ClientTrail {
         }
         if (entity instanceof SupplyCapsuleEntity) {
             supplyTrail(level, entity);
-        } else if (entity instanceof TransportCapsuleEntity transport) {
+        } else if (entity instanceof MannedCapsuleEntity transport) {
             transportPhase(level, transport);
         }
     }
@@ -48,7 +48,7 @@ public final class ClientTrail {
 
     private static final double ATMOSPHERE_BOTTOM = 10_800.0D;
 
-    private static void transportPhase(ClientLevel level, TransportCapsuleEntity entity) {
+    private static void transportPhase(ClientLevel level, MannedCapsuleEntity entity) {
         double remaining = entity.getY() - entity.landingY();
         if (remaining > ATMOSPHERE_TOP) {
             // Space: no particles at all.
@@ -63,10 +63,10 @@ public final class ClientTrail {
     }
 
     /** A ring of flame and black smoke around the hull while it is actually inside the atmosphere. */
-    private static void plasmaRing(ClientLevel level, TransportCapsuleEntity entity) {
+    private static void plasmaRing(ClientLevel level, MannedCapsuleEntity entity) {
         RandomSource random = level.random;
         double y = entity.getY() + 1.5D;
-        float pitch = TransportAttitude.pitchDegrees(entity);
+        float pitch = MannedAttitude.pitchDegrees(entity);
         double cosP = Math.cos(Math.toRadians(pitch));
         double sinP = Math.sin(Math.toRadians(pitch));
         double cosY = Math.cos(Math.toRadians(180.0D - entity.getYRot() + Config.MODEL_YAW_OFFSET.get().floatValue()));
@@ -91,7 +91,7 @@ public final class ClientTrail {
     }
 
     /** Retro rockets burn from the atmosphere bottom all the way down, four nozzles. */
-    private static void retroFlames(ClientLevel level, TransportCapsuleEntity entity) {
+    private static void retroFlames(ClientLevel level, MannedCapsuleEntity entity) {
         RandomSource random = level.random;
         MannedCapsuleGeoModel.forEachThruster(entity, point -> {
             level.addParticle(ParticleTypes.FLAME, true, point.x, point.y, point.z,

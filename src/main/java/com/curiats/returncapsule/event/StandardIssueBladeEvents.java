@@ -58,7 +58,7 @@ public final class StandardIssueBladeEvents {
 
     private static final int PURSUIT_MIN_HITS = 5;
 
-    private static final float PURSUIT_EFFECTIVE_DAMAGE = 10.0F;
+    private static final float PURSUIT_EFFECTIVE_FRACTION = 0.10F;
 
     private static final int REGEN_BAN_TICKS = 1200;
 
@@ -79,6 +79,9 @@ public final class StandardIssueBladeEvents {
         if (target.level().isClientSide || target.isDeadOrDying()) {
             return;
         }
+        if (target instanceof Player) {
+            return; // Players only take the normal swing.
+        }
         if (wielder.getAttackStrengthScale(0.5F) < 0.9F) {
             // Uncharged clicks do not count, so an auto clicker cannot farm the counter.
             return;
@@ -95,14 +98,21 @@ public final class StandardIssueBladeEvents {
         if (hits < PURSUIT_MIN_HITS) {
             return;
         }
-        float startHealth = PURSUIT_START_HEALTH.getOrDefault(id, target.getHealth());
-        float effective = startHealth - target.getHealth();
+        float effective = PURSUIT_START_HEALTH.getOrDefault(id, target.getHealth()) - target.getHealth();
+        // Every completed window starts a new one: keeping the last hit would make the next window skip recording
+        // its start health and report a false zero effective damage.
         PURSUIT_HITS.remove(id);
         PURSUIT_START_HEALTH.remove(id);
-        if (effective >= PURSUIT_EFFECTIVE_DAMAGE) {
+        PURSUIT_LAST_HIT.remove(id);
+        // Every ten charged hits: if the target took less than ten percent of its max health, the blade arms the
+        // pursuit to punch through whatever is soaking the damage.
+        if (effective >= target.getMaxHealth() * PURSUIT_EFFECTIVE_FRACTION) {
             return;
         }
         target.invulnerableTime = 0;
+        var data = target.getPersistentData();
+        data.putInt(ModEffects.TAG_PURSUIT_ACTIVATIONS,
+                data.getInt(ModEffects.TAG_PURSUIT_ACTIVATIONS) + 1);
         target.addEffect(new MobEffectInstance(ModEffects.PURSUIT.get(),
                 ModEffects.PURSUIT_DURATION_TICKS, 0), wielder);
         applyMaxHealthPenalty(target, now);
@@ -117,16 +127,18 @@ public final class StandardIssueBladeEvents {
     private static final java.util.Map<java.util.UUID, Long> PENALTY_UNTIL = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static void applyMaxHealthPenalty(LivingEntity target, long now) {
-        if (target.getMaxHealth() < 150.0F) {
-            return;
-        }
         var attribute = target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
         if (attribute == null) {
             return;
         }
+        float allowed = target.getMaxHealth() - 1.0F;
+        if (allowed <= 0.0F) {
+            return;
+        }
+        double amount = -Math.min(-PENALTY_AMOUNT, allowed);
         if (attribute.getModifier(PENALTY_ID) == null) {
             attribute.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
-                    PENALTY_ID, "returncapsule:blade_penalty", PENALTY_AMOUNT,
+                    PENALTY_ID, "returncapsule:blade_penalty", amount,
                     net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
         }
         PENALTY_UNTIL.put(target.getUUID(), now + REGEN_BAN_TICKS);
@@ -217,7 +229,10 @@ public final class StandardIssueBladeEvents {
             // Pets never lose max health. A sneaking owner swings to trade health into the pet instead: the swing deals
             // no damage, the player pays a share of their max health and the pet gets exactly that back. The payment is
             // limited so the player never drops below a small floor of their own pool.
-            if (wielder instanceof Player player && player.isShiftKeyDown() && Pets.isOwnedBy(target, player)) {
+            if (target instanceof Player) {
+            return; // Players only take the normal blade hit.
+        }
+        if (wielder instanceof Player player && player.isShiftKeyDown() && Pets.isOwnedBy(target, player)) {
                 event.setCanceled(true);
                 float share = player.getMaxHealth()
                         * Config.EQUIPMENT_SUPPORT_HEAL_PERCENT.get().floatValue() / 100.0F;
@@ -227,19 +242,23 @@ public final class StandardIssueBladeEvents {
                 if (cost <= 0.0F) {
                     return;
                 }
-                // Direct health write on purpose: this is a payment, not a hit, so it must not run through armour or the
-                // invulnerability window. The conversion hook leaves it alone while the player is invulnerable, so give
-                // the payment that window for the duration of the write.
-                int previousInvulnerability = player.invulnerableTime;
-                player.invulnerableTime = 20;
+                // Payment, not a hit: flagged so the set health hook leaves the write alone instead of converting it.
+                net.minecraft.server.level.ServerPlayer serverPlayer =
+                        (net.minecraft.server.level.ServerPlayer) player;
+                com.curiats.returncapsule.compat.PlayerEquipment.beginPayment(serverPlayer);
                 try {
                     player.setHealth(player.getHealth() - cost);
                 } finally {
-                    player.invulnerableTime = previousInvulnerability;
+                    com.curiats.returncapsule.compat.PlayerEquipment.endPayment(serverPlayer);
                 }
+                // A payment is still a health drop; account it or the next reconciliation sees an unexplained gap.
+                StandardLock.credit(serverPlayer, cost);
                 target.heal(cost);
             }
             return;
+        }
+        if (target instanceof Player) {
+            return; // Players only take the normal blade hit.
         }
         float percent = (float) (Config.EQUIPMENT_BLADE_PERCENT.get() / 100.0D);
         if (percent <= 0.0F) {
@@ -251,10 +270,6 @@ public final class StandardIssueBladeEvents {
         }
         applying = true;
         try {
-            if (target instanceof Player) {
-                target.hurt(TrueDamage.blade(level, wielder, wielder), strip);
-                return;
-            }
             // Everything else loses max health until the cap. Past the cap nothing else happens: the excess is not
             // turned into true damage, the blade simply stops stripping that target.
             MaxHealthStrip.apply(target, percent,

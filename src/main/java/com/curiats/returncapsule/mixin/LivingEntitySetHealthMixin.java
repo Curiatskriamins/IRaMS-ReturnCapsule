@@ -2,7 +2,7 @@ package com.curiats.returncapsule.mixin;
 
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.compat.PlayerEquipment;
-import com.curiats.returncapsule.entity.TransportCapsuleEntity;
+import com.curiats.returncapsule.entity.MannedCapsuleEntity;
 import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -18,7 +18,7 @@ public abstract class LivingEntitySetHealthMixin {
     @Inject(method = "setHealth", at = @At("HEAD"), cancellable = true)
     private void returncapsule$cancelPassengerSetHealth(float health, CallbackInfo ci) {
         if ((Object) this instanceof ServerPlayer player
-                && player.getVehicle() instanceof TransportCapsuleEntity) {
+                && player.getVehicle() instanceof MannedCapsuleEntity) {
             ci.cancel();
         }
     }
@@ -34,14 +34,37 @@ public abstract class LivingEntitySetHealthMixin {
         if (loss <= 0.0F) {
             return;
         }
-        // Vanilla's own health write happens inside the hurt call, which stamped this tick. A direct write from a mob
-        // can happen on any tick, so the stamp is the only reliable discriminator - invulnerability time is not, since
-        // direct writes usually land while the player is still invulnerable.
-        if (PlayerEquipment.insideHurt(player) || player.isDeadOrDying() || player.isInvulnerable()) {
+        // Deliberate payments (blade support heal) are not damage and must not be converted.
+        if (PlayerEquipment.isPaying(player)) {
+            return;
+        }
+        // Daily last stand: health is locked, so no write other than the locked value may land.
+        Float locked = com.curiats.returncapsule.event.DailyLastStand.lockedHealth(player);
+        if (locked != null) {
+            if (Math.abs(health - locked) > 0.001F) {
+                ci.cancel();
+            }
+            return;
+        }
+        // Inside a hurt call only vanilla's own final write is allowed through (already mitigated by the ladder).
+        // A mod writing health inside the same hurt call is still a bypass and must be converted.
+        // This has to run before the lockdown so /kill and the void can still land their vanilla writes.
+        if (PlayerEquipment.insideHurt(player)) {
+            if (com.curiats.returncapsule.event.PlayerEquipmentDamage.isExpectedHurtWrite(player, health)) {
+                return;
+            }
+        }
+        // Accounting gap lockdown: health cannot be lowered by anything else until it expires.
+        if (com.curiats.returncapsule.event.StandardLock.isLockdownActive(player)
+                && health < player.getHealth()) {
+            ci.cancel();
+            return;
+        }
+        if (player.isDeadOrDying()) {
             return;
         }
         boolean setWorn = Config.EQUIPMENT_SET_ENABLED.get() && PlayerEquipment.wearingFullSet(player);
-        if (TEMP_WRITE_LOG.incrementAndGet() <= 60) {
+        if (Config.ANCHOR_GUARD_DEBUG.get() && TEMP_WRITE_LOG.incrementAndGet() <= 60) {
             com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info("[equipment] direct write loss={} insideHurt={} set={} health={}",
                     loss, PlayerEquipment.insideHurt(player), setWorn, player.getHealth());
         }
@@ -49,10 +72,8 @@ public abstract class LivingEntitySetHealthMixin {
             return;
         }
         ci.cancel();
+        com.curiats.returncapsule.event.ForcedDisplacementGuard.reflectDirect(player, loss);
         if (health <= 0.0F) {
-            // A write to zero is a kill attempt, not a free execution: it runs through the same ladder so the ceiling,
-            // the per second budget and last stand all apply, and vanilla death still happens if the reduced hit really
-            // is lethal.
             PlayerEquipment.convert(player, player.getHealth());
             return;
         }
@@ -73,7 +94,7 @@ public abstract class LivingEntitySetHealthMixin {
                 || living.level().isClientSide) {
             return;
         }
-        if (CONVERTING.get() || living.hurtTime > 0 || living.isDeadOrDying() || living.isInvulnerable()) {
+        if (CONVERTING.get() || living.hurtTime > 0 || living.isDeadOrDying()) {
             return;
         }
         float loss = living.getHealth() - health;
@@ -84,6 +105,7 @@ public abstract class LivingEntitySetHealthMixin {
             return;
         }
         ci.cancel();
+        com.curiats.returncapsule.event.ForcedDisplacementGuard.reflectDirect(living, loss);
         CONVERTING.set(true);
         try {
             LivingEntity attacker = living.getLastHurtByMob();

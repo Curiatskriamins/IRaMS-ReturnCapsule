@@ -1,7 +1,7 @@
 package com.curiats.returncapsule.network;
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
-import com.curiats.returncapsule.entity.TransportCapsuleEntity;
+import com.curiats.returncapsule.entity.MannedCapsuleEntity;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -9,7 +9,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ReturnCapsuleMod.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -25,6 +25,9 @@ public final class ModNetwork {
         CHANNEL.registerMessage(id++, ToggleAnchorGuardMessage.class,
                 ToggleAnchorGuardMessage::encode, ToggleAnchorGuardMessage::decode,
                 ToggleAnchorGuardMessage::handle);
+        CHANNEL.registerMessage(id++, SwitchDaggerModeMessage.class,
+                SwitchDaggerModeMessage::encode, SwitchDaggerModeMessage::decode,
+                SwitchDaggerModeMessage::handle);
     }
 
     public static void openTransportMenu(int entityId) {
@@ -32,7 +35,19 @@ public final class ModNetwork {
     }
 
     public static void toggleAnchorGuard(int slot) {
-        CHANNEL.sendToServer(new ToggleAnchorGuardMessage(slot));
+        CHANNEL.sendToServer(new ToggleAnchorGuardMessage(slot, false));
+    }
+
+    public static void toggleItemAbility(int inventorySlot) {
+        CHANNEL.sendToServer(new ToggleAnchorGuardMessage(inventorySlot, true));
+    }
+
+    public static void switchDaggerMode(int inventorySlot) {
+        CHANNEL.sendToServer(new SwitchDaggerModeMessage(inventorySlot, true));
+    }
+
+    public static void switchDaggerModeFromMenu(int slot) {
+        CHANNEL.sendToServer(new SwitchDaggerModeMessage(slot, false));
     }
 
     public static void sendRagdollStart(int entityId) {
@@ -43,13 +58,14 @@ public final class ModNetwork {
         CHANNEL.sendToServer(new RagdollEndMessage(entityId, position.x, position.y, position.z));
     }
 
-    public record ToggleAnchorGuardMessage(int slot) {
+    public record ToggleAnchorGuardMessage(int slot, boolean inventory) {
         public static void encode(ToggleAnchorGuardMessage message, FriendlyByteBuf buffer) {
             buffer.writeVarInt(message.slot);
+            buffer.writeBoolean(message.inventory);
         }
 
         public static ToggleAnchorGuardMessage decode(FriendlyByteBuf buffer) {
-            return new ToggleAnchorGuardMessage(buffer.readVarInt());
+            return new ToggleAnchorGuardMessage(buffer.readVarInt(), buffer.readBoolean());
         }
 
         public static void handle(ToggleAnchorGuardMessage message,
@@ -57,16 +73,86 @@ public final class ModNetwork {
             net.minecraftforge.network.NetworkEvent.Context context = supplier.get();
             context.enqueueWork(() -> {
                 ServerPlayer player = context.getSender();
-                if (player == null || message.slot < 0 || message.slot >= player.containerMenu.slots.size()) {
+                if (player == null) {
                     return;
                 }
-                net.minecraft.world.item.ItemStack stack = player.containerMenu.getSlot(message.slot).getItem();
-                if (!(stack.getItem() instanceof com.curiats.returncapsule.item.StandardStorageAnchorItem)) {
+                net.minecraft.world.item.ItemStack stack;
+                if (message.inventory) {
+                    if (message.slot < 0 || message.slot >= 41) {
+                        return;
+                    }
+                    stack = player.getInventory().getItem(message.slot);
+                } else {
+                    if (message.slot < 0 || message.slot >= player.containerMenu.slots.size()) {
+                        return;
+                    }
+                    stack = player.containerMenu.getSlot(message.slot).getItem();
+                }
+                if (stack.getItem() instanceof com.curiats.returncapsule.item.StandardStorageAnchorItem) {
+                    com.curiats.returncapsule.item.StandardStorageAnchorItem.toggleGuard(stack);
+                } else if (stack.getItem() instanceof com.curiats.returncapsule.item.AdvancedDaggerItem) {
+                    if (com.curiats.returncapsule.item.AdvancedDaggerItem.corrosionMode(stack)) {
+                        player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                                "message.returncapsule.dagger_aura_locked"), true);
+                        return;
+                    }
+                    com.curiats.returncapsule.item.AdvancedDaggerItem.toggleAura(stack);
+                } else {
                     return;
                 }
-                com.curiats.returncapsule.item.StandardStorageAnchorItem.toggleGuard(stack);
-                player.containerMenu.getSlot(message.slot).setChanged();
+                if (!message.inventory && message.slot < player.containerMenu.slots.size()) {
+                    player.containerMenu.getSlot(message.slot).setChanged();
+                }
                 player.containerMenu.broadcastChanges();
+                player.inventoryMenu.broadcastChanges();
+            });
+            context.setPacketHandled(true);
+        }
+    }
+
+    public record SwitchDaggerModeMessage(int slot, boolean inventory) {
+        public static void encode(SwitchDaggerModeMessage message, FriendlyByteBuf buffer) {
+            buffer.writeVarInt(message.slot);
+            buffer.writeBoolean(message.inventory);
+        }
+
+        public static SwitchDaggerModeMessage decode(FriendlyByteBuf buffer) {
+            return new SwitchDaggerModeMessage(buffer.readVarInt(), buffer.readBoolean());
+        }
+
+        public static void handle(SwitchDaggerModeMessage message,
+                                  java.util.function.Supplier<net.minecraftforge.network.NetworkEvent.Context> supplier) {
+            net.minecraftforge.network.NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> {
+                ServerPlayer player = context.getSender();
+                if (player == null) {
+                    return;
+                }
+                net.minecraft.world.item.ItemStack stack;
+                if (message.inventory) {
+                    if (message.slot < 0 || message.slot >= 41) {
+                        return;
+                    }
+                    stack = player.getInventory().getItem(message.slot);
+                } else {
+                    if (message.slot < 0 || message.slot >= player.containerMenu.slots.size()) {
+                        return;
+                    }
+                    stack = player.containerMenu.getSlot(message.slot).getItem();
+                }
+                if (!(stack.getItem() instanceof com.curiats.returncapsule.item.AdvancedDaggerItem)) {
+                    return;
+                }
+                com.curiats.returncapsule.item.AdvancedDaggerItem.switchMode(stack);
+                boolean corrosion = com.curiats.returncapsule.item.AdvancedDaggerItem.corrosionMode(stack);
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable(corrosion
+                        ? "message.returncapsule.dagger_mode_corrosion"
+                        : "message.returncapsule.dagger_mode_normal"), true);
+                if (!message.inventory && message.slot < player.containerMenu.slots.size()) {
+                    player.containerMenu.getSlot(message.slot).setChanged();
+                }
+                player.containerMenu.broadcastChanges();
+                player.inventoryMenu.broadcastChanges();
             });
             context.setPacketHandled(true);
         }
@@ -86,7 +172,7 @@ public final class ModNetwork {
             net.minecraftforge.network.NetworkEvent.Context context = supplier.get();
             context.enqueueWork(() -> {
                 ServerPlayer player = context.getSender();
-                if (player != null && player.level().getEntity(message.entityId) instanceof TransportCapsuleEntity capsule
+                if (player != null && player.level().getEntity(message.entityId) instanceof MannedCapsuleEntity capsule
                         && (capsule.hasPassenger(player) || player.distanceToSqr(capsule) < 64.0D)) {
                     player.openMenu(capsule);
                 }

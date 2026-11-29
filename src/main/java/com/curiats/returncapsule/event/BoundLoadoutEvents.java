@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -46,6 +47,34 @@ public final class BoundLoadoutEvents {
     private BoundLoadoutEvents() {
     }
 
+    /** Hands a destroyed bound piece back to its owner; false when the owner is offline. */
+    public static boolean rescue(ItemEntity item) {
+        if (!(item.level() instanceof ServerLevel level)) {
+            return false;
+        }
+        ItemStack stack = item.getItem();
+        UUID owner = BoundLoadout.boundOwner(stack);
+        if (owner == null) {
+            return false;
+        }
+        ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner);
+        if (player == null || player.isDeadOrDying() || player.getHealth() <= 0.0F) {
+            return false;
+        }
+        ItemStack copy = stack.copy();
+        if (!player.getInventory().add(copy)) {
+            player.drop(copy, false);
+        }
+        item.setItem(ItemStack.EMPTY);
+        item.discard();
+        return true;
+    }
+
+    /**
+     * A removed bound piece is put back only when the removal happened during another mob's tick (a mod's mob
+     * pulling the armour off). Player actions - taking it off, dropping it, storing it - happen in packet handling
+     * or the player's own tick, so they are left alone.
+     */
     @SubscribeEvent
     public static void onEquipmentChange(LivingEquipmentChangeEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)
@@ -55,40 +84,32 @@ public final class BoundLoadoutEvents {
         if (!BoundLoadout.isBoundTo(event.getFrom(), player) || BoundLoadout.isBoundTo(event.getTo(), player)) {
             return;
         }
-        // Non player removal: the occupied slot (if any) is dropped and the bound piece goes back in.
-        MinecraftServer server = player.getServer();
-        if (server != null) {
-            server.execute(() -> BoundLoadout.restoreArmor(player));
-        }
-    }
-
-    @SubscribeEvent
-    public static void onDrops(LivingDropsEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
-        boolean removed = event.getDrops().removeIf(drop -> BoundLoadout.isBoundTo(drop.getItem(), player));
-        if (removed) {
+        var actor = com.curiats.returncapsule.util.TickingContext.current();
+        if (actor instanceof net.minecraft.world.entity.LivingEntity living
+                && !(living instanceof net.minecraft.world.entity.player.Player)) {
             MinecraftServer server = player.getServer();
             if (server != null) {
                 server.execute(() -> {
-                    BoundLoadout.restoreArmor(player);
-                    BoundLoadout.restoreSword(player);
+                    // The mob may have thrown the piece out: bring that exact stack back instead of copying the template.
+                    if (!rescueTracked(player)) {
+                        BoundLoadout.restoreArmor(player);
+                    }
                 });
             }
         }
     }
 
-    @SubscribeEvent
-    public static void onPickup(EntityItemPickupEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
+    private static boolean rescueTracked(ServerPlayer player) {
+        for (Tracked key : ITEMS) {
+            ServerLevel level = player.getServer().getLevel(key.dimension());
+            if (level == null || !(level.getEntity(key.id()) instanceof ItemEntity item) || !item.isAlive()) {
+                continue;
+            }
+            if (BoundLoadout.isBoundTo(item.getItem(), player) && rescue(item)) {
+                return true;
+            }
         }
-        net.minecraft.world.item.ItemStack stack = event.getItem().getItem();
-        if (BoundLoadout.isBound(stack) && !BoundLoadout.isBoundTo(stack, player)) {
-            // Bound pieces only ever go back to their owner.
-            event.setCanceled(true);
-        }
+        return false;
     }
 
     @SubscribeEvent
@@ -106,6 +127,13 @@ public final class BoundLoadoutEvents {
             return;
         }
         if (BoundLoadout.isBound(item.getItem())) {
+            var actor = com.curiats.returncapsule.util.TickingContext.current();
+            if (actor instanceof net.minecraft.world.entity.LivingEntity living
+                    && !(living instanceof net.minecraft.world.entity.player.Player)
+                    && rescue(item)) {
+                // A mob threw a bound piece out: hand it straight back instead of letting it hit the ground.
+                return;
+            }
             track(item);
         }
     }
@@ -131,22 +159,6 @@ public final class BoundLoadoutEvents {
     }
 
     @SubscribeEvent
-    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            BoundLoadout.restoreArmor(player);
-            BoundLoadout.restoreSword(player);
-        }
-    }
-
-    @SubscribeEvent
-    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            BoundLoadout.restoreArmor(player);
-            BoundLoadout.restoreSword(player);
-        }
-    }
-
-    @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
             return;
@@ -154,12 +166,6 @@ public final class BoundLoadoutEvents {
         tick++;
         if (tick % 5 == 0) {
             liftVoidItems(event.getServer());
-        }
-        if (tick % 100 == 0) {
-            // Safety net for anything destroyed without an event (trash slot, third party containers).
-            for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
-                BoundLoadout.restoreArmor(player);
-            }
         }
     }
 

@@ -18,7 +18,6 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class LivingSetProtection {
 
-    private static final String COTH_IMMUNITY = "srpcothimmunity";
 
     private static final java.util.UUID HEALTH_BONUS_ID =
             java.util.UUID.fromString("a1f0c3d2-8b47-4c1e-9a6d-5e2b7c4d1f30");
@@ -101,10 +100,8 @@ public final class LivingSetProtection {
             return;
         }
         if (PlayerEquipment.wearingFullSet(entity)) {
-            entity.getPersistentData().putInt(COTH_IMMUNITY, 1);
             maintainHealthBonus(entity);
-        } else if (entity.getPersistentData().contains(COTH_IMMUNITY)) {
-            entity.getPersistentData().remove(COTH_IMMUNITY);
+        } else {
             removeHealthBonus(entity);
         }
     }

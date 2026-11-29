@@ -42,6 +42,8 @@ public final class ReturnCapsuleMod {
         ModLootEntries.ENTRY_TYPES.register(modBus);
         ModNetwork.register();
 
+        modBus.addListener(com.curiats.returncapsule.compat.CuriosBridge::bootstrap);
+
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         MinecraftForge.EVENT_BUS.register(this);
     }

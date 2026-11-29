@@ -207,7 +207,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     private static final double LONG_RANGE_HYSTERESIS = 8.0D;
     private static final double AIRBORNE_SWITCH_HEIGHT = 2.0D;
 
-    private static final float SHIELD_BREAK_DAMAGE = 100.0F;
+    private static final float SHIELD_BREAK_DAMAGE = 50.0F;
 
     private static final int BLADE_SKILL_INTERVAL = 200;
 
@@ -886,6 +886,22 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
 
     public void setGunDrawn(boolean drawn) {
         this.gunDrawn = drawn;
+    }
+
+    /** The manned capsule's humanoid always carries a blade and two guns; the guns themselves stay random. */
+    public void equipFixedLoadout() {
+        this.meleeWeapon = HumanoidWeapons.builtinSword();
+        this.rangedWeapon = HumanoidWeapons.startingGun(this.random);
+        this.longRangedWeapon = HumanoidWeapons.startingLongGun(this.random);
+        if (this.rangedWeapon.isEmpty()) {
+            this.rangedWeapon = HumanoidWeapons.startingLongGun(this.random);
+        }
+        if (this.longRangedWeapon.isEmpty()) {
+            this.longRangedWeapon = HumanoidWeapons.startingGun(this.random);
+        }
+        this.stance = Stance.MELEE;
+        this.forceMainHand(this.meleeWeapon.copy());
+        this.setItemSlot(EquipmentSlot.OFFHAND, HumanoidWeapons.builtinShield());
     }
 
     @Override
@@ -1873,9 +1889,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             return false;
         }
 
-        if (!HumanoidWeapons.isShield(this.getOffhandItem())) {
-            return false;
-        }
         return !source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD)
         && !source.is(net.minecraft.world.damagesource.DamageTypes.MAGIC)
         && !source.is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL);
@@ -2176,6 +2189,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         }
         this.stance = Stance.MELEE;
         this.forceMainHand(this.meleeWeapon.copy());
+        this.setItemSlot(EquipmentSlot.OFFHAND, HumanoidWeapons.builtinShield());
     }
 
     private static ItemStack single(ItemStack stack) {

@@ -71,7 +71,7 @@ public final class MannedCapsuleGeoModel {
         }
         pose.pushPose();
         pose.scale(SCALE, SCALE, SCALE);
-        GeoRenderer.render(this.model, pose, buffer.getBuffer(RenderType.entityTranslucent(TEXTURE)),
+        GeoRenderer.render(this.model, pose, buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)),
                 packedLight, overlay, 0.0F);
         if (this.model.hasGlow()) {
             GeoRenderer.render(this.model, pose, buffer.getBuffer(GLOW_LAYER),
@@ -87,11 +87,11 @@ public final class MannedCapsuleGeoModel {
         if (points.length < 3) {
             return;
         }
-        double yaw = Math.toRadians(180.0D - entity.getYRot() + Config.MODEL_YAW_OFFSET.get().floatValue());
+        double yaw = Math.toRadians(360.0D - entity.getYRot() + Config.MODEL_YAW_OFFSET.get().floatValue());
         double cos = Math.cos(yaw);
         double sin = Math.sin(yaw);
-        double pitch = Math.toRadians(entity instanceof com.curiats.returncapsule.entity.TransportCapsuleEntity capsule
-                ? TransportAttitude.pitchDegrees(capsule) : 0.0F);
+        double pitch = Math.toRadians(entity instanceof com.curiats.returncapsule.entity.MannedCapsuleEntity capsule
+                ? MannedAttitude.pitchDegrees(capsule) : 0.0F);
         double cosP = Math.cos(pitch);
         double sinP = Math.sin(pitch);
         for (int index = 0; index + 2 < points.length; index += 3) {

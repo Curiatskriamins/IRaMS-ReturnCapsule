@@ -26,6 +26,8 @@ public final class AnchorStorage {
 
     private static final String TAG_COUNT = "AnchorCount";
 
+    private static final String TAG_HUMANOIDS = "AnchorHumanoids";
+
     private static final String TAG_GUNS = "AnchorGuns";
 
     private static final String TAG_READY = "AnchorReady";
@@ -57,12 +59,13 @@ public final class AnchorStorage {
                     data.getInt(TAG_COUNT), humanoid.isRemoved(), humanoid.isPassenger());
             return false;
         }
-        ListTag guns = data.getList(TAG_GUNS, Tag.TAG_COMPOUND);
-        take(guns, humanoid.getItemInHand(InteractionHand.MAIN_HAND));
-        take(guns, humanoid.getItemInHand(InteractionHand.OFF_HAND));
+        ListTag humanoids = data.getList(TAG_HUMANOIDS, Tag.TAG_COMPOUND);
+        CompoundTag snapshot = new CompoundTag();
+        humanoid.saveWithoutId(snapshot);
+        humanoids.add(snapshot);
         int before = data.getInt(TAG_COUNT);
         data.putInt(TAG_COUNT, before + 1);
-        data.put(TAG_GUNS, guns);
+        data.put(TAG_HUMANOIDS, humanoids);
         if (!humanoid.removeForStorage()) {
             data.putInt(TAG_COUNT, before);
             ReturnCapsuleMod.LOGGER.info("[anchor] store refused: humanoid removal was blocked");
@@ -89,19 +92,21 @@ public final class AnchorStorage {
         if (humanoid == null) {
             return false;
         }
+        CompoundTag data = anchor.getOrCreateTag();
+        ListTag humanoids = data.getList(TAG_HUMANOIDS, Tag.TAG_COMPOUND);
+        if (!humanoids.isEmpty()) {
+            int index = level.random.nextInt(humanoids.size());
+            humanoid.load(humanoids.getCompound(index));
+            humanoids.remove(index);
+            data.put(TAG_HUMANOIDS, humanoids);
+        }
         humanoid.moveTo(position.x, position.y, position.z, level.random.nextFloat() * 360.0F, 0.0F);
         humanoid.setHealth(humanoid.getMaxHealth());
         humanoid.setPersistenceRequired();
         humanoid.setOwnerUUID(player.getUUID());
         humanoid.setItemInHand(InteractionHand.MAIN_HAND, StandardIssueSwordItem.createStack());
-        CompoundTag data = anchor.getOrCreateTag();
-        ListTag guns = data.getList(TAG_GUNS, Tag.TAG_COMPOUND);
-        if (!guns.isEmpty()) {
-            int index = level.random.nextInt(guns.size());
-            humanoid.setItemInHand(InteractionHand.OFF_HAND, ItemStack.of(guns.getCompound(index)));
-            guns.remove(index);
-            data.put(TAG_GUNS, guns);
-        }
+        humanoid.setItemInHand(InteractionHand.OFF_HAND,
+                com.curiats.returncapsule.entity.humanoid.HumanoidWeapons.builtinShield());
         data.putInt(TAG_COUNT, Math.max(0, data.getInt(TAG_COUNT) - 1));
         data.putLong(TAG_READY, gameTime + RELEASE_COOLDOWN_TICKS);
         level.addFreshEntity(humanoid);

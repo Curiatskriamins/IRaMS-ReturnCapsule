@@ -35,6 +35,9 @@ public final class ShockManager {
 
     public static void impact(ServerLevel level, Vec3 origin, double half,
                               @Nullable Entity source, Set<UUID> excluded) {
+        if (!Config.shockEnabled()) {
+            return;
+        }
         AABB area = new AABB(origin.x - half, origin.y - half, origin.z - half,
                 origin.x + half, origin.y + half, origin.z + half);
         int stunTicks = Config.SHOCK_STUN_TICKS.get();

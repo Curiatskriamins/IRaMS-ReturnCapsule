@@ -23,12 +23,14 @@ public final class ModTabs {
                         output.accept(ModItems.CAPSULE.get());
                         output.accept(ModItems.MANNED_CAPSULE.get());
                         output.accept(ModItems.STANDARD_STORAGE_ANCHOR.get());
+                        output.accept(ModItems.INHIBITOR_REMAINS.get());
                         output.accept(ModItems.BASE_HUMANOID_SPAWN_EGG.get());
                         output.accept(ModItems.BASE_HUMANOID_HELMET.get());
                         output.accept(ModItems.BASE_HUMANOID_CHESTPLATE.get());
                         output.accept(ModItems.BASE_HUMANOID_LEGGINGS.get());
                         output.accept(ModItems.BASE_HUMANOID_BOOTS.get());
                         output.accept(com.curiats.returncapsule.item.StandardIssueSwordItem.createStack());
+                        output.accept(ModItems.ADVANCED_DAGGER.get());
                     })
                     .build());
 

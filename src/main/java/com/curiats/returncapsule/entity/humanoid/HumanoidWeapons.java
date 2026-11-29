@@ -79,7 +79,9 @@ public final class HumanoidWeapons {
     }
 
     public static ItemStack builtinShield() {
-        return new ItemStack(Items.SHIELD);
+        ItemStack shield = new ItemStack(Items.SHIELD);
+        shield.getOrCreateTag().putBoolean("Unbreakable", true);
+        return shield;
     }
 
     public static ItemStack startingGun(RandomSource random) {

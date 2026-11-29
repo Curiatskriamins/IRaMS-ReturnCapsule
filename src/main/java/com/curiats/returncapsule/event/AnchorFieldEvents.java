@@ -34,7 +34,6 @@ import java.util.concurrent.ConcurrentHashMap;
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class AnchorFieldEvents {
 
-    private static final String COTH_IMMUNITY = "srpcothimmunity";
 
     /** Pets that currently carry the SRP immunity flag because of an anchor field. */
     private static final Map<UUID, ResourceKey<Level>> FLAGGED_PETS = new ConcurrentHashMap<>();
@@ -124,7 +123,6 @@ public final class AnchorFieldEvents {
                     if (pet.getOwnerUUID() == null) {
                         continue;
                     }
-                    pet.getPersistentData().putInt(COTH_IMMUNITY, 1);
                     FLAGGED_PETS.put(pet.getUUID(), level.dimension());
                 }
             }
@@ -143,7 +141,6 @@ public final class AnchorFieldEvents {
                 continue;
             }
             if (!AnchorField.covers(level, pet.position())) {
-                pet.getPersistentData().remove(COTH_IMMUNITY);
                 iterator.remove();
             }
         }

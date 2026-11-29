@@ -18,6 +18,12 @@ public final class TrueDamage {
             ResourceKey.create(Registries.DAMAGE_TYPE, ReturnCapsuleMod.id("boom_impact"));
     public static final ResourceKey<DamageType> STANDARD_ISSUE_BLADE =
             ResourceKey.create(Registries.DAMAGE_TYPE, ReturnCapsuleMod.id("standard_issue_blade"));
+    public static final ResourceKey<DamageType> STANDARD_LOCK =
+            ResourceKey.create(Registries.DAMAGE_TYPE, ReturnCapsuleMod.id("standard_lock"));
+    public static final ResourceKey<DamageType> STANDARD_REFLECT =
+            ResourceKey.create(Registries.DAMAGE_TYPE, ReturnCapsuleMod.id("standard_reflect"));
+    public static final ResourceKey<DamageType> STRUCTURAL_CORROSION =
+            ResourceKey.create(Registries.DAMAGE_TYPE, ReturnCapsuleMod.id("structural_corrosion"));
 
     public static DamageSource source(ServerLevel level, Entity direct, @Nullable Entity owner) {
         return source(level, CAPSULE_IMPACT, direct, owner);
@@ -29,6 +35,26 @@ public final class TrueDamage {
 
     public static DamageSource blade(ServerLevel level, Entity direct, @Nullable Entity owner) {
         return source(level, STANDARD_ISSUE_BLADE, direct, owner);
+    }
+
+    public static DamageSource lock(ServerLevel level, Entity direct, @Nullable Entity owner) {
+        return source(level, STANDARD_LOCK, direct, owner);
+    }
+
+    public static DamageSource reflect(ServerLevel level, Entity direct, @Nullable Entity owner) {
+        return source(level, STANDARD_REFLECT, direct, owner);
+    }
+
+    public static DamageSource corrosion(ServerLevel level, @Nullable Entity direct, @Nullable Entity owner) {
+        return source(level, STRUCTURAL_CORROSION, direct, owner);
+    }
+
+    /** Reflect damage with no credited entity, so player weapon hooks never treat it as a player hit. */
+    public static DamageSource neutralReflect(ServerLevel level) {
+        Holder<DamageType> holder = level.registryAccess()
+                .registryOrThrow(Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(STANDARD_REFLECT);
+        return new DamageSource(holder, null, null);
     }
 
     private static DamageSource source(ServerLevel level, ResourceKey<DamageType> type,

@@ -1,7 +1,7 @@
 package com.curiats.returncapsule.registry;
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
-import com.curiats.returncapsule.block.CapsuleBlock;
+import com.curiats.returncapsule.block.SupplyCapsuleBlock;
 import com.curiats.returncapsule.block.CapsulePartBlock;
 import com.curiats.returncapsule.block.MannedCapsuleBlock;
 import com.curiats.returncapsule.block.TransportMarkerBlock;
@@ -18,8 +18,8 @@ public final class ModBlocks {
     public static final DeferredRegister<Block> BLOCKS =
             DeferredRegister.create(ForgeRegistries.BLOCKS, ReturnCapsuleMod.MODID);
 
-    public static final RegistryObject<CapsuleBlock> CAPSULE = BLOCKS.register("capsule",
-            () -> new CapsuleBlock(BlockBehaviour.Properties.of()
+    public static final RegistryObject<SupplyCapsuleBlock> CAPSULE = BLOCKS.register("capsule",
+            () -> new SupplyCapsuleBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL)
                     .strength(20.0F, 1200.0F).requiresCorrectToolForDrops()
                     .sound(SoundType.METAL)
@@ -30,7 +30,7 @@ public final class ModBlocks {
                     .isSuffocating((state, level, pos) -> false)
                     .isViewBlocking((state, level, pos) -> false)));
 
-    public static final RegistryObject<CapsuleBlock> MANNED_CAPSULE = BLOCKS.register("manned_capsule",
+    public static final RegistryObject<SupplyCapsuleBlock> MANNED_CAPSULE = BLOCKS.register("manned_capsule",
             () -> new MannedCapsuleBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL)
                     .strength(20.0F, 1200.0F).requiresCorrectToolForDrops()

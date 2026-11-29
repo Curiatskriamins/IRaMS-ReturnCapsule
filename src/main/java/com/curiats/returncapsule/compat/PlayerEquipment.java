@@ -41,17 +41,11 @@ public final class PlayerEquipment {
 
     private static final Map<UUID, Float> BUDGET_TAKEN = new ConcurrentHashMap<>();
 
-    private static final Map<UUID, Long> LAST_STAND_READY = new ConcurrentHashMap<>();
-
     /** Last attacker is only trusted this long, in ticks. */
     private static final int MEMORY_TICKS = 60;
 
     /** Same gate the humanoid uses. */
     private static final int GATE_TICKS = 4;
-
-    private static final long LAST_STAND_COOLDOWN_TICKS = 1800L;
-
-    private static final int LAST_STAND_GRACE_TICKS = 60;
 
     private record Remembered(LivingEntity attacker, long tick) {
     }
@@ -66,6 +60,20 @@ public final class PlayerEquipment {
      * next tick instead of silently disabling the set forever.</p>
      */
     private static final Map<UUID, Integer> HURT_TICK = new ConcurrentHashMap<>();
+
+    private static final java.util.Set<UUID> PAYING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    public static void beginPayment(ServerPlayer player) {
+        PAYING.add(player.getUUID());
+    }
+
+    public static void endPayment(ServerPlayer player) {
+        PAYING.remove(player.getUUID());
+    }
+
+    public static boolean isPaying(ServerPlayer player) {
+        return PAYING.contains(player.getUUID());
+    }
 
     public static void markHurt(ServerPlayer player) {
         HURT_TICK.put(player.getUUID(), player.tickCount);
@@ -109,7 +117,6 @@ public final class PlayerEquipment {
         LAST_HIT_TICK.remove(id);
         BUDGET_SECOND.remove(id);
         BUDGET_TAKEN.remove(id);
-        LAST_STAND_READY.remove(id);
         HURT_TICK.remove(id);
     }
 

@@ -140,7 +140,7 @@ public final class CapsuleStructure {
         if (main == null) {
             return false;
         }
-        if (level.getBlockEntity(main) instanceof CapsuleBlockEntity container
+        if (level.getBlockEntity(main) instanceof SupplyCapsuleBlockEntity container
                 && level instanceof ServerLevel server) {
             container.ensureLootTable();
             Containers.dropContents(server, main, container);

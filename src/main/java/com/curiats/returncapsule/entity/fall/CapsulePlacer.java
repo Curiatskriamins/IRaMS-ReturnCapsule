@@ -1,7 +1,7 @@
 package com.curiats.returncapsule.entity.fall;
 
-import com.curiats.returncapsule.block.CapsuleBlock;
-import com.curiats.returncapsule.block.CapsuleBlockEntity;
+import com.curiats.returncapsule.block.SupplyCapsuleBlock;
+import com.curiats.returncapsule.block.SupplyCapsuleBlockEntity;
 import com.curiats.returncapsule.progress.SummonTier;
 import com.curiats.returncapsule.registry.ModBlocks;
 import com.curiats.returncapsule.registry.ModItems;
@@ -18,7 +18,7 @@ public final class CapsulePlacer {
     public static void withLootTable(ServerLevel level, BlockPos pos, Direction facing,
                                      ResourceLocation lootTable, SummonTier tier) {
         if (place(level, pos, facing, tier)) {
-            if (level.getBlockEntity(pos) instanceof CapsuleBlockEntity capsule) {
+            if (level.getBlockEntity(pos) instanceof SupplyCapsuleBlockEntity capsule) {
                 capsule.setLootTable(lootTable, level.random.nextLong());
             }
         } else {
@@ -34,7 +34,7 @@ public final class CapsulePlacer {
     public static void withItems(ServerLevel level, BlockPos pos, Direction facing,
                                  Container source, SummonTier tier, CapsuleKind kind) {
         if (place(level, pos, facing, tier, kind)) {
-            if (level.getBlockEntity(pos) instanceof CapsuleBlockEntity capsule) {
+            if (level.getBlockEntity(pos) instanceof SupplyCapsuleBlockEntity capsule) {
                 int slots = Math.min(capsule.getContainerSize(), source.getContainerSize());
                 for (int i = 0; i < slots; i++) {
                     capsule.setItem(i, source.getItem(i));
@@ -53,11 +53,11 @@ public final class CapsulePlacer {
     private static boolean place(ServerLevel level, BlockPos pos, Direction facing, SummonTier tier,
                                  CapsuleKind kind) {
         var block = kind == CapsuleKind.MANNED ? ModBlocks.MANNED_CAPSULE.get() : ModBlocks.CAPSULE.get();
-        BlockState state = block.defaultBlockState().setValue(CapsuleBlock.FACING, facing);
+        BlockState state = block.defaultBlockState().setValue(SupplyCapsuleBlock.FACING, facing);
         if (!level.setBlock(pos, state, Block.UPDATE_ALL)) {
             return false;
         }
-        if (level.getBlockEntity(pos) instanceof CapsuleBlockEntity capsule) {
+        if (level.getBlockEntity(pos) instanceof SupplyCapsuleBlockEntity capsule) {
             capsule.setTier(tier);
         }
         return true;

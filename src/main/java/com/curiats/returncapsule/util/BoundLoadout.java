@@ -54,7 +54,7 @@ public final class BoundLoadout {
     }
 
     /** Writes the granted set and the storage anchor into the capsule container. */
-    public static boolean fillCapsule(com.curiats.returncapsule.block.CapsuleBlockEntity capsule,
+    public static boolean fillCapsule(com.curiats.returncapsule.block.SupplyCapsuleBlockEntity capsule,
                                       net.minecraft.server.level.ServerPlayer player) {
         ItemStack[] set = grant(player);
         if (set == null) {

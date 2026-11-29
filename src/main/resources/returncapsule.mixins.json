@@ -13,10 +13,23 @@
         "MobPickupGuardMixin",
         "LivingEntityHealthGuardMixin",
         "ThunderConversionMixin",
-        "ForcedMoveGuardMixin",
-        "ServerLevelTickContextMixin"
+        "ServerLevelTickContextMixin",
+        "FrozenMobSaveMixin",
+        "ServerSwingAuraMixin",
+        "EntityMotionGuardMixin",
+        "CorrodedTeleportGuardMixin",
+        "LivingEntityHealthAccessor",
+        "DownedDeathGuardMixin",
+        "AnchorFieldBlockGuardMixin"
     ],
     "injectors": {
         "defaultRequire": 1
-    }
+    },
+    "client": [
+        "LocalPlayerMovementContextMixin",
+        "ClientEntityMotionGuardMixin",
+        "DownedPhasingClientMixin",
+        "PhasingVisionClientMixin",
+        "PhasingXrayClientMixin"
+    ]
 }

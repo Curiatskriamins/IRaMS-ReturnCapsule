@@ -7,7 +7,11 @@ import com.curiats.returncapsule.item.StandardStorageAnchorItem;
 import com.curiats.returncapsule.registry.ModEffects;
 import com.curiats.returncapsule.registry.ModItems;
 import com.curiats.returncapsule.util.TickingContext;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -63,6 +67,8 @@ public final class ForcedDisplacementGuard {
 
     private static final AtomicBoolean REPORTED_MISSING_CONTEXT = new AtomicBoolean();
 
+
+
     private ForcedDisplacementGuard() {
     }
 
@@ -86,6 +92,10 @@ public final class ForcedDisplacementGuard {
     }
 
     private static boolean computeGuard(Player player, long now) {
+        // During placeNewPlayer the server player exists before its game mode does; isSpectator would NPE there.
+        if (player instanceof ServerPlayer server && server.gameMode == null) {
+            return false;
+        }
         if (player.isSpectator() || !Config.anchorGuardEnabled()) {
             return false;
         }
@@ -102,99 +112,61 @@ public final class ForcedDisplacementGuard {
         return offhand.is(ModItems.STANDARD_STORAGE_ANCHOR.get()) && StandardStorageAnchorItem.guardEnabled(offhand);
     }
 
-    public static boolean hostileRecently(LivingEntity entity) {
-        Long when = HOSTILE_TOUCH.get(entity.getUUID());
-        return when != null && entity.level().getGameTime() - when <= HOSTILE_WINDOW_TICKS;
+    public static boolean isFrozen(LivingEntity entity) {
+        return FROZEN.containsKey(entity.getUUID());
     }
 
-    public static Trace traceSource(LivingEntity victim) {
-        var actor = TickingContext.current();
-        if (actor == null && REPORTED_MISSING_CONTEXT.compareAndSet(false, true)) {
-            ReturnCapsuleMod.LOGGER.debug("[guard] tick context unavailable, forced displacement tracing falls back "
-                    + "to heuristics; the guards will only block, never punish");
+    /**
+     * A server side teleport is a forced move only when it happens inside a hostile entity's own tick. Ender pearls,
+     * commands, portals and the player's own teleports happen outside such a tick and stay allowed.
+     */
+    public static void debug(String message, Object... args) {
+        if (Config.anchorGuardDebug()) {
+            ReturnCapsuleMod.LOGGER.info("[guard] " + message, args);
         }
-        if (actor instanceof Projectile projectile
-                && projectile.getOwner() instanceof LivingEntity owner
-                && owner != victim && owner instanceof Enemy && owner.isAlive()) {
-            return new Trace(owner, true);
-        }
-        if (actor instanceof LivingEntity living && living != victim && living instanceof Enemy && living.isAlive()) {
-            return new Trace(living, true);
-        }
-        LivingEntity remembered = LAST_ATTACKER.get(victim.getUUID());
-        if (validSource(victim, remembered)) {
-            return new Trace(remembered, false);
-        }
-        LivingEntity attacker = victim.getLastHurtByMob();
-        if (validSource(victim, attacker)) {
-            return new Trace(attacker, false);
-        }
-        if (!(victim.level() instanceof ServerLevel level)) {
-            return Trace.NONE;
-        }
-        AABB area = victim.getBoundingBox().inflate(TRACE_RADIUS);
-        List<Mob> nearby = level.getEntitiesOfClass(Mob.class, area, mob -> mob instanceof Enemy && mob.isAlive());
-        Mob best = null;
-        double bestDistance = Double.MAX_VALUE;
-        for (Mob mob : nearby) {
-            if (mob.getTarget() != victim && mob.getLastHurtByMob() != victim) {
-                continue;
-            }
-            double distance = mob.distanceToSqr(victim);
-            if (distance < bestDistance) {
-                bestDistance = distance;
-                best = mob;
+    }
+
+    /** Counts every entity of the player's level, split by the categories the guard cares about. */
+    public static int report(CommandSourceStack source, ServerPlayer player) {
+        source.sendSuccess(() -> Component.literal("[guard] enabled=" + Config.anchorGuardEnabled()
+                + " teleport=" + Config.anchorGuardTeleport()
+                + " reflect=" + Config.anchorGuardReflect()
+                + " debug=" + Config.anchorGuardDebug()), false);
+        source.sendSuccess(() -> Component.literal("[guard] player hasGuard=" + hasGuard(player)
+                + " control=" + TICKS.size()
+                + " touches=" + HOSTILE_TOUCH.size()), false);
+        ServerLevel level = player.serverLevel();
+        int total = 0;
+        int enemies = 0;
+        int bosses = 0;
+        int targeting = 0;
+        for (Entity entity : level.getAllEntities()) {
+            total++;
+            if (entity instanceof LivingEntity living) {
+                if (living instanceof Enemy) {
+                    enemies++;
+                }
+                if (BossBars.hasBar(living)) {
+                    bosses++;
+                }
+                if (living instanceof Mob mob && mob.getTarget() == player) {
+                    targeting++;
+                }
             }
         }
-        return best == null ? Trace.NONE : new Trace(best, false);
+        int totalFinal = total;
+        int enemiesFinal = enemies;
+        int bossesFinal = bosses;
+        int targetingFinal = targeting;
+        source.sendSuccess(() -> Component.literal("[guard] level=" + level.dimension().location()
+                + " entities=" + totalFinal + " enemy=" + enemiesFinal
+                + " bossBar=" + bossesFinal + " targetingYou=" + targetingFinal), false);
+        return totalFinal;
     }
 
-    private static boolean validSource(LivingEntity victim, LivingEntity source) {
-        return source != null
-                && source != victim
-                && source.isAlive()
-                && source instanceof Enemy
-                && source.distanceToSqr(victim) <= 1024.0D;
-    }
-
-    public static void begin(LivingEntity victim, Trace trace) {
-        if (victim.level().isClientSide || !hasGuard(victim) || trace.source() == null) {
-            return;
-        }
-        if (!trace.exact()) {
-            return;
-        }
-        var typeId = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(trace.source().getType());
-        if (BossBars.hasBar(trace.source())
-                || (typeId != null && Config.anchorGuardBoss(typeId.toString()))) {
-            return;
-        }
-        TICKS.put(trace.source().getUUID(), CONTROL_TICKS);
-        CONTROL_DEADLINE.put(trace.source().getUUID(),
-                trace.source().level().getGameTime() + CONTROL_TICKS * 4L);
-        SOURCES.put(trace.source().getUUID(), trace.source());
-    }
-
-    @SubscribeEvent
-    public static void onTeleport(EntityTeleportEvent event) {
-        if (event instanceof EntityTeleportEvent.TeleportCommand) {
-            return;
-        }
-        if (!(event.getEntity() instanceof LivingEntity victim) || victim.level().isClientSide) {
-            return;
-        }
-        if (!hasGuard(victim) || !hostileRecently(victim)) {
-            return;
-        }
-        if (victim instanceof net.minecraft.server.level.ServerPlayer player && player.isChangingDimension()) {
-            return;
-        }
-        Trace trace = traceSource(victim);
-        if (!trace.exact()) {
-            return;
-        }
-        event.setCanceled(true);
-        begin(victim, trace);
+    public static boolean itemWindowActive(ServerPlayer player) {
+        Long until = WHITELIST_UNTIL.get(player.getUUID());
+        return until != null && player.level().getGameTime() < until;
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -212,15 +184,40 @@ public final class ForcedDisplacementGuard {
         if (!Config.anchorGuardReflect()) {
             return;
         }
-        float cap = victim.getMaxHealth() * 0.05F;
-        if (event.getAmount() <= cap) {
+        if (!event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)) {
             return;
         }
-        float remaining = attacker.getHealth() - event.getAmount();
-        if (remaining <= 0.0F) {
-            attacker.die(event.getSource());
-        } else {
-            attacker.setHealth(remaining);
+        reflect(victim, attacker, event.getSource(), event.getAmount());
+    }
+
+    /** A direct health write carries no source of its own, so the last hostile attacker is the one that pays. */
+    public static void reflectDirect(LivingEntity victim, float loss) {
+        if (!Config.anchorGuardReflect() || loss <= 0.0F) {
+            return;
+        }
+        LivingEntity attacker = LAST_ATTACKER.get(victim.getUUID());
+        if (attacker instanceof net.minecraft.world.entity.player.Player) {
+            return; // Players only ever deal their normal attack.
+        }
+        if (attacker == null || !attacker.isAlive() || attacker == victim) {
+            return;
+        }
+        reflect(victim, attacker, attacker.damageSources().mobAttack(attacker), loss);
+    }
+
+    private static void reflect(LivingEntity victim, LivingEntity attacker, net.minecraft.world.damagesource.DamageSource source,
+                                float amount) {
+        if (!victim.isAlive() || !attacker.isAlive()) {
+            return;
+        }
+        // True damage, but still through hurt so the mob's death handling, animation, loot and message all run.
+        attacker.invulnerableTime = 0;
+        if (victim.level() instanceof ServerLevel level) {
+            attacker.hurt(com.curiats.returncapsule.util.TrueDamage.neutralReflect(level),
+                    Math.max(amount, 0.1F));
+        }
+        if (attacker.isAlive() && attacker.getHealth() > attacker.getMaxHealth()) {
+            attacker.setHealth(attacker.getMaxHealth());
         }
     }
 
@@ -330,6 +327,7 @@ public final class ForcedDisplacementGuard {
         LAST_ATTACKER.remove(id);
         GUARD_TICK.remove(id);
         GUARD_VALUE.remove(id);
+        com.curiats.returncapsule.util.Pets.forget(id);
         releaseFreeze(entity);
     }
 
@@ -345,6 +343,7 @@ public final class ForcedDisplacementGuard {
         FROZEN.remove(id);
         GUARD_TICK.remove(id);
         GUARD_VALUE.remove(id);
+        com.curiats.returncapsule.util.Pets.forget(id);
     }
 
     @SubscribeEvent

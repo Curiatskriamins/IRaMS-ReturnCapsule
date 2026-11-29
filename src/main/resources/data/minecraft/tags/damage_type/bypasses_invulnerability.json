@@ -2,6 +2,9 @@
   "values": [
     "returncapsule:capsule_impact",
     "returncapsule:boom_impact",
-    "returncapsule:standard_issue_blade"
+    "returncapsule:standard_issue_blade",
+    "returncapsule:standard_lock",
+    "returncapsule:standard_reflect",
+    "returncapsule:structural_corrosion"
   ]
 }

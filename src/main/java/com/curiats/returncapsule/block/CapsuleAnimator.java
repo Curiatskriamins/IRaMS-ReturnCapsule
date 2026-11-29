@@ -9,48 +9,48 @@ final class CapsuleAnimator {
     private static final String TAG_STATE = "AnimState";
     private static final String TAG_START = "AnimStart";
 
-    private final CapsuleBlockEntity owner;
-    private CapsuleBlockEntity.AnimState state = CapsuleBlockEntity.AnimState.CLOSED;
+    private final SupplyCapsuleBlockEntity owner;
+    private SupplyCapsuleBlockEntity.AnimState state = SupplyCapsuleBlockEntity.AnimState.CLOSED;
     private long startTick;
 
-    CapsuleAnimator(CapsuleBlockEntity owner) {
+    CapsuleAnimator(SupplyCapsuleBlockEntity owner) {
         this.owner = owner;
     }
 
-    CapsuleBlockEntity.AnimState state() {
+    SupplyCapsuleBlockEntity.AnimState state() {
         return this.state;
     }
 
     void open() {
         if (this.owner.getLevel() == null || this.owner.getLevel().isClientSide
-                || this.state != CapsuleBlockEntity.AnimState.CLOSED) {
+                || this.state != SupplyCapsuleBlockEntity.AnimState.CLOSED) {
             return;
         }
-        this.state = CapsuleBlockEntity.AnimState.OPENING;
+        this.state = SupplyCapsuleBlockEntity.AnimState.OPENING;
         this.startTick = this.owner.getLevel().getGameTime();
         this.sync();
     }
 
     void close() {
         if (this.owner.getLevel() == null || this.owner.getLevel().isClientSide
-                || this.state == CapsuleBlockEntity.AnimState.CLOSED
-                || this.state == CapsuleBlockEntity.AnimState.CLOSING) {
+                || this.state == SupplyCapsuleBlockEntity.AnimState.CLOSED
+                || this.state == SupplyCapsuleBlockEntity.AnimState.CLOSING) {
             return;
         }
-        this.state = CapsuleBlockEntity.AnimState.CLOSING;
+        this.state = SupplyCapsuleBlockEntity.AnimState.CLOSING;
         this.startTick = this.owner.getLevel().getGameTime();
         this.sync();
     }
 
     void tick(ServerLevel level) {
         long elapsed = level.getGameTime() - this.startTick;
-        if (this.state == CapsuleBlockEntity.AnimState.OPENING
+        if (this.state == SupplyCapsuleBlockEntity.AnimState.OPENING
                 && elapsed >= Config.CAPSULE_OPEN_TICKS.get()) {
-            this.state = CapsuleBlockEntity.AnimState.OPEN;
+            this.state = SupplyCapsuleBlockEntity.AnimState.OPEN;
             this.sync();
-        } else if (this.state == CapsuleBlockEntity.AnimState.CLOSING
+        } else if (this.state == SupplyCapsuleBlockEntity.AnimState.CLOSING
                 && elapsed >= Config.CAPSULE_CLOSE_TICKS.get()) {
-            this.state = CapsuleBlockEntity.AnimState.CLOSED;
+            this.state = SupplyCapsuleBlockEntity.AnimState.CLOSED;
             this.sync();
         }
     }
@@ -99,14 +99,14 @@ final class CapsuleAnimator {
         this.load(tag);
     }
 
-    private static CapsuleBlockEntity.AnimState readState(CompoundTag tag) {
+    private static SupplyCapsuleBlockEntity.AnimState readState(CompoundTag tag) {
         if (!tag.contains(TAG_STATE)) {
-            return CapsuleBlockEntity.AnimState.CLOSED;
+            return SupplyCapsuleBlockEntity.AnimState.CLOSED;
         }
         try {
-            return CapsuleBlockEntity.AnimState.valueOf(tag.getString(TAG_STATE));
+            return SupplyCapsuleBlockEntity.AnimState.valueOf(tag.getString(TAG_STATE));
         } catch (IllegalArgumentException exception) {
-            return CapsuleBlockEntity.AnimState.CLOSED;
+            return SupplyCapsuleBlockEntity.AnimState.CLOSED;
         }
     }
 }

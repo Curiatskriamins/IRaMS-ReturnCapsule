@@ -1,5 +1,6 @@
 package com.curiats.returncapsule.client;
 
+import com.curiats.returncapsule.item.AdvancedDaggerItem;
 import com.curiats.returncapsule.item.StandardStorageAnchorItem;
 import com.curiats.returncapsule.network.ModNetwork;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -26,10 +27,36 @@ public final class AnchorInventoryToggle {
             return;
         }
         ItemStack stack = slot.getItem();
-        if (!(stack.getItem() instanceof StandardStorageAnchorItem)) {
+        if (!(stack.getItem() instanceof StandardStorageAnchorItem)
+                && !(stack.getItem() instanceof AdvancedDaggerItem)) {
             return;
         }
-        ModNetwork.toggleAnchorGuard(screen.getMenu().slots.indexOf(slot));
+        net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
+        boolean dagger = stack.getItem() instanceof AdvancedDaggerItem;
+        boolean shift = net.minecraft.client.gui.screens.Screen.hasShiftDown();
+        if (dagger && shift && !(minecraft.player != null
+                && slot.container == minecraft.player.getInventory())) {
+            // Creative picker slots are client-side copies; switching their mode would not persist.
+            if (screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen) {
+                event.setCanceled(true);
+                return;
+            }
+        }
+        int index = minecraft.player != null && slot.container == minecraft.player.getInventory()
+                ? slot.getContainerSlot()
+                : screen.getMenu().slots.indexOf(slot);
+        boolean inventory = minecraft.player != null && slot.container == minecraft.player.getInventory();
+        if (dagger && shift) {
+            if (inventory) {
+                ModNetwork.switchDaggerMode(index);
+            } else {
+                ModNetwork.switchDaggerModeFromMenu(index);
+            }
+        } else if (inventory) {
+            ModNetwork.toggleItemAbility(index);
+        } else {
+            ModNetwork.toggleAnchorGuard(index);
+        }
         event.setCanceled(true);
     }
 

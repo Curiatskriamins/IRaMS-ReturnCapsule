@@ -3,6 +3,7 @@ package com.curiats.returncapsule.event;
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.compat.PlayerEquipment;
+import com.curiats.returncapsule.registry.ModEffects;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,7 +29,6 @@ public final class PlayerEquipmentEffects {
 
     private static final Set<UUID> GRANTED_REGENERATION = ConcurrentHashMap.newKeySet();
 
-    private static final String COTH_IMMUNITY = "srpcothimmunity";
 
     /** Fixed id so the modifier can always be found and removed again. */
     private static final UUID HEALTH_BONUS_ID = UUID.fromString("d4c1a8b9-5f6e-4b3a-9c7d-2e1f0a9b8c7d");
@@ -53,6 +53,9 @@ public final class PlayerEquipmentEffects {
     /** Shared with the anchor field so pets are filtered by exactly the same list as the player. */
     public static boolean isBlocked(MobEffectInstance instance) {
         MobEffect effect = instance.getEffect();
+        if (effect == ModEffects.DOWNED.get()) {
+            return false;
+        }
         ResourceLocation id = BuiltInRegistries.MOB_EFFECT.getKey(effect);
         String key = id == null ? "" : id.toString();
         List<? extends String> blocked = Config.EQUIPMENT_BLOCKED_EFFECTS.get();
@@ -89,14 +92,6 @@ public final class PlayerEquipmentEffects {
         }
         if (player.tickCount % 20 != 0) {
             return;
-        }
-
-        if (Config.EQUIPMENT_COTH_IMMUNITY.get()) {
-            if (fullSet) {
-                player.getPersistentData().putInt(COTH_IMMUNITY, 1);
-            } else if (player.getPersistentData().contains(COTH_IMMUNITY)) {
-                player.getPersistentData().remove(COTH_IMMUNITY);
-            }
         }
 
         boolean wanted = Config.EQUIPMENT_REGEN_ENABLED.get()
