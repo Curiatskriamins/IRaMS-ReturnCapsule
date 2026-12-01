@@ -25,9 +25,18 @@ public abstract class AnchorFieldBlockGuardMixin {
 
     @Inject(method = "setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z",
             at = @At("HEAD"), cancellable = true, require = 0)
-    private void returncapsule$guardMobSetAir(BlockPos pos, BlockState state, int flags,
-                                              CallbackInfoReturnable<Boolean> cir) {
-        if (state.isAir() && AnchorFieldProtection.shouldBlockDestruction((Level) (Object) this, pos)) {
+    private void returncapsule$guardMobSetBlock(BlockPos pos, BlockState state, int flags,
+                                                CallbackInfoReturnable<Boolean> cir) {
+        if (AnchorFieldProtection.shouldBlockDestruction((Level) (Object) this, pos)) {
+            cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z",
+            at = @At("HEAD"), cancellable = true, require = 0)
+    private void returncapsule$guardMobSetBlockFlags(BlockPos pos, BlockState state, int flags, int recursion,
+                                                     CallbackInfoReturnable<Boolean> cir) {
+        if (AnchorFieldProtection.shouldBlockDestruction((Level) (Object) this, pos)) {
             cir.setReturnValue(false);
         }
     }

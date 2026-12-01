@@ -8,10 +8,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingConversionEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
@@ -53,14 +56,15 @@ public final class AnchorFieldEvents {
 
     @SubscribeEvent
     public static void onEffect(MobEffectEvent.Applicable event) {
-        if (!(event.getEntity() instanceof TamableAnimal pet) || !(pet.level() instanceof ServerLevel level)) {
-            return;
-        }
-        if (pet.getOwnerUUID() == null || !AnchorField.covers(level, pet.position())) {
+        if (!(event.getEntity().level() instanceof ServerLevel level)
+                || !AnchorField.covers(level, event.getEntity().position())) {
             return;
         }
         MobEffectInstance instance = event.getEffectInstance();
         if (instance == null) {
+            return;
+        }
+        if (!(event.getEntity() instanceof TamableAnimal pet) || pet.getOwnerUUID() == null) {
             return;
         }
         if (PlayerEquipmentEffects.isBlocked(instance)) {

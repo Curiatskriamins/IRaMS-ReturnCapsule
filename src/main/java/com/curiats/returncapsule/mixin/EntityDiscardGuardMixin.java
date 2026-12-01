@@ -12,6 +12,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class EntityDiscardGuardMixin {
     @Inject(method = "setRemoved", at = @At("HEAD"), cancellable = true)
     private void returncapsule$refuseDiscard(Entity.RemovalReason reason, CallbackInfo ci) {
+        if (com.curiats.returncapsule.event.ConversionGuard.bypassing()
+                || com.curiats.returncapsule.util.MobDespawnContext.inside()) {
+            return;
+        }
         if (((Object) this) instanceof net.minecraft.world.entity.item.ItemEntity item
                 && !item.level().isClientSide) {
             net.minecraft.world.item.ItemStack stack = item.getItem();

@@ -45,6 +45,30 @@ public final class DaggerCombatEvents {
 
     private static final int HITS_PER_DRAIN = 20;
 
+    /** Last time the player used an item or right clicked a block; a swing right after that is not an attack. */
+    private static final Map<java.util.UUID, Long> LAST_RIGHT_CLICK = new ConcurrentHashMap<>();
+
+    private static void markRightClick(net.minecraft.world.entity.player.Player player) {
+        if (player != null) {
+            LAST_RIGHT_CLICK.put(player.getUUID(), player.level().getGameTime());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRightClickBlock(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        markRightClick(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void onRightClickItem(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem event) {
+        markRightClick(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void onRightClickEntity(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
+        markRightClick(event.getEntity());
+    }
+
     private DaggerCombatEvents() {
     }
 
@@ -54,6 +78,11 @@ public final class DaggerCombatEvents {
 
     /** Called from the swing packet mixin; aura on means every swing sweeps, even through walls and air. */
     public static void onSwing(ServerPlayer player) {
+        // Right clicking a block/item also sends one animation packet; consume only that swing.
+        Long lastUse = LAST_RIGHT_CLICK.remove(player.getUUID());
+        if (lastUse != null && player.level().getGameTime() - lastUse <= 1L) {
+            return;
+        }
         ItemStack main = player.getMainHandItem();
         if (!(main.getItem() instanceof AdvancedDaggerItem) || AdvancedDaggerItem.corrosionMode(main)
                 || !AdvancedDaggerItem.auraEnabled(main)) {
@@ -231,6 +260,7 @@ public final class DaggerCombatEvents {
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        LAST_RIGHT_CLICK.remove(event.getEntity().getUUID());
         TOXIN_UNTIL.remove(event.getEntity().getUUID());
     }
 

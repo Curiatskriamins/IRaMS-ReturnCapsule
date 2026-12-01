@@ -99,7 +99,7 @@ public final class CuriosBridge {
                 return;
             }
             for (Object arg : args) {
-                if (arg instanceof ServerPlayer player) {
+                if (arg instanceof net.minecraft.world.entity.player.Player player) {
                     InhibitorRemains.noteCurio(player);
                     return;
                 }
@@ -108,7 +108,7 @@ public final class CuriosBridge {
                 try {
                     Method entity = args[0].getClass().getMethod("entity");
                     Object value = entity.invoke(args[0]);
-                    if (value instanceof ServerPlayer player) {
+                    if (value instanceof net.minecraft.world.entity.player.Player player) {
                         InhibitorRemains.noteCurio(player);
                     }
                 } catch (ReflectiveOperationException ignored) {

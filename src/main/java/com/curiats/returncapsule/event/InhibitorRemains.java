@@ -55,7 +55,7 @@ public final class InhibitorRemains {
 
     private static final int SLOWNESS_FALLBACK_AMPLIFIER = 2;
 
-    private static final Map<UUID, Integer> CURIO_TICK = new HashMap<>();
+    private static final Map<UUID, Integer> CURIO_TICK = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final Map<UUID, Map<UUID, Overflow>> OVERFLOW = new HashMap<>();
 
@@ -72,12 +72,13 @@ public final class InhibitorRemains {
 
     // ---------- activation
 
-    /** Called from the Curios bridge whenever an equipped copy ticks. */
-    public static void noteCurio(ServerPlayer player) {
+    /** Called from the Curios bridge whenever an equipped copy ticks (both sides). */
+    public static void noteCurio(Player player) {
         CURIO_TICK.put(player.getUUID(), player.tickCount);
     }
 
-    public static boolean isActive(ServerPlayer player) {
+    /** Both the server (Curio tick / inventory) and the client use this to decide whether the effect is present. */
+    public static boolean isActive(Player player) {
         Integer curio = CURIO_TICK.get(player.getUUID());
         if (curio != null && player.tickCount - curio <= 2) {
             return true;
@@ -130,6 +131,12 @@ public final class InhibitorRemains {
         int slowLevel = Math.max(1, (int) Math.floor((attackerSpeed / playerSpeed) / 2.0D));
         attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SUPPRESS_DURATION,
                 Math.max(0, slowLevel - 1), false, false, false));
+        // The accessory is supposed to stop the attacker; make the short suppression visibly freeze it too.
+        applyFreeze(attacker, Math.min(100, 20 + (int) (damage * 2.0F)));
+    }
+
+    public static void applyFreeze(LivingEntity attacker, int ticks) {
+        freeze(attacker, ticks);
     }
 
     // ---------- protection failure -> overflow points
@@ -288,6 +295,24 @@ public final class InhibitorRemains {
     }
 
     @SubscribeEvent
+    public static void enforceFreeze(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event) {
+        if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide
+                || !FROZEN.containsKey(mob.getUUID())) {
+            return;
+        }
+        if (!mob.hasEffect(ModEffects.INHIBITED.get())) {
+            FROZEN.remove(mob.getUUID());
+            mob.setNoAi(false);
+            return;
+        }
+        mob.setNoAi(true);
+        mob.setTarget(null);
+        mob.getNavigation().stop();
+        mob.setDeltaMovement(0.0D, Math.min(0.0D, mob.getDeltaMovement().y), 0.0D);
+        mob.hasImpulse = false;
+    }
+
+    @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
             return;
@@ -301,9 +326,10 @@ public final class InhibitorRemains {
                 }
                 return true;
             }
-            if (!mob.isNoAi()) {
-                mob.setNoAi(true);
-            }
+            mob.setNoAi(true);
+            mob.setTarget(null);
+            mob.getNavigation().stop();
+            mob.setDeltaMovement(0.0D, Math.min(0.0D, mob.getDeltaMovement().y), 0.0D);
             return false;
         });
     }

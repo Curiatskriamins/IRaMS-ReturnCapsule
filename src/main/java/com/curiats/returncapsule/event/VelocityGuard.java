@@ -40,7 +40,7 @@ public final class VelocityGuard {
     }
 
     public static boolean shouldBlockClient(Player player) {
-        if (player.isPassenger() || player.isFallFlying()) {
+        if (player.isFallFlying() || player.hurtTime > 0) {
             return false;
         }
         if (!hasAnchor(player)) {
@@ -51,7 +51,8 @@ public final class VelocityGuard {
     }
 
     public static boolean shouldBlockServer(ServerPlayer player) {
-        if (player.isPassenger() || player.isFallFlying() || player.isChangingDimension()) {
+        if (player.isFallFlying() || player.isChangingDimension()
+                || player.hurtTime > 0) {
             return false;
         }
         if (!ForcedDisplacementGuard.hasGuard(player)) {
@@ -60,12 +61,28 @@ public final class VelocityGuard {
         // The server writes its own physics inside the player's tick (LivingEntity.aiStep -> travel). Only writes
         // coming from another entity's tick are pulls; letting the player's own tick through stops the guard from
         // freezing movement and flooding the log.
-        var actor = com.curiats.returncapsule.util.TickingContext.current();
-        if (actor == null || actor == player) {
+        if (com.curiats.returncapsule.util.ServerPlayerTickContext.inside()) {
             return false;
         }
+        var actor = com.curiats.returncapsule.util.TickingContext.current();
+        if (actor == player || actorOwnedBy(actor, player)
+                || (player.getVehicle() != null && actor == player.getVehicle())) {
+            return false;
+        }
+        // Unknown/legacy tick context: treat it as an external write, not as the player's own physics.
         count(player);
         return true;
+    }
+
+    /** Slashblade-style moves are applied by the player's own projectile/summon; those are self movement. */
+    private static boolean actorOwnedBy(net.minecraft.world.entity.Entity actor, Player player) {
+        if (actor instanceof net.minecraft.world.entity.projectile.Projectile projectile) {
+            return projectile.getOwner() == player;
+        }
+        if (actor instanceof net.minecraft.world.entity.OwnableEntity ownable) {
+            return player.getUUID().equals(ownable.getOwnerUUID());
+        }
+        return false;
     }
 
     private static void count(Player player) {
@@ -75,6 +92,13 @@ public final class VelocityGuard {
         if (last == null || now - last > 200L) {
             ReturnCapsuleMod.LOGGER.info("[velocity-guard] blocking external motion player={} total={}",
                     player.getName().getString(), total);
+        }
+    }
+
+    @net.minecraftforge.eventbus.api.SubscribeEvent
+    public static void resetContext(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
+        if (event.phase == net.minecraftforge.event.TickEvent.Phase.START) {
+            com.curiats.returncapsule.util.ServerPlayerTickContext.reset();
         }
     }
 

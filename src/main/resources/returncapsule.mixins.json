@@ -20,7 +20,16 @@
         "CorrodedTeleportGuardMixin",
         "LivingEntityHealthAccessor",
         "DownedDeathGuardMixin",
-        "AnchorFieldBlockGuardMixin"
+        "AnchorFieldBlockGuardMixin",
+        "AnchorTeleportGuardMixin",
+        "BlockDropGuardMixin",
+        "AbstractArrowHomingMixin",
+        "MobDespawnContextMixin",
+        "ConversionRestoreMixin",
+        "MobConvertToSnapshotMixin",
+        "ServerPlayerTickContextMixin",
+        "ConversionEffectGuardMixin",
+        "MobEffectTickContextMixin"
     ],
     "injectors": {
         "defaultRequire": 1
@@ -30,6 +39,7 @@
         "ClientEntityMotionGuardMixin",
         "DownedPhasingClientMixin",
         "PhasingVisionClientMixin",
-        "PhasingXrayClientMixin"
+        "PhasingXrayClientMixin",
+        "ClientVelocityPacketContextMixin"
     ]
 }

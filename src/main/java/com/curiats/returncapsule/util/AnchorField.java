@@ -16,7 +16,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -57,6 +59,12 @@ public final class AnchorField {
     /** Projectiles currently slowed, so they can be released once they leave every field. */
     private static final Map<UUID, ResourceKey<Level>> SLOWED_PROJECTILES = new ConcurrentHashMap<>();
 
+    /** Field AABBs rebuilt once per game tick; the block protection hot path must not scan inventories per block. */
+    private record AreaCache(long tick, List<AABB> areas) {
+    }
+
+    private static final Map<ResourceKey<Level>, AreaCache> AREA_CACHE = new ConcurrentHashMap<>();
+
     private AnchorField() {
     }
 
@@ -95,7 +103,45 @@ public final class AnchorField {
     }
 
     private static boolean isAnchor(ItemStack stack) {
-        return stack.is(ModItems.STANDARD_STORAGE_ANCHOR.get());
+        return stack.is(ModItems.STANDARD_STORAGE_ANCHOR.get())
+                && com.curiats.returncapsule.item.StandardStorageAnchorItem.guardEnabled(stack);
+    }
+
+    /** The holder's field box, or null when they carry no enabled anchor. One inventory scan per call. */
+    public static AABB heldArea(ServerPlayer holder) {
+        if (holder.isSpectator() || !held(holder)) {
+            return null;
+        }
+        return area(holder);
+    }
+
+    /** True when this specific holder owns an enabled anchor covering the position. */
+    public static boolean heldBy(ServerPlayer holder, Vec3 position) {
+        AABB area = heldArea(holder);
+        return area != null && area.contains(position);
+    }
+
+    private static List<AABB> areas(ServerLevel level) {
+        long now = level.getGameTime();
+        AreaCache cached = AREA_CACHE.get(level.dimension());
+        if (cached != null && cached.tick() == now) {
+            return cached.areas();
+        }
+        List<AABB> areas = new ArrayList<>();
+        for (ServerPlayer player : level.players()) {
+            if (!player.isSpectator() && held(player)) {
+                areas.add(area(player));
+            }
+        }
+        for (com.curiats.returncapsule.entity.humanoid.NeutralHumanoid humanoid
+                : level.getEntitiesOfClass(com.curiats.returncapsule.entity.humanoid.NeutralHumanoid.class,
+                level.getWorldBorder().getCollisionShape().bounds())) {
+            if (humanoid.isAlive()) {
+                areas.add(area(humanoid));
+            }
+        }
+        AREA_CACHE.put(level.dimension(), new AreaCache(now, areas));
+        return areas;
     }
 
     /** True when this holder covers this position. The bounds are 64 x 16 blocks, so the edge itself is outside. */
@@ -105,10 +151,10 @@ public final class AnchorField {
                 && Math.abs(holder.getY() - position.y) < HEIGHT;
     }
 
-    /** True when any player carrying an anchor covers this position. */
+    /** True when any player carrying an enabled anchor covers this position. */
     public static boolean covers(ServerLevel level, Vec3 position) {
-        for (ServerPlayer player : level.players()) {
-            if (!player.isSpectator() && held(player) && covers(player, position)) {
+        for (AABB area : areas(level)) {
+            if (area.contains(position)) {
                 return true;
             }
         }
@@ -235,8 +281,12 @@ public final class AnchorField {
     }
 
     public static AABB area(ServerPlayer player) {
-        return new AABB(player.getX() - RADIUS, player.getY() - HEIGHT, player.getZ() - RADIUS,
-                player.getX() + RADIUS, player.getY() + HEIGHT, player.getZ() + RADIUS);
+        return area((net.minecraft.world.entity.Entity) player);
+    }
+
+    public static AABB area(net.minecraft.world.entity.Entity entity) {
+        return new AABB(entity.getX() - RADIUS, entity.getY() - HEIGHT, entity.getZ() - RADIUS,
+                entity.getX() + RADIUS, entity.getY() + HEIGHT, entity.getZ() + RADIUS);
     }
 
     private static Vec3 savedMotion(CompoundTag data) {

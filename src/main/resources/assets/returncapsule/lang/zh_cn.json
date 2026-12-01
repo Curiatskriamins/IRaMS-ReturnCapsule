@@ -96,8 +96,8 @@
   "death.attack.standard_issue_blade": "%1$s 被列装剑处决",
   "death.attack.standard_issue_blade.player": "%1$s 被 %2$s 的列装剑处决",
   "item.returncapsule.inhibitor_remains": "抑制之骸",
-  "tooltip.returncapsule.inhibitor_remains.1": "它只剩下了一具破碎的壳体",
+  "tooltip.returncapsule.inhibitor_remains.1": "一件尚有能量活动的破碎壳体",
   "tooltip.returncapsule.inhibitor_remains.2": "涌动的红色光芒在其中注视着你",
-  "tooltip.returncapsule.inhibitor_remains.3": "即使只有残骸，它也会间接抑制周围的意识",
+  "tooltip.returncapsule.inhibitor_remains.3": "即使仅剩残骸，其中也不断散发出可怖的能量",
   "effect.returncapsule.inhibited": "抑制"
 }
