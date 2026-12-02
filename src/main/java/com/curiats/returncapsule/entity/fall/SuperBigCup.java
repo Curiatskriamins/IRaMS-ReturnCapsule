@@ -118,7 +118,6 @@ public final class SuperBigCup {
     }
 
     public void update(Vec3 from) {
-
         if (this.spiralTicks < SPIRAL_DURATION) {
             this.spiralTicks++;
         }

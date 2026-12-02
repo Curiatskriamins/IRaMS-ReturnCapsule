@@ -13,7 +13,6 @@ import java.util.UUID;
 
 @SuppressWarnings({"this-escape"})
 public class HumanoidTargetGoal extends Goal {
-
     private static final double MAX_SCAN = 64.0D;
 
     private static final int MAX_CANDIDATES = 64;
@@ -40,7 +39,6 @@ public class HumanoidTargetGoal extends Goal {
 
     @Override
     public boolean canUse() {
-
         LivingEntity current = this.mob.getTarget();
         if (current != null) {
             if (current.isAlive() && this.mob.tickCount % RETARGET_INTERVAL != 0) {

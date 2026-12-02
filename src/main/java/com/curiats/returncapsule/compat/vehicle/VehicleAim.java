@@ -7,7 +7,6 @@ import java.lang.reflect.Method;
 import java.util.List;
 
 public final class VehicleAim {
-
     private static boolean resolved;
     private static boolean broken;
     private static Field seatsField;

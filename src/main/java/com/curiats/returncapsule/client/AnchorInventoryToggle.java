@@ -13,7 +13,6 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class AnchorInventoryToggle {
-
     private AnchorInventoryToggle() {
     }
 
@@ -36,7 +35,6 @@ public final class AnchorInventoryToggle {
         boolean shift = net.minecraft.client.gui.screens.Screen.hasShiftDown();
         if (dagger && shift && !(minecraft.player != null
                 && slot.container == minecraft.player.getInventory())) {
-            // Creative picker slots are client-side copies; switching their mode would not persist.
             if (screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen) {
                 event.setCanceled(true);
                 return;

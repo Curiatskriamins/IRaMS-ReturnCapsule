@@ -28,7 +28,6 @@ public final class TransportClient {
 
         boolean useDown = minecraft.options.keyUse.isDown();
         if (riding && !wasRiding) {
-
             wasUseDown = useDown;
         } else if (riding && useDown && !wasUseDown && minecraft.screen == null) {
             ModNetwork.openTransportMenu(((MannedCapsuleEntity) player.getVehicle()).getId());

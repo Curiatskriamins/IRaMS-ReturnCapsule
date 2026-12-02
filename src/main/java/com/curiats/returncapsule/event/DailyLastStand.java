@@ -20,13 +20,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Once per in-game day: an accounting gap grants sixty seconds of invulnerability, a chat notice and a red subtitle
- * countdown. Only the subtitle is shown; the big title stays empty.
- */
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class DailyLastStand {
-
     private static final int DURATION_TICKS = 1200;
 
     private static final String TAG_LAST_DAY = "returncapsule_last_stand_day";
@@ -64,7 +59,6 @@ public final class DailyLastStand {
         return true;
     }
 
-    /** Only the subtitle is used, so the big title is sent as an empty component just to keep the subtitle visible. */
     private static void sendSecond(ServerPlayer player, int seconds) {
         player.connection.send(new ClientboundSetTitlesAnimationPacket(0, 25, 5));
         player.connection.send(new ClientboundSetTitleTextPacket(Component.empty()));
@@ -86,7 +80,6 @@ public final class DailyLastStand {
                 com.curiats.returncapsule.mixin.LivingEntityHealthAccessor.returncapsule$healthData(), health);
     }
 
-    /** Stops a running countdown, e.g. when the wearer goes down or gets revived. */
     public static void cancel(ServerPlayer player) {
         ACTIVE_UNTIL.remove(player.getUUID());
         LAST_SECOND.remove(player.getUUID());
@@ -126,7 +119,7 @@ public final class DailyLastStand {
             if (player == null) {
                 return true;
             }
-            // Keep the invulnerability window alive even if another system clears invulnerableTime.
+
             player.invulnerableTime = (int) Math.max(player.invulnerableTime,
                     Math.min(Integer.MAX_VALUE, entry.getValue() - now));
             lockHealth(player, 1.0F);

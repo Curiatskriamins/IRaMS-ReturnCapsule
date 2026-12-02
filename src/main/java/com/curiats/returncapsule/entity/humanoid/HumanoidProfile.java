@@ -13,11 +13,7 @@ public enum HumanoidProfile {
     private final String id;
     private final double maxHealth;
     private final double armor;
-    /**
-     * Armour toughness, which is what keeps large single hits from punching through the armour term of the vanilla
-     * absorb formula ({@code armour - damage / (2 + toughness / 4)}). Twenty is the vanilla attribute cap and the point
-     * where the reduction term reaches its own twenty point ceiling.
-     */
+
     private final double armorToughness;
     private final double damageReduction;
     private final double regenPerSecond;

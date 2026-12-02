@@ -8,12 +8,6 @@ import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 
-/**
- * Armour material of the base humanoid set.
- *
- * <p>The material is deliberately heavier than netherite on toughness: against the parasite mod's large single hits the
- * vanilla absorb formula is dominated by the toughness term, and twenty toughness is where it reaches its own ceiling.</p>
- */
 public enum ModArmorMaterials implements ArmorMaterial {
     BASE_HUMANOID("base_humanoid", 40, 10.0F, 0.15F, 15, SoundEvents.ARMOR_EQUIP_NETHERITE);
 
@@ -77,9 +71,6 @@ public enum ModArmorMaterials implements ArmorMaterial {
 
     @Override
     public float getToughness() {
-        // Per piece, so a full set is four times this. Toughness is what keeps the armour term of the absorb formula
-        // (armour - damage / (2 + toughness / 4)) from collapsing against large single hits, which is exactly the
-        // parasite mod's damage profile; armour points alone flatten out at the twenty point ceiling.
         try {
             return com.curiats.returncapsule.Config.EQUIPMENT_ARMOR_TOUGHNESS.get().floatValue();
         } catch (RuntimeException notLoaded) {

@@ -12,7 +12,6 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID)
 public final class VehicleDismountChat {
-
     private static final String LEAVE = "下车";
     private static final String COMBAT = "载具战斗";
     private static final String DRIVER = "主驾驶下车";

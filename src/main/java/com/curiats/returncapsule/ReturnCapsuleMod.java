@@ -8,6 +8,7 @@ import com.curiats.returncapsule.registry.ModEntities;
 import com.curiats.returncapsule.registry.ModItems;
 import com.curiats.returncapsule.registry.ModLootEntries;
 import com.curiats.returncapsule.registry.ModMenus;
+import com.curiats.returncapsule.registry.ModParticles;
 import com.curiats.returncapsule.registry.ModSounds;
 import com.curiats.returncapsule.network.ModNetwork;
 import com.curiats.returncapsule.registry.ModTabs;
@@ -36,6 +37,7 @@ public final class ReturnCapsuleMod {
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         ModEffects.EFFECTS.register(modBus);
+        ModParticles.PARTICLES.register(modBus);
         ModMenus.MENUS.register(modBus);
         ModSounds.SOUNDS.register(modBus);
         ModTabs.TABS.register(modBus);

@@ -10,16 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Reflective bridge for {@link com.curiats.returncapsule.mixin.MobendsGunLayerMixin}.
- *
- * <p>MoBends is an optional mod and is only present on the compile classpath, never in the shipped jar.
- * Everything this class needs is therefore looked up by name so the mixin itself keeps working - and keeps
- * compiling - when MoBends is not installed. {@code BipedActionController#perform} runs once per animation
- * update, so all field and method handles are cached per runtime class.</p>
- */
 public final class MobendsActionGuard {
-
     private static final String LAYER_FIELD = "layerAction";
     private static final String ACTION_BIT_FIELD = "actionBit";
     private static final String ATTACK_TYPE_FIELD = "currentAttackActionType";
@@ -29,9 +20,6 @@ public final class MobendsActionGuard {
     private static final Map<Class<?>, Optional<Method>> ENTITY_GETTERS = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Action> ACTIONS = new ConcurrentHashMap<>();
 
-    /**
-     * Reads the entity out of a MoBends {@code EntityData} without naming the type.
-     */
     @Nullable
     public static LivingEntity entityOf(@Nullable Object data) {
         if (data == null) {
@@ -50,10 +38,6 @@ public final class MobendsActionGuard {
         }
     }
 
-    /**
-     * Drops the swing animation layer MoBends keeps on {@code BipedActionController}. A failure here only means
-     * the humanoid keeps playing MoBends' default swing, so every lookup failure is soft.
-     */
     public static void clearAction(@Nullable Object controller) {
         if (controller == null) {
             return;
@@ -94,7 +78,6 @@ public final class MobendsActionGuard {
                 field.setAccessible(true);
                 return field;
             } catch (NoSuchFieldException ignored) {
-                // keep walking up the hierarchy
             } catch (RuntimeException exception) {
                 return null;
             }
@@ -104,7 +87,6 @@ public final class MobendsActionGuard {
 
     private record Action(@Nullable Field layer, @Nullable Field actionBit,
                           @Nullable Field attackType, @Nullable Method clearAnimation) {
-
         static Action resolve(Class<?> controller) {
             Field layer = findField(controller, LAYER_FIELD);
             Field actionBit = findField(controller, ACTION_BIT_FIELD);

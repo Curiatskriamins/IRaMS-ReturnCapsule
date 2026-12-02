@@ -87,7 +87,6 @@ public class TransportDesignatorItem extends Item {
         return Mth.hsvToRgb(ratio / 3.0F, 1.0F, 1.0F);
     }
 
-    /** Holding the button repeats the use every 4 ticks; a short debounce keeps one press to one action. */
     private static boolean debounced(Level level, ItemStack stack) {
         CompoundTag tag = stack.getOrCreateTag();
         long now = level.getGameTime();
@@ -127,13 +126,11 @@ public class TransportDesignatorItem extends Item {
             return rideFromPlatform(level, stack, player, platform);
         }
         if (player.isShiftKeyDown()) {
-            // Sneaking is the "go home" gesture; a plain click on ordinary ground summons a manned capsule.
             return returnToMarker(level, stack, player);
         }
         return awayFromPlatform(level, stack, player);
     }
 
-    /** A complete 5x5 obsidian pad rides the player down to its centre, no portal required. */
     private static InteractionResult rideFromPlatform(Level level, ItemStack stack, ServerPlayer player,
                                                       BlockPos platform) {
         BlockPos landing = platform.above();
@@ -147,7 +144,6 @@ public class TransportDesignatorItem extends Item {
         boolean markedHere = marked != null && marked.equals(landing)
                 && level.getBlockState(landing).is(ModBlocks.TRANSPORT_MARKER.get());
         if (!markedHere) {
-            // First click only marks; the red beam is kept by the item token and the marker re-checks its 5x5 pad.
             UUID token = UUID.randomUUID();
             level.setBlock(landing, ModBlocks.TRANSPORT_MARKER.get().defaultBlockState(), 3);
             if (level.getBlockEntity(landing) instanceof TransportMarkerBlockEntity created) {
@@ -163,7 +159,6 @@ public class TransportDesignatorItem extends Item {
             return InteractionResult.CONSUME;
         }
         if (!player.isShiftKeyDown()) {
-            // A second plain click must not launch by accident: the pad stays marked until the player sneaks.
             return fail(player, "message.returncapsule.designator_marked_shift");
         }
         int max = Config.designatorMaxCharge();
@@ -207,10 +202,9 @@ public class TransportDesignatorItem extends Item {
         return new InteractionResultHolder<>(returnToMarker(level, stack, server), stack);
     }
 
-    /** Not on an obsidian platform: summon a manned capsule, or fall back to riding home once used up. */
     private static InteractionResult awayFromPlatform(Level level, ItemStack stack, ServerPlayer player) {
         int summons = player.getPersistentData().getInt(TAG_MANNED_SUMMONS);
-        // Stored humanoids and living ones share the same three slot cap.
+
         int owned = com.curiats.returncapsule.event.HumanoidOwnerEvents.ownedCount(
                 player.serverLevel(), player.getUUID())
                 + com.curiats.returncapsule.util.AnchorStorage.storedTotal(player);
@@ -258,8 +252,7 @@ public class TransportDesignatorItem extends Item {
         if (!(level instanceof ServerLevel server) || marker == null) {
             return fail(player, "message.returncapsule.designator_no_marker");
         }
-        // The portal may be gone, so the return trip loads the recorded marker chunk itself; the flight ticket keeps
-        // it ticking until touchdown.
+
         net.minecraft.world.level.ChunkPos chunk = new net.minecraft.world.level.ChunkPos(marker);
         server.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.PORTAL, chunk, 2, marker);
         server.getChunk(chunk.x, chunk.z);

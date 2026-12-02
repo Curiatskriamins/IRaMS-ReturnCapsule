@@ -34,7 +34,6 @@ public final class ClientTrail {
         emit(level, random, ParticleTypes.LARGE_SMOKE, 8, cx, cy, cz, 2.5D, 2.2D, 2.5D, -0.6D, 0.02D);
         emit(level, random, ParticleTypes.SMOKE, 8, cx, cy, cz, 2.0D, 2.0D, 2.0D, -0.4D, 0.015D);
         if (nearGround(level, entity)) {
-            // Fire and touchdown smoke belong to the landing, not to the whole descent.
             emit(level, random, ParticleTypes.CAMPFIRE_COSY_SMOKE, 5, cx, cy, cz, 2.0D, 8.0D, 2.0D, -0.4D, 0.035D);
             emit(level, random, ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, 2, cx, cy, cz, 1.5D, 7.0D, 1.5D, 0.0D, 0.025D);
             emit(level, random, ParticleTypes.FLAME, 5, cx, cy, cz, 1.6D, 1.8D, 1.6D, -0.4D, 0.01D);
@@ -51,7 +50,6 @@ public final class ClientTrail {
     private static void transportPhase(ClientLevel level, MannedCapsuleEntity entity) {
         double remaining = entity.getY() - entity.landingY();
         if (remaining > ATMOSPHERE_TOP) {
-            // Space: no particles at all.
             return;
         }
         if (remaining > ATMOSPHERE_BOTTOM) {
@@ -62,7 +60,6 @@ public final class ClientTrail {
         landingBurn(level, level.random, entity);
     }
 
-    /** A ring of flame and black smoke around the hull while it is actually inside the atmosphere. */
     private static void plasmaRing(ClientLevel level, MannedCapsuleEntity entity) {
         RandomSource random = level.random;
         double y = entity.getY() + 1.5D;
@@ -90,7 +87,6 @@ public final class ClientTrail {
         }
     }
 
-    /** Retro rockets burn from the atmosphere bottom all the way down, four nozzles. */
     private static void retroFlames(ClientLevel level, MannedCapsuleEntity entity) {
         RandomSource random = level.random;
         MannedCapsuleGeoModel.forEachThruster(entity, point -> {
@@ -103,14 +99,12 @@ public final class ClientTrail {
         });
     }
 
-    /** Fire, explosion puffs and touchdown smoke only make sense in the last few blocks. */
     private static boolean nearGround(ClientLevel level, FallingCapsuleEntity entity) {
         int groundY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 Mth.floor(entity.getX()), Mth.floor(entity.getZ()));
         return entity.getY() - groundY < 8.0D;
     }
 
-    /** Retro rocket flames in the last three blocks, and the dust cloud at touchdown. */
     private static void landingBurn(ClientLevel level, RandomSource random, FallingCapsuleEntity entity) {
         int groundY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 Mth.floor(entity.getX()), Mth.floor(entity.getZ()));
@@ -119,8 +113,7 @@ public final class ClientTrail {
         if (gap > 3.5D || gap < -2.0D) {
             return;
         }
-        // Terminal velocity is close to four blocks per tick, so the last three blocks happen inside one tick: sample
-        // the movement segment instead of emitting once per tick, otherwise the jet is a few disconnected puffs.
+
         double fromY = Math.max(entity.yOld, groundY + 3.0D);
         double step = 0.3D;
         if (fromY < currentY - 0.01D) {
@@ -136,7 +129,6 @@ public final class ClientTrail {
                     point.x, point.y, point.z, 0.14D, 0.08D, 0.14D, 0.0D, -1.2D));
         }
         if (gap <= 1.0D) {
-            // Touchdown: campfire smoke spreading out under the hull.
             double gy = groundY + 0.15D;
             emit(level, random, ParticleTypes.CAMPFIRE_COSY_SMOKE, 90, entity.getX(), gy, entity.getZ(),
                     4.6D, 0.6D, 4.6D, 0.0D, 0.05D);

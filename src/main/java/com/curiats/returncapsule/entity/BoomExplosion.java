@@ -25,7 +25,6 @@ import javax.annotation.Nullable;
 
 public final class BoomExplosion {
     public enum Mode {
-
         ANCHOR,
 
         PREMATURE
@@ -89,13 +88,6 @@ public final class BoomExplosion {
         }
     }
 
-    /**
-     * Applies the damage and verifies it landed.
-     *
-     * <p>Entities from some mods cancel hurt() while an animation is stuck, which silently eats every bomb hit. If the
-     * health value did not move, the amount is written directly instead; reaching zero is followed by die() because a
-     * bare setHealth leaves a zero health body that never runs the death path.</p>
-     */
     private static void applyDamage(LivingEntity target, DamageSource source, float damage) {
         if (damage <= 0.0F) {
             return;

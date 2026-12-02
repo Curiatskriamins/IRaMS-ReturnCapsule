@@ -73,7 +73,6 @@ public final class ArmorSets {
     }
 
     private static List<Set> build() {
-
         Map<ArmorMaterial, EnumMap<ArmorItem.Type, Item>> byMaterial = new IdentityHashMap<>();
         for (Item item : ForgeRegistries.ITEMS) {
             if (!(item instanceof ArmorItem armor)) {

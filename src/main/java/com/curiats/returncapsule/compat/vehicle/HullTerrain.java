@@ -11,31 +11,17 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * A cached support-height slice around each hull.
- *
- * <p>A plain "does this block have a collision" flag cannot tell a full block from a trapdoor plate, and using the same
- * flag for both obstacles and floors is what made a stair and trapdoor track bed misbehave: the plate counted as floor
- * while the physics only offered centimetres of support. Each column therefore stores the height of its highest
- * collision surface relative to the hull's feet, in sixteenths of a block. That single number answers both questions:
- * a column is an obstacle when its surface is higher than the hull can climb, and it is floor when its surface is near
- * the feet. A trapdoor bridge works because while the hull stands on it, its feet are at the plate height, so the
- * column measures zero.</p>
- */
 public final class HullTerrain {
-
     private static final int RADIUS = 12;
 
     private static final int SIDE = RADIUS * 2 + 1;
 
-    /** Layers relative to the hull feet: one below, then the hull's own height band. */
     private static final int LAYERS = 7;
 
     private static final int UNITS = 16;
 
     private static final short NO_TOP = Short.MIN_VALUE;
 
-    /** A column whose topmost cached layer is solid continues above the slice; treat it as tall. */
     private static final short TALL = (short) (LAYERS * UNITS + UNITS);
 
     private static final int REFRESH_TICKS = 8;
@@ -97,7 +83,6 @@ public final class HullTerrain {
         REFRESH_DELAY.remove(vehicleId);
     }
 
-    /** True when a column's support surface is higher than the hull can climb. */
     public static boolean boxBlocked(Entity vehicle, AABB box, double stepHeight) {
         Cache cache = CACHES.get(vehicle.getId());
         if (cache == null) {
@@ -143,7 +128,6 @@ public final class HullTerrain {
         return max;
     }
 
-    /** True when the support surface under the box sits close to the hull's feet (a real floor). */
     public static boolean groundUnder(Entity vehicle, AABB box, double maxDrop) {
         Cache cache = CACHES.get(vehicle.getId());
         if (cache == null) {
@@ -201,7 +185,6 @@ public final class HullTerrain {
         }
     }
 
-    /** Height of the highest collision surface in the cached band, relative to the feet, in sixteenths. */
     private static short columnTop(Level level, BlockPos.MutableBlockPos pos, int x, int z, int footY) {
         for (int layer = LAYERS - 1; layer >= 0; layer--) {
             int y = footY - 1 + layer;

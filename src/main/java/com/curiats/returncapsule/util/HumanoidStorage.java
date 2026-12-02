@@ -15,16 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * Temporary placeholder storage for the standard issue blade's right click.
- *
- * <p>Only a count is kept, never per entity data: the stored humanoids have no rememberable state, and health is
- * deliberately not part of the deal - a released humanoid always comes back at full health. The weapons the stored
- * humanoids were holding go into a separate, invisible, player bound store (the same idea as an ender chest), and each
- * release draws one random weapon back out of it.</p>
- */
 public final class HumanoidStorage {
-
     private static final String COUNT = "returncapsule_stored_humanoids";
 
     private static final String GUNS = "returncapsule_stored_guns";
@@ -51,8 +42,7 @@ public final class HumanoidStorage {
         ListTag guns = data.getList(GUNS, Tag.TAG_COMPOUND);
         takeGun(guns, humanoid.getItemInHand(InteractionHand.MAIN_HAND));
         takeGun(guns, humanoid.getItemInHand(InteractionHand.OFF_HAND));
-        // The discard guard refuses a plain discard() for a live humanoid, so this goes through the storage specific
-        // removal instead; the count only moves when the entity really left the world.
+
         if (!humanoid.removeForStorage()) {
             return false;
         }
@@ -79,11 +69,6 @@ public final class HumanoidStorage {
         return player.getPersistentData().getLong(RELEASE_READY);
     }
 
-    /**
-     * Releases one humanoid at {@code position} and hands it a random weapon from the player's store.
-     *
-     * @return false when there is nothing stored or the five minute release cooldown is still running
-     */
     public static boolean release(ServerPlayer player, Vec3 position, long gameTime) {
         if (!canRelease(player, gameTime) || !(player.level() instanceof ServerLevel level)) {
             return false;
@@ -95,8 +80,7 @@ public final class HumanoidStorage {
         humanoid.moveTo(position.x, position.y, position.z, level.random.nextFloat() * 360.0F, 0.0F);
         humanoid.setHealth(humanoid.getMaxHealth());
         humanoid.setPersistenceRequired();
-        // Every base humanoid carries the standard issue blade; create() does not run finalizeSpawn, so a released one
-        // would come back empty handed without this.
+
         humanoid.setItemInHand(InteractionHand.MAIN_HAND,
                 com.curiats.returncapsule.item.StandardIssueSwordItem.createStack());
         CompoundTag data = player.getPersistentData();
@@ -106,7 +90,7 @@ public final class HumanoidStorage {
             ItemStack weapon = ItemStack.of(guns.getCompound(index));
             guns.remove(index);
             data.put(GUNS, guns);
-            // The blade keeps the main hand; a stored gun comes back in the off hand.
+
             humanoid.setItemInHand(InteractionHand.OFF_HAND, weapon);
         }
         data.putInt(COUNT, Math.max(0, data.getInt(COUNT) - 1));

@@ -11,7 +11,6 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SetTooltipEvents {
-
     @SubscribeEvent
     public static void onTooltip(ItemTooltipEvent event) {
         if (!(event.getItemStack().getItem() instanceof HumanoidArmorItem)) {

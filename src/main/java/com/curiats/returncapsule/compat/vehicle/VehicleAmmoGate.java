@@ -14,7 +14,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class VehicleAmmoGate {
-
     private static final String AMMO_PACKAGE = "org.ywzj.vehicle.entity.weapon";
 
     private static final Map<Class<?>, Access> ACCESS = new ConcurrentHashMap<>();
@@ -30,7 +29,6 @@ public final class VehicleAmmoGate {
         try {
             return decide(entity);
         } catch (RuntimeException exception) {
-
             return false;
         }
     }
@@ -41,7 +39,6 @@ public final class VehicleAmmoGate {
         }
         Class<?> type = entity.getClass();
         if (!type.getName().startsWith(AMMO_PACKAGE)) {
-
             return false;
         }
         Access access = ACCESS.computeIfAbsent(type, Access::resolve);
@@ -80,7 +77,6 @@ public final class VehicleAmmoGate {
                 entity.discard();
                 FROZEN.remove(entry.getKey());
             } else if (now > deadline.expiresAt() + GRACE_TICKS) {
-
                 FROZEN.remove(entry.getKey());
             }
         }
@@ -91,7 +87,6 @@ public final class VehicleAmmoGate {
     }
 
     private record Access(Field targetEntity, Field presetTarget) {
-
         static Access resolve(Class<?> type) {
             return new Access(field(type, "targetEntity"), field(type, "presetTargetPos"));
         }
@@ -103,7 +98,6 @@ public final class VehicleAmmoGate {
                     field.setAccessible(true);
                     return field;
                 } catch (NoSuchFieldException ignored) {
-
                 } catch (RuntimeException exception) {
                     return null;
                 }

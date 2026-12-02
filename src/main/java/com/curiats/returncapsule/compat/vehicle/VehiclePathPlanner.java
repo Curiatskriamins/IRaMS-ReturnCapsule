@@ -14,7 +14,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class VehiclePathPlanner {
-
     private static final double STEP = 2.0D;
     private static final int MAX_NODES = 128;
     private static final int MAX_SMOOTH_CELLS = 24;
@@ -22,7 +21,7 @@ public final class VehiclePathPlanner {
     private static final int SPAN = MAX_CELLS * 2 + 1;
     private static final int AREA = SPAN * SPAN;
     private static final long REPATH_TICKS = 100L;
-    /** Searches are drip fed: one token every this many ticks, so a convoy cannot stack searches back to back. */
+
     private static final int SEARCH_INTERVAL_TICKS = 4;
 
     private static final int SEARCH_TOKENS_MAX = 2;
@@ -305,8 +304,7 @@ public final class VehiclePathPlanner {
         if (y < level.getMinBuildHeight() + 1 || y > level.getMaxBuildHeight() - 4) {
             return null;
         }
-        // Two blocks of headroom instead of a full hull box scan per node: the planner only walks on the surface, and
-        // the per node box scan was the single biggest cost of one search.
+
         BlockPos head1 = surface;
         BlockPos head2 = surface.above();
         if (!level.getBlockState(head1).getCollisionShape(level, head1).isEmpty()
@@ -411,7 +409,6 @@ public final class VehiclePathPlanner {
     }
 
     private record Cached(List<Vec3> points, Vec3 goal, long stamp) {
-
         private boolean offPath(Vec3 position) {
             if (this.points.isEmpty()) {
                 return true;

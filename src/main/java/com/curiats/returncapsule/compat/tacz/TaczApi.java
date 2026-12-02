@@ -271,7 +271,6 @@ final class TaczApi {
         try {
             Object modes = accessors.fireModes().invoke(gunData);
             if (modes instanceof Collection<?> collection && !collection.isEmpty()) {
-
                 for (Object mode : collection) {
                     if ("AUTO".equalsIgnoreCase(String.valueOf(mode))) {
                         return "AUTO";
@@ -280,7 +279,6 @@ final class TaczApi {
                 return String.valueOf(collection.iterator().next());
             }
         } catch (ReflectiveOperationException | RuntimeException ignored) {
-
         }
         return "SEMI";
     }

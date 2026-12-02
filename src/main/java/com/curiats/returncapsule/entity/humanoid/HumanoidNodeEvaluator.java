@@ -11,7 +11,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jetbrains.annotations.NotNull;
 
 public class HumanoidNodeEvaluator extends WalkNodeEvaluator {
-
     private Mob mob;
 
     private final java.util.Map<Long, BlockState> stateCache = new java.util.HashMap<>();

@@ -80,7 +80,6 @@ public final class GeoModel {
         return this.lidOffsetZ;
     }
 
-    /** Locator cubes (1x1x1) as x, y, z triples in model space; used for the retro rocket nozzles. */
     public float[] markerPoints() {
         return this.markerPoints;
     }

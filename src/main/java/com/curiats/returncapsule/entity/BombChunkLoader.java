@@ -11,11 +11,6 @@ import java.util.Map;
 public final class BombChunkLoader {
     private static final Map<ResourceKey<Level>, Map<ChunkPos, Integer>> LOADED = new HashMap<>();
 
-    /**
-     * Hard cap on force loaded chunks across every dimension. A salvo of fifty bombs used to take up to a hundred and
-     * fifty chunks of entity ticking area; past the cap a bomb simply stops ticking in an unloaded chunk, which costs
-     * one bomb instead of the whole server tick.
-     */
     private static final int MAX_FORCED_CHUNKS = 32;
 
     public static boolean force(ServerLevel level, ChunkPos chunk) {

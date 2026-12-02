@@ -8,15 +8,8 @@ import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/**
- * Binds a freshly summoned base humanoid to the player who summoned it (spawn egg, command next to the player).
- *
- * <p>The manned capsule sets the owner explicitly before the entity joins, so this only fills the gap for summoning
- * methods that carry no owner information.</p>
- */
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class HumanoidOwnerEvents {
-
     private static final double ATTRIBUTION_RADIUS = 12.0D;
 
     private HumanoidOwnerEvents() {
@@ -36,7 +29,6 @@ public final class HumanoidOwnerEvents {
         }
     }
 
-    /** Living humanoids still owned by this player, used for the three per player cap. */
     public static int ownedCount(ServerLevel level, java.util.UUID owner) {
         int count = 0;
         for (NeutralHumanoid humanoid : level.getEntitiesOfClass(NeutralHumanoid.class,

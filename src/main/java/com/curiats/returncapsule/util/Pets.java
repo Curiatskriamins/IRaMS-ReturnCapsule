@@ -10,15 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Pet checks shared by the standard issue blade and the humanoid's percentage damage.
- *
- * <p>Ownership wins, unless the mob is currently fighting a player. Unowned mobs are only treated as pets when they
- * stay around, follow a player without a combat target and are not hostile. Each entity gets at most five heuristic
- * checks; definite negative evidence locks the answer immediately, while a lack of nearby players does not count.</p>
- */
 public final class Pets {
-
     private static final int MAX_HEURISTIC_ATTEMPTS = 5;
 
     private static final Map<UUID, Attempt> ATTEMPTS = new ConcurrentHashMap<>();
@@ -30,7 +22,7 @@ public final class Pets {
         if (!(entity instanceof Mob mob)) {
             return entity instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null;
         }
-        // A mob fighting a player is never treated as a protected pet, not even an owned one.
+
         if (mob.getTarget() instanceof Player) {
             return false;
         }
@@ -64,7 +56,6 @@ public final class Pets {
     private record Decision(boolean pet, boolean definite) {
     }
 
-    /** Returns null when there is simply not enough information yet, so no attempt is spent. */
     private static Decision decide(Mob mob) {
         if (mob instanceof Enemy || mob.getTarget() != null) {
             return new Decision(false, true);

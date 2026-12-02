@@ -7,7 +7,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 public final class VehicleRider {
-
     private static final double SEARCH_RADIUS = 64.0D;
 
     private static Method changeSeat;
@@ -99,7 +98,6 @@ public final class VehicleRider {
             return;
         }
         if (superclassNamed(vehicle, "RotaryWing") && vehicle.onGround()) {
-
             return;
         }
         int seat = seatIndexOf(vehicle, humanoid);
@@ -237,5 +235,4 @@ public final class VehicleRider {
             return false;
         }
     }
-
 }

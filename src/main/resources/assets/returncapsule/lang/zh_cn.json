@@ -99,5 +99,10 @@
   "tooltip.returncapsule.inhibitor_remains.1": "一件尚有能量活动的破碎壳体",
   "tooltip.returncapsule.inhibitor_remains.2": "涌动的红色光芒在其中注视着你",
   "tooltip.returncapsule.inhibitor_remains.3": "即使仅剩残骸，其中也不断散发出可怖的能量",
-  "effect.returncapsule.inhibited": "抑制"
+  "effect.returncapsule.inhibited": "抑制",
+  "tooltip.returncapsule.polycrystalline_matrix_core.0": "全称为多晶构基体核心",
+  "item.returncapsule.polycrystalline_matrix_core": "聚晶核",
+  "tooltip.returncapsule.polycrystalline_matrix_core.1": "看起来与抑制之骸同源，可能是 IMaRS-KR 的部件之一。",
+  "tooltip.returncapsule.polycrystalline_matrix_core.2": "其中的能量似乎已不再活跃，但你惊奇地发现它是温热的。",
+  "tooltip.returncapsule.polycrystalline_matrix_core.records": "已归档实体：%s"
 }

@@ -4,7 +4,6 @@ import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
 import net.minecraft.world.phys.Vec3;
 
 public final class HumanoidImpactDetector {
-
     private static final double VELOCITY_JUMP = 1.6D;
     private static final double POSITION_JUMP = 1.1D;
 
@@ -51,9 +50,7 @@ public final class HumanoidImpactDetector {
             return;
         }
         boolean knocked = humanoid.hurtTime > 0;
-        // A position jump alone is far too noisy: being shoved by a vehicle or a doorway correction looks identical to
-        // an impact. Only treat it as one while the humanoid is actually falling, and keep the velocity branch for real
-        // hits.
+
         boolean impact = velocityJump > VELOCITY_JUMP
                 || (humanoid.fallDistance > 1.5F && positionJump > POSITION_JUMP);
         if (impact) {

@@ -9,14 +9,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LocalPlayer.class)
 public abstract class DownedPhasingClientMixin {
-
     private static boolean returncapsule$phased;
 
     private static boolean returncapsule$phasing(LocalPlayer player) {
         return DownedState.isDowned(player) && player.isShiftKeyDown();
     }
 
-    /** Before gravity/travel: zero the vertical speed and disable gravity so the player cannot sink. */
     @Inject(method = "aiStep", at = @At("HEAD"))
     private void returncapsule$pinVerticalBeforeTravel(CallbackInfo info) {
         LocalPlayer player = (LocalPlayer) (Object) this;

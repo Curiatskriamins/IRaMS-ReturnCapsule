@@ -24,6 +24,7 @@ public final class ModTabs {
                         output.accept(ModItems.MANNED_CAPSULE.get());
                         output.accept(ModItems.STANDARD_STORAGE_ANCHOR.get());
                         output.accept(ModItems.INHIBITOR_REMAINS.get());
+        output.accept(ModItems.POLYCRYSTALLINE_MATRIX_CORE.get());
                         output.accept(ModItems.BASE_HUMANOID_SPAWN_EGG.get());
                         output.accept(ModItems.BASE_HUMANOID_HELMET.get());
                         output.accept(ModItems.BASE_HUMANOID_CHESTPLATE.get());

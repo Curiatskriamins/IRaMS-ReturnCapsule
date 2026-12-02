@@ -11,7 +11,6 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class HumanoidAnimationTicker {
-
     private static final double SCAN_RADIUS = 64.0D;
 
     @SubscribeEvent
@@ -25,11 +24,9 @@ public final class HumanoidAnimationTicker {
         }
         for (BaseHumanoid humanoid : minecraft.level.getEntitiesOfClass(
                 BaseHumanoid.class, minecraft.player.getBoundingBox().inflate(SCAN_RADIUS))) {
-
             int sequence = humanoid.attackSequence();
             Integer previous = lastSequence.put(humanoid.getId(), sequence);
             if (previous == null) {
-
                 ReturnCapsuleMod.LOGGER.debug("[humanoid] animation ticker tracking entity {} (sequence={})",
                         humanoid.getId(), sequence);
             }

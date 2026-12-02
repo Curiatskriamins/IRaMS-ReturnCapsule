@@ -24,10 +24,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Kill aura sweep, the hidden neurotoxin and its execution rule. */
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class DaggerCombatEvents {
-
     private static final String TAG_TOXIN_UNTIL = "returncapsule_dagger_toxin_until";
 
     private static final Map<UUID, Long> TOXIN_UNTIL = new ConcurrentHashMap<>();
@@ -45,7 +43,6 @@ public final class DaggerCombatEvents {
 
     private static final int HITS_PER_DRAIN = 20;
 
-    /** Last time the player used an item or right clicked a block; a swing right after that is not an attack. */
     private static final Map<java.util.UUID, Long> LAST_RIGHT_CLICK = new ConcurrentHashMap<>();
 
     private static void markRightClick(net.minecraft.world.entity.player.Player player) {
@@ -76,9 +73,7 @@ public final class DaggerCombatEvents {
         return entity.getMainHandItem().is(ModItems.ADVANCED_DAGGER.get());
     }
 
-    /** Called from the swing packet mixin; aura on means every swing sweeps, even through walls and air. */
     public static void onSwing(ServerPlayer player) {
-        // Right clicking a block/item also sends one animation packet; consume only that swing.
         Long lastUse = LAST_RIGHT_CLICK.remove(player.getUUID());
         if (lastUse != null && player.level().getGameTime() - lastUse <= 1L) {
             return;
@@ -111,26 +106,23 @@ public final class DaggerCombatEvents {
         if (!(main.getItem() instanceof AdvancedDaggerItem)) {
             return;
         }
-        // Infinite attack speed only works if the target's vanilla invulnerability frame is cleared before the hit.
-        // Players keep their normal invulnerability frames: only mobs get the no-cooldown treatment.
+
         if (event.getTarget() instanceof LivingEntity living
                 && !(living instanceof net.minecraft.world.entity.player.Player)) {
             living.invulnerableTime = 0;
         }
         if (AdvancedDaggerItem.corrosionMode(main)) {
-            // Corrosion mode: no ordinary hit; hostile targets lose a point of max health and gain the mark.
             if (event.getTarget() instanceof LivingEntity living && living instanceof Enemy
                     && !com.curiats.returncapsule.util.Pets.isPet(living)) {
                 event.setCanceled(true);
                 if (living.distanceToSqr(player) > 12.25D && !player.hasLineOfSight(living)) {
-                    return; // The extra 30 blocks of reach must not shoot through walls.
+                    return;
                 }
                 StructuralCorrosionEvents.applyCorrosionHit(player, living);
             }
             return;
         }
         if (AdvancedDaggerItem.auraEnabled(main)) {
-            // The aura sweep handles the damage for this swing instead of a single target hit.
             event.setCanceled(true);
         }
     }
@@ -141,7 +133,7 @@ public final class DaggerCombatEvents {
         if (target.level().isClientSide || target.isDeadOrDying()) {
             return;
         }
-        // Players are never part of the dagger's execution loop.
+
         if (target instanceof net.minecraft.world.entity.player.Player) {
             return;
         }
@@ -177,7 +169,6 @@ public final class DaggerCombatEvents {
         }
     }
 
-    /** Every 20th neurotoxin hit removes ten percent of the current max health while the toxin lasts. */
     private static void drainTenPercent(LivingEntity target) {
         var attribute = target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
         if (attribute == null) {
@@ -229,7 +220,7 @@ public final class DaggerCombatEvents {
             if (entry.getValue() >= now) {
                 return false;
             }
-            // Toxin ended: the max health reduction was temporary, the 20 hit counter stays.
+
             for (ServerLevel level : event.getServer().getAllLevels()) {
                 Entity entity = level.getEntity(entry.getKey());
                 if (entity instanceof LivingEntity living) {

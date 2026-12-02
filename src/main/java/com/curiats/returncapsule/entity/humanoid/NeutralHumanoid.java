@@ -1,4 +1,6 @@
 package com.curiats.returncapsule.entity.humanoid;
+import com.curiats.returncapsule.guard.damage.DamageLock;
+
 
 import com.curiats.returncapsule.Config;
 
@@ -37,25 +39,12 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 @SuppressWarnings({"deprecation", "this-escape"})
 public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
-
     public enum Stance {
         RANGED,
         MELEE
     }
 
     private static final int REGEN_INTERVAL = 20;
-
-    /**
-    * Per hit ceiling, as a fraction of max health <em>before</em> armour. Expressed so that the effective hit after
-    * armour is about eight points on the base profile: 200 x 0.20 = 40 pre armour, and armour with twenty toughness
-    * keeps about 20% of that. Roughly twenty five hits to drop a full pool, instead of the old three.
-    */
-
-    /**
-    * Per second ceiling, also before armour. A per hit cap cannot answer a swarm: two hits a second simply doubles it.
-    * This is the horde valve, and with the five point per second regeneration it leaves a sustained drain of a few
-    * points per second instead of a melt.
-    */
 
     private static final float MIN_MEANINGFUL_HIT = 6.0F;
 
@@ -71,7 +60,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
 
     private int lastAcceptedHit = -100;
 
-    /** Second (tick / 20) and amount already taken in it, for the per second damage budget. */
     private long budgetSecond = -1L;
 
     private float budgetTaken;
@@ -86,11 +74,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
 
     private boolean vehicleCombat;
 
-    /**
-    * Longest jumpable gap, measured as the real air width minus the body width ({@code gapWidth - bbWidth}).
-    * A 4 block gap therefore reads as 3.4 and stays under the cap, which is the intended extreme jump; 5 blocks
-    * reads as 4.4 and is routed around instead.
-    */
     private static final double MAX_JUMP_REACH = 3.5D;
 
     private static final double MIN_JUMP_FORWARD = 0.26D;
@@ -99,7 +82,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
 
     private static final double JUMP_UP = 0.42D;
 
-    /** Long enough to cover the flight of the widest jump plus the landing tick, so the landing never ragdolls. */
     private static final int LEAP_REACTION_GRACE = 30;
 
     private String parkourReason = "idle";
@@ -186,18 +168,12 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
 
     private boolean bypassProtections;
 
-    /** Melee only while the tick counter is below this; set when the held gun cannot actually fire. */
     private int meleeOnlyUntil;
 
     private boolean applyingHit;
 
     private boolean convertedHit;
 
-    /**
-    * Last entity that actually hurt this humanoid. Damage written straight into health carries no source, so without
-    * remembering the attacker the converted hit would have to fall back to a sourceless damage type - no aggro, no
-    * death message, no credit.
-    */
     private LivingEntity lastAttacker;
 
     private int lastAttackerAt = -1000;
@@ -245,7 +221,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
 
     private ItemStack rangedWeapon = ItemStack.EMPTY;
 
-
     private ItemStack longRangedWeapon = ItemStack.EMPTY;
     private ItemStack meleeWeapon = ItemStack.EMPTY;
 
@@ -262,7 +237,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
 
     private boolean followEnabled = true;
 
-    /** The player who summoned this humanoid; it follows nobody else. */
     @javax.annotation.Nullable
     private java.util.UUID ownerUUID;
 
@@ -316,7 +290,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         this.setDropChance(EquipmentSlot.OFFHAND, 1.0F);
         if (!level.isClientSide) {
             this.makeConversionImmune();
-
         }
 
         this.setMaxUpStep(1.0F);}
@@ -387,7 +360,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         }
         this.applyStance();
         this.logLoadout();
-
     }
 
     private void auditOffhand() {
@@ -513,7 +485,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     }
 
     public boolean hasShield() {
-
         return HumanoidToggles.isEnabled(HumanoidToggles.Slot.ITEM)
         && HumanoidToggles.isEnabled(HumanoidToggles.Slot.SHIELD)
         && !this.shield.isEmpty();
@@ -655,7 +626,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         return true;
     }
 
-    /** Keeps the gun holstered until this tick, so a humanoid whose gun cannot shoot closes in with the blade. */
     public void suppressGunUntil(int tick) {
         this.meleeOnlyUntil = Math.max(this.meleeOnlyUntil, tick);
     }
@@ -740,7 +710,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             desired = this.meleeWeapon;
         }
         if (this.stance == Stance.RANGED) {
-
             this.usingLongGun = false;
         }
         ItemStack current = this.getMainHandItem();
@@ -833,7 +802,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             this.bladeSkillCooldown--;
         }
         if (this.shieldBreakTicks > 0) {
-
             this.shieldBreakTicks--;
             if (this.shieldBreakTicks == 0) {
                 ReturnCapsuleMod.LOGGER.debug("[humanoid] shield is back up");
@@ -888,7 +856,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         this.gunDrawn = drawn;
     }
 
-    /** The manned capsule's humanoid always carries a blade and two guns; the guns themselves stay random. */
     public void equipFixedLoadout() {
         this.meleeWeapon = HumanoidWeapons.builtinSword();
         this.rangedWeapon = HumanoidWeapons.startingGun(this.random);
@@ -907,7 +874,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     @Override
     public void setItemSlot(EquipmentSlot slot, ItemStack stack) {
         if (slot == EquipmentSlot.MAINHAND) {
-
             if (this.tickCount > 0 && !this.level().isClientSide) {
                 net.minecraft.resources.ResourceLocation before =
                 com.curiats.returncapsule.compat.tacz.TaczRifles.gunId(this.getMainHandItem());
@@ -965,7 +931,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         }
 
         if (this.blocksWithShield(source)) {
-
             boolean breaking = amount > SHIELD_BREAK_DAMAGE;
             if (breaking) {
                 this.breakShield();
@@ -992,7 +957,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
 
         if (!source.is(net.minecraft.world.damagesource.DamageTypes.MAGIC)) {
             reduced = Math.min(reduced, this.getMaxHealth() * Config.HUMANOID_HIT_CAP_FRACTION.get().floatValue());
-            // Per second budget: the per hit cap alone lets a swarm multiply the intake by however many hits it lands.
+
             long second = this.tickCount / 20L;
             if (second != this.budgetSecond) {
                 this.budgetSecond = second;
@@ -1044,8 +1009,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             return;
         }
         if (this.isPassenger()) {
-            // Riding copies the seat position every tick, which looks like a huge push to the rules below and knocked
-            // the humanoid down as soon as the vehicle drove faster than DOWNED_PUSH_DISTANCE per tick.
             this.lastPosition = this.position();
             this.lastFallSpeed = 0.0D;
             return;
@@ -1104,10 +1067,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         return this.entityData.get(DATA_LEAP);
     }
 
-    /**
-    * True when the only way to reach {@code entity} is a jump across a gap. Used by the follow goal so it does not
-    * consider itself "close enough" while standing on the far side of a trench.
-    */
     public boolean gapToward(net.minecraft.world.entity.LivingEntity entity) {
         double dx = entity.getX() - this.getX();
         double dz = entity.getZ() - this.getZ();
@@ -1343,14 +1302,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         }
     }
 
-    /**
-    * Holds a committed jump on the arc it was solved for.
-    *
-    * <p>The navigation's move control rewrites the horizontal velocity on every tick, so a plain impulse decays
-    * early and narrow gaps ended up landing on the far edge (or short of it). Re-applying the solved speed with
-    * the same 0.91 air drag keeps the flight length predictable, and steering toward the target block centre
-    * corrects lateral drift, which is what made the 1 and 2 block jumps inaccurate.</p>
-    */
     private void tickLeapSteer() {
         if (!this.entityData.get(DATA_LEAP) || this.onGround()) {
             this.jumpTarget = null;
@@ -1425,10 +1376,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         return false;
     }
 
-    /**
-    * Picks the slowest horizontal impulse that still clears {@code required} before the jump arc ends, so a narrow
-    * gap gets a short hop and a wide one gets a full speed leap. Returns 0 when no legal impulse can reach it.
-    */
     private double solveForward(double required) {
         for (double candidate = MIN_JUMP_FORWARD; candidate <= MAX_JUMP_FORWARD + 1.0E-4D; candidate += 0.02D) {
             if (this.reachesLanding(candidate, required)) {
@@ -1600,14 +1547,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         this.parkourReason = "jumped";
     }
 
-    /**
-    * Chooses the direction to jump in, or {@code null} when nothing should be attempted this tick.
-    *
-    * <p>The next path node is tried first, which is what makes combat parkour reliable: the target is across the
-    * gap, so the path is aimed at it. Following a player is different - the pathfinder cannot cross the gap, so
-    * the path ends on the near edge and the next node points <em>along</em> the gap, not across it. The raw goal
-    * direction is therefore tried as a second candidate whenever the path direction has no jumpable gap.</p>
-    */
     private double[] jumpDirection() {
         java.util.List<double[]> candidates = new java.util.ArrayList<>(2);
         net.minecraft.core.BlockPos next = this.intendedStep();
@@ -1779,21 +1718,11 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         return this.applyingHit;
     }
 
-    /**
-    * Runs the vanilla death path for a health write that went straight to zero.
-    *
-    * <p>The parasite mod kills with {@code setHealth(0)} instead of {@code hurt}, and {@code setHealth} never runs
-    * {@code die()}: without this the humanoid would sit at zero health as a corpse that never fired a death event,
-    * dropped no loot and was never removed. Re-applying the write as damage is not the answer either, because the
-    * conversion halves it - a lethal write would turn into a survivable hit.</p>
-    */
     public void dieFromDirectHealthWrite(net.minecraft.world.damagesource.DamageSource source) {
         if (this.level().isClientSide || this.isDeadOrDying()) {
             return;
         }
         if (!this.bypassProtections && this.tickCount >= this.lastStandReadyAt) {
-            // One save per cooldown still applies: the humanoid's design is to survive exactly one lethal blow, and a
-            // direct write should not be a cheaper kill than a normal hit.
             this.lastStandUntil = this.tickCount + LAST_STAND_GRACE;
             this.lastStandReadyAt = this.tickCount + LAST_STAND_COOLDOWN;
             this.setHealth(1.0F);
@@ -1811,7 +1740,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         this.die(source);
     }
 
-    /** Records whoever hit us so a converted direct health write can be replayed with a real attacker. */
     public void rememberAttacker(LivingEntity attacker) {
         if (attacker == null || attacker == this) {
             return;
@@ -1820,7 +1748,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         this.lastAttackerAt = this.tickCount;
     }
 
-    /** @return the attacker to blame for the current hit, or {@code null} when it is not recent enough */
     public LivingEntity recentAttacker() {
         if (this.lastAttacker == null || this.lastAttacker.isRemoved()
         || this.tickCount - this.lastAttackerAt > ATTACKER_MEMORY_TICKS) {
@@ -1833,12 +1760,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         return this.bypassProtections;
     }
 
-    /**
-     * Removes this humanoid because it was stored, not because something tried to silently delete it.
-     *
-     * <p>The discard guard exists to stop stray systems despawning a live humanoid; storage is the one caller that is
-     * meant to remove it, so it lifts the guard for exactly this removal.</p>
-     */
     public boolean removeForStorage() {
         boolean previous = this.bypassProtections;
         this.bypassProtections = true;
@@ -1868,7 +1789,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     }
 
     private static boolean isFriendlySource(DamageSource source) {
-
         String id = source.getMsgId();
         if (id != null && (id.contains("slashblade") || id.contains("slash_blade"))) {
             return true;
@@ -1982,7 +1902,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
 
     @Override
     public void die(DamageSource source) {
-
         if (this.getHealth() > 0.0F && !this.bypassProtections) {
             ReturnCapsuleMod.LOGGER.debug("[humanoid] refused a forced death event (health {})", this.getHealth());
             return;
@@ -1990,8 +1909,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         ReturnCapsuleMod.LOGGER.debug("[humanoid] died from {} (state: downed={}, health={})",
                 source.getMsgId(), this.isDowned(), this.getHealth());
 
-        // Its seals end with it: whatever this humanoid blocked may now heal back.
-        com.curiats.returncapsule.util.DamageLock.release(this.getUUID());
+        com.curiats.returncapsule.guard.damage.DamageLock.release(this.getUUID());
         super.die(source);
         if (this.level().isClientSide) {
             return;
@@ -2005,7 +1923,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             nearby.invulnerableTime = 0;
             nearby.hurt(this.damageSources().magic(), nearby.getMaxHealth() * DEATH_BLAST_FRACTION);
             if (!(nearby instanceof Player) && !isFriendlyCreature(nearby)) {
-                com.curiats.returncapsule.util.DamageLock.lockFraction(nearby, this.level().getGameTime(),
+                com.curiats.returncapsule.guard.damage.DamageLock.lockFraction(nearby, this.level().getGameTime(),
                 DEATH_BLAST_FRACTION, DEATH_BLAST_LOCK_TICKS, this.getUUID());
             }
         }
@@ -2017,7 +1935,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             com.curiats.returncapsule.registry.ModEffects.SHAKE.get(), 30, amplifier, false, false, false));
         }
         if (this.level() instanceof net.minecraft.server.level.ServerLevel server) {
-
             server.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER,
             this.getX(), this.getY() + 0.8D, this.getZ(), 3, 1.2D, 0.8D, 1.2D, 0.0D);
             server.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE,
@@ -2078,8 +1995,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (damage <= 0.0D) {
             return false;
         }
-        // The percentage true damage comes from StandardIssueBladeEvents: the humanoid holds the standard issue
-        // blade, so its hits already strip max health and convert the overflow. Nothing extra belongs here.
+
         boolean hit = target.hurt(this.damageSources().mobAttack(this), (float) damage);
         if (hit) {
             this.doEnchantDamageEffects(this, target);
@@ -2105,7 +2021,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
 
     @Override
     public void forceAddEffect(MobEffectInstance effect, @Nullable Entity source) {
-
     }
 
     @Override

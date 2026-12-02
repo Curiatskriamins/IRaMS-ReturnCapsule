@@ -231,7 +231,6 @@ public final class GeoModelLoader {
 
             boolean lid = insideLid || LID_BONE.equals(bone.name);
             if (lid && !insideLid) {
-
                 Vector3f shift = new Vector3f(LID_SHIFT_X, LID_SHIFT_Y, LID_SHIFT_Z);
                 new Matrix3f(parent).transform(shift);
                 this.lidShift.set(shift);
@@ -245,7 +244,6 @@ public final class GeoModelLoader {
                         .rotateX(cube.rotX)
                         .translate(-cube.pivotX, -cube.pivotY, -cube.pivotZ);
                 if (cube.locator) {
-                    // A one unit cube is a Blockbench locator, not geometry: keep its centre and draw nothing.
                     Vector4f centre = new Vector4f(
                             cube.x + cube.width * 0.5F,
                             cube.y + cube.height * 0.5F,
@@ -254,7 +252,6 @@ public final class GeoModelLoader {
                     this.markers.add(centre.x);
                     this.markers.add(centre.y);
                     this.markers.add(centre.z);
-                    // Fall through: these cubes are decorative too, they are only locators as well.
                 }
                 Matrix3f normalMatrix = new Matrix3f(cubeMatrix);
                 for (RawFace face : cube.faces) {

@@ -52,7 +52,6 @@ public final class TaczRifles {
             try {
                 return marker.invoke(null, stack) != null;
             } catch (ReflectiveOperationException | RuntimeException ignored) {
-
             }
         }
         return TaczItems.GUN_ITEM.equals(ForgeRegistries.ITEMS.getKey(stack.getItem()));
@@ -101,7 +100,6 @@ public final class TaczRifles {
         return type != null && LONG_SLOT_TYPES.contains(type.toLowerCase(Locale.ROOT));
     }
 
-
     private static boolean shortRange(GunInfo gun) {
         return gun.range() > 0.0D && gun.range() < MIN_SERVICE_RANGE;
     }
@@ -140,7 +138,6 @@ public final class TaczRifles {
         }
         Set<ResourceLocation> renderable = renderableGuns();
         if (renderable.isEmpty()) {
-
             List<GunInfo> unfiltered = new ArrayList<>();
             for (GunInfo gun : TaczCatalog.snapshot().guns()) {
                 if (SERVICE_TYPES.contains(gun.type().toLowerCase(Locale.ROOT))

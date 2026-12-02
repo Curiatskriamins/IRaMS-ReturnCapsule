@@ -40,15 +40,11 @@ public class MannedCapsuleEntity extends AbstractCapsuleEntity implements MenuPr
     private static final double[][] SEAT_OFFSETS_SINGLE = {{0.0D, 0.0D}};
     private static final double[][] SEAT_OFFSETS_PAIR = {{-0.5D, 0.0D}, {0.5D, 0.0D}};
     private static final double[][] SEAT_OFFSETS_TRIO = {{-0.55D, 0.35D}, {0.55D, 0.35D}, {0.0D, -0.55D}};
-    /**
-     * Derived from the model: the hull floor sits at model y=5, the model is scaled 2x and 1/16 per unit,
-     * so the floor is 5 * 2 / 16 = 0.625 blocks above the entity origin.
-     */
+
     private static final double PASSENGER_SEAT_HEIGHT = 0.65D;
 
     private static final String TAG_HUMANOID = "Humanoid";
 
-    /** Only the summon path carries a humanoid; riding back home lands the same capsule without one. */
     private boolean withHumanoid;
 
     private double entryStartX;
@@ -99,12 +95,9 @@ public class MannedCapsuleEntity extends AbstractCapsuleEntity implements MenuPr
         return null;
     }
 
-    /** True for the summon path: it carries the humanoid and the fall flare. */
     public boolean isMannedPayload() {
         return this.withHumanoid;
     }
-
-
 
     public boolean addPassenger(ServerPlayer player) {
         if (this.impacted || this.getPassengers().size() >= Config.TRANSPORT_MAX_PASSENGERS.get()) {
@@ -166,8 +159,7 @@ public class MannedCapsuleEntity extends AbstractCapsuleEntity implements MenuPr
         double seatY = this.getY() + PASSENGER_SEAT_HEIGHT;
         double seatZ = this.getZ() + dz;
         moveFunction.accept(passenger, seatX, seatY, seatZ);
-        // Both entities render from their own old position; align the rider with the hull's previous position so the
-        // two interpolate over the same segment instead of drifting apart at terminal velocity.
+
         passenger.xo = this.xo + dx;
         passenger.yo = this.yo + PASSENGER_SEAT_HEIGHT;
         passenger.zo = this.zo + dz;
@@ -182,7 +174,6 @@ public class MannedCapsuleEntity extends AbstractCapsuleEntity implements MenuPr
         return super.interact(player, hand);
     }
 
-    /** Every designator path lands the manned capsule; the supply capsule is the only SUPPLY user. */
     @Override
     public CapsuleKind capsuleKind() {
         return CapsuleKind.MANNED;
@@ -198,7 +189,6 @@ public class MannedCapsuleEntity extends AbstractCapsuleEntity implements MenuPr
 
     @Override
     protected void beforeShock(ServerLevel server, BlockPos landing) {
-        // The original implementation ejected the passengers before the shock, not after it.
         if (!this.getPassengers().isEmpty()) {
             this.ejectPassengers(server);
         }
@@ -221,12 +211,11 @@ public class MannedCapsuleEntity extends AbstractCapsuleEntity implements MenuPr
         boolean placed = CapsuleLanding.land(server, landing, this.landingFacing, capsuleKind(),
                 this.inventory, this.tier);
         if (!placed) {
-            // Nothing to open: spill the cargo instead of deleting it, and leave the kit unclaimed for the next capsule.
             net.minecraft.world.Containers.dropContents(server, landing, this.inventory);
             this.inventory.clearContent();
             return;
         }
-        // The kit is issued on first open, so losing the capsule before that does not burn the player's one grant.
+
         if (this.ownerUuid != null && server.getBlockEntity(landing)
                 instanceof com.curiats.returncapsule.block.SupplyCapsuleBlockEntity capsule) {
             capsule.setKitOwner(this.ownerUuid);
@@ -236,7 +225,6 @@ public class MannedCapsuleEntity extends AbstractCapsuleEntity implements MenuPr
         }
     }
 
-    /** Spawns the owned humanoid beside the placed block so it does not end up inside the capsule collision. */
     private void spawnHumanoid(ServerLevel server, BlockPos landing) {
         NeutralHumanoid humanoid = ModEntities.BASE_HUMANOID.get().create(server);
         if (humanoid == null) {
@@ -286,7 +274,6 @@ public class MannedCapsuleEntity extends AbstractCapsuleEntity implements MenuPr
                 && server.getFluidState(pos).isEmpty();
     }
 
-    /** Outside the 5x5 shell: the capsule itself is three blocks tall and fully solid. */
     private BlockPos findFreeSpot(ServerLevel server, BlockPos landing) {
         int[][] directions = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
         for (int radius = 3; radius <= 5; radius++) {
@@ -326,7 +313,6 @@ public class MannedCapsuleEntity extends AbstractCapsuleEntity implements MenuPr
         }
         double remaining = this.getY() - this.anchor.getY();
         if (this.fallAge % 5 == 0) {
-            // The capsule sits 2048 blocks away from the anchor, so its own chunk needs a ticket for the whole fall.
             this.refreshWindow(server);
         }
         double start = Config.mannedHorizontalStart();
@@ -339,7 +325,6 @@ public class MannedCapsuleEntity extends AbstractCapsuleEntity implements MenuPr
         this.setPos(x, this.getY(), z);
     }
 
-    /** Only four chunks at a time: current chunk plus three ahead along the approach. */
     private void refreshWindow(ServerLevel server) {
         net.minecraft.world.level.ChunkPos current =
                 new net.minecraft.world.level.ChunkPos(this.blockPosition());

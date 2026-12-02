@@ -17,7 +17,6 @@ public final class TaczShooter {
     private static volatile boolean resolved;
     private static volatile boolean broken;
 
-    /** A resolve attempted before TaCZ finished loading must be retried, not latched forever. */
     private static volatile long retryAt;
     private static final java.util.Set<String> reportedOutcomes = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -53,7 +52,6 @@ public final class TaczShooter {
         }
     }
 
-    /** @return true when a round actually left the barrel */
     public static boolean fire(NeutralHumanoid mob, LivingEntity target) {
         if (!resolve()) {
             return false;
@@ -111,12 +109,10 @@ public final class TaczShooter {
     private static void recover(String outcome, NeutralHumanoid mob, ItemStack gun) {
         switch (outcome) {
             case "NEED_BOLT" -> {
-
                 if (bolt != null) {
                     try {
                         bolt.invoke(operator(mob));
                     } catch (ReflectiveOperationException | RuntimeException ignored) {
-
                     }
                 }
             }
@@ -127,7 +123,6 @@ public final class TaczShooter {
                 TaczRifles.prepareForMob(gun);
             }
             default -> {
-
             }
         }
     }

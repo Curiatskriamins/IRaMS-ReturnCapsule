@@ -10,15 +10,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/**
- * Terrain queries for a vehicle hull, written to be cheap enough to run every tick.
- *
- * <p>Everything works on whole blocks. A block row whose top is at or below the hull's climb ceiling can be driven
- * over, so those rows are skipped before any block state is read; open ground therefore costs a handful of lookups
- * instead of one per block under the hull. Ground checks use the chunk heightmap rather than scanning downwards.</p>
- */
 public final class VehicleTerrain {
-
     private static final double STEP = 1.0D;
 
     private VehicleTerrain() {
@@ -32,7 +24,7 @@ public final class VehicleTerrain {
         int maxZ = Mth.floor(box.maxZ - 0.01D);
         int minY = Mth.floor(box.minY + 0.01D);
         int maxY = Mth.floor(box.maxY - 0.01D);
-        // Every block in row y has its top at most y + 1, so rows below floor(climbCeiling) can never block.
+
         int startY = Math.max(minY, Mth.floor(climbCeiling));
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int y = startY; y <= maxY; y++) {
@@ -77,7 +69,6 @@ public final class VehicleTerrain {
                 || hasGround(level, box.maxX - 0.3D, box.minY, box.maxZ - 0.3D, maxDrop);
     }
 
-    /** One heightmap lookup instead of a downward block scan. */
     private static boolean hasGround(Level level, double x, double y, double z, double maxDrop) {
         BlockPos surface = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 BlockPos.containing(x, y, z));

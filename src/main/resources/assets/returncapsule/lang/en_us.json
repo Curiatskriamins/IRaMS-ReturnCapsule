@@ -99,5 +99,10 @@
   "tooltip.returncapsule.inhibitor_remains.1": "Nothing remains of it but a broken shell.",
   "tooltip.returncapsule.inhibitor_remains.2": "A restless red light watches you from within.",
   "tooltip.returncapsule.inhibitor_remains.3": "Even as wreckage, it still stifles the minds around it.",
-  "effect.returncapsule.inhibited": "Inhibited"
+  "effect.returncapsule.inhibited": "Inhibited",
+  "tooltip.returncapsule.polycrystalline_matrix_core.0": "Full designation: Polycrystalline Matrix Core",
+  "item.returncapsule.polycrystalline_matrix_core": "Polycrystalline Matrix Core",
+  "tooltip.returncapsule.polycrystalline_matrix_core.1": "It looks like it shares an origin with the Inhibitor Remains.",
+  "tooltip.returncapsule.polycrystalline_matrix_core.2": "Its energy seems inactive now, but you are surprised to find it warm.",
+  "tooltip.returncapsule.polycrystalline_matrix_core.records": "Archived entities: %s"
 }

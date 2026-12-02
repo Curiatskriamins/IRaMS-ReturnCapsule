@@ -1,7 +1,6 @@
 package com.curiats.returncapsule.entity.humanoid;
 
 public enum WeaponKind {
-
     NONE,
 
     GUN,

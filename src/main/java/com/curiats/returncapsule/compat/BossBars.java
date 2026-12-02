@@ -7,7 +7,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 public final class BossBars {
-
     private static final java.util.Map<Class<?>, Boolean> CACHE = new java.util.concurrent.ConcurrentHashMap<>();
 
     private BossBars() {

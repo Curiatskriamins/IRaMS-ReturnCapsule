@@ -13,15 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Client side glue between a downed {@link NeutralHumanoid} and Ragdollified.
- *
- * <p>Ragdollified is optional and is never bundled, so its API is reached through reflection instead of a
- * compile time dependency. Everything is bound lazily on the first call and cached; a binding failure logs
- * once and leaves the feature disabled, which is exactly the behaviour of an uninstalled mod.</p>
- */
 public final class RagdollReactions {
-
     public static final String MOD_ID = "ragdollified";
 
     private static final String API_CLASS = "com.raiiiden.ragdollified.api.RagdollifiedApi";
@@ -47,7 +39,6 @@ public final class RagdollReactions {
             return;
         }
         if (humanoid.isPassenger()) {
-            // A passenger follows its vehicle's seat, not its own physics: no knockdown, and keep any ragdoll off.
             if (HANDLES.containsKey(humanoid.getId())) {
                 end(humanoid);
             }
@@ -180,7 +171,6 @@ public final class RagdollReactions {
     private record Api(Method spawn, Method remove, Method setHidden,
                        Method builder, Method hideEntity, Method persistent, Method build,
                        Method exists, Method state, Method entityId, Method torsoPosition) {
-
         static Api resolve() throws ReflectiveOperationException {
             ClassLoader loader = RagdollReactions.class.getClassLoader();
             Class<?> apiClass = Class.forName(API_CLASS, false, loader);
@@ -245,7 +235,6 @@ public final class RagdollReactions {
             try {
                 method.setAccessible(true);
             } catch (RuntimeException ignored) {
-                // public API members stay invokable without it
             }
             return method;
         }

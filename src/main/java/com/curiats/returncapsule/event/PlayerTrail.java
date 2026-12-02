@@ -16,7 +16,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Mod.EventBusSubscriber(modid = "returncapsule")
 public final class PlayerTrail {
-
     private static final int MAX_POINTS = 400;
     private static final double MIN_STEP = 0.45D;
 

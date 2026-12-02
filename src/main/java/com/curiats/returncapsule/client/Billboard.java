@@ -6,7 +6,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Matrix4f;
 
 final class Billboard {
-
     static void emit(VertexConsumer consumer, Matrix4f matrix, float half) {
         corner(consumer, matrix, -half, -half, 0.0F, 1.0F);
         corner(consumer, matrix, -half, half, 0.0F, 0.0F);

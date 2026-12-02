@@ -9,7 +9,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 public final class Throwables {
-
     public record ThrowableInfo(ResourceLocation id, double initialSpeed, int lifeTime, float gravity,
                                 boolean contact, double damage, float radius, boolean explosive,
                                 boolean cloud, boolean destroysBlocks, boolean remote) {

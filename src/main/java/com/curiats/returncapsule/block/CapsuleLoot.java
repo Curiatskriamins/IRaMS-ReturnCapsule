@@ -103,7 +103,6 @@ final class CapsuleLoot {
                 this.phase = Phase.valueOf(tag.getString(TAG_PHASE));
                 return;
             } catch (IllegalArgumentException ignored) {
-
             }
         }
         if (tag.getBoolean(TAG_GENERATED)) {

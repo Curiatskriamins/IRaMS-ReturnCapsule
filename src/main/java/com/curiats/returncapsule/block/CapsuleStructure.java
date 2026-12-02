@@ -36,7 +36,6 @@ public final class CapsuleStructure {
                     }
                     int index = base + dy * width * width + (dz + radius) * width + (dx + radius);
                     if (index < 0 || index > CapsulePartBlock.MAX_PART) {
-                        // A kind/radius combination that does not fit PART would throw in setValue; skip instead.
                         continue;
                     }
                     cursor.setWithOffset(main, dx, dy, dz);
@@ -98,7 +97,6 @@ public final class CapsuleStructure {
         return true;
     }
 
-    /** True for either capsule main block (the supply 3x3 one and the manned 5x5 one). */
     private static boolean isMain(BlockState state) {
         return state.is(ModBlocks.CAPSULE.get()) || state.is(ModBlocks.MANNED_CAPSULE.get());
     }
@@ -107,11 +105,6 @@ public final class CapsuleStructure {
         return mainState.is(ModBlocks.MANNED_CAPSULE.get()) ? CapsuleKind.MANNED : CapsuleKind.SUPPLY;
     }
 
-    /**
-     * the main block is decoded from the part index instead of scanning the neighbourhood. A part's PART
-     * value already stores its exact offset (3x3 layout for 0..17, 5x5x3 for 18..92), so this is unambiguous even when
-     * two capsules stand next to each other, and it accepts the manned main block.
-     */
     @Nullable
     public static BlockPos findMain(Level level, BlockPos probe) {
         BlockState probeState = level.getBlockState(probe);

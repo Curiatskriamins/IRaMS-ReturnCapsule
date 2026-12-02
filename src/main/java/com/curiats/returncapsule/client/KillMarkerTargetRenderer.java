@@ -9,13 +9,8 @@ import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/**
- * The kill marker is drawn by the locked target's own render event, not by the bomb's, and it uses the same billboard
- * helper as the flare but with the front layer so the target model cannot cover it.
- */
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class KillMarkerTargetRenderer {
-
     private static final ResourceLocation MARKER = ReturnCapsuleMod.id("textures/entity/kill_ssag.png");
 
     private KillMarkerTargetRenderer() {

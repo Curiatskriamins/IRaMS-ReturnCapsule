@@ -175,7 +175,6 @@ public class BoomEntity extends Entity {
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         if (hit.getType() != HitResult.Type.MISS) {
             if (hit.getLocation().distanceToSqr(target) <= GRAZE_RADIUS * GRAZE_RADIUS) {
-
                 this.setPos(target.x, target.y, target.z);
                 this.detonate(server, BoomExplosion.Mode.ANCHOR);
                 return;
@@ -391,14 +390,12 @@ public class BoomEntity extends Entity {
         if (this.controller == null || !Config.BOOM_CHUNK_LOADING.get()) {
             return;
         }
-        // Only the bomb's own chunk. Forcing the target and a point 32 blocks ahead as well tripled the forced chunk
-        // count of every salvo, and force loaded chunks are exactly what drags a server's TPS down.
+
         this.forceChunk(server, new net.minecraft.world.level.ChunkPos(this.blockPosition()));
     }
 
     private void forceChunk(ServerLevel server, net.minecraft.world.level.ChunkPos chunk) {
         if (this.forcedChunks.add(chunk) && !BombChunkLoader.force(server, chunk)) {
-            // Refused by the global cap: forget it so the release pass does not decrement somebody else's ticket.
             this.forcedChunks.remove(chunk);
         }
     }

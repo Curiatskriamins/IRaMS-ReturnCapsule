@@ -9,7 +9,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(AbstractArrow.class)
 public abstract class AbstractArrowHomingMixin {
-
     @Inject(method = "tick", at = @At("TAIL"))
     private void returncapsule$home(CallbackInfo info) {
         InhibitorHoming.tickArrow((AbstractArrow) (Object) this);

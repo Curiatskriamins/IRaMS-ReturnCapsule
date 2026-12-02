@@ -13,19 +13,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * Makes Ragdollified render our humanoid ragdoll with a player model, so the humanoid skin layer works.
- *
- * <p>The {@code ClientRagdoll} parameter type comes from the compile only {@code compatStub} source set, not from
- * a Ragdollified jar: Mixin validates this handler descriptor exactly, so the parameter cannot be widened to
- * {@code Object}. The stub is never packaged and no member is called on it - the mob type is read reflectively
- * through {@link RagdollSkinSupport}, and {@link Pseudo} plus {@code require = 0} keep the mixin inert when
- * Ragdollified is absent.</p>
- */
 @Pseudo
 @Mixin(targets = "com.raiiiden.ragdollified.client.ClientRagdollRenderer", remap = false)
 public class RagdollifiedSkinLayerMixin {
-
     private static PlayerModel<?> returncapsule$playerModel;
 
     @Inject(method = "humanoidModelFor", at = @At("HEAD"), cancellable = true, require = 0)

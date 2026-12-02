@@ -67,10 +67,6 @@ final class CapsuleAnimator {
         };
     }
 
-    /**
-     * The ease the lid animation was authored with in Blockbench ({@code easeInSine}), evaluated here because the
-     * animation file is not played at runtime: the lid is moved from this progress value directly.
-     */
     private static float easeInSine(float t) {
         return 1.0F - Mth.cos(t * (float) Math.PI * 0.5F);
     }

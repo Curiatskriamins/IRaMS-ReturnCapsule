@@ -16,7 +16,6 @@ public class MannedCapsuleRenderer extends EntityRenderer<MannedCapsuleEntity> {
             .id("textures/entity/boom_flare.png");
     private static final double FLARE_CUTOFF = 60.0D;
 
-    /** The flare is not drawn while the capsule is still this far above the observer. */
     private static final double FLARE_MAX_ABOVE_PLAYER = 500.0D;
 
     private static final java.util.Set<java.util.UUID> LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -41,7 +40,6 @@ public class MannedCapsuleRenderer extends EntityRenderer<MannedCapsuleEntity> {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player != null && minecraft.player.getVehicle() == entity
                 && minecraft.options.getCameraType().isFirstPerson()) {
-            // First person: the hull would fill the whole screen, so only the flare path is skipped here.
             return;
         }
         if (shouldDrawFlare(entity)) {
@@ -50,8 +48,7 @@ public class MannedCapsuleRenderer extends EntityRenderer<MannedCapsuleEntity> {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(360.0F - entityYaw + Config.MODEL_YAW_OFFSET.get().floatValue()));
         pose.mulPose(Axis.XP.rotationDegrees(MannedAttitude.pitchDegrees(entity)));
-        // The manned capsule uses its own geometry, rendered at twice the size; the pose stack offset stays the
-        // same so the entity origin is still the hull's base.
+
         MannedCapsuleGeoModel.get().render(pose, buffer, packedLight, OverlayTexture.NO_OVERLAY);
         pose.popPose();
     }

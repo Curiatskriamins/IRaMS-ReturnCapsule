@@ -12,16 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import javax.annotation.Nullable;
 import java.util.UUID;
 
-/**
- * The standard issue set handed out once per player by the manned return capsule.
- *
- * <p>The five pieces are bound to the player who first summoned it: they carry the owner's UUID, nothing else may pick
- * them up, they never drop on death, and the four armour pieces are put back into their slots whenever something other
- * than the player removes or destroys them. The sword is an ordinary bound item in the player's inventory; only the
- * armour is locked to a slot.</p>
- */
 public final class BoundLoadout {
-
     public static final int SIZE = 5;
 
     private static final String TAG_STACKS = "returncapsule_loadout_stacks";
@@ -47,13 +38,11 @@ public final class BoundLoadout {
         return player.getPersistentData().getBoolean(TAG_OPENED);
     }
 
-    /** Builds the five bound pieces; returns null when the player already got their one allocation. */
     @Nullable
     public static boolean isGranted(net.minecraft.world.entity.player.Player player) {
         return player.getPersistentData().getBoolean(TAG_GRANTED);
     }
 
-    /** Writes the granted set and the storage anchor into the capsule container. */
     public static boolean fillCapsule(com.curiats.returncapsule.block.SupplyCapsuleBlockEntity capsule,
                                       net.minecraft.server.level.ServerPlayer player) {
         ItemStack[] set = grant(player);
@@ -129,12 +118,6 @@ public final class BoundLoadout {
         return owner != null && owner.equals(player.getUUID());
     }
 
-    /**
-     * Puts the four armour pieces back into their slots when something removed or destroyed them.
-     *
-     * <p>Called from equipment change, drops, respawn and a low frequency safety net rather than every tick. The piece
-     * that occupied the slot is dropped rather than deleted.</p>
-     */
     public static void restoreArmor(ServerPlayer player) {
         for (int index = 0; index < ARMOR_SLOTS.length; index++) {
             EquipmentSlot slot = ARMOR_SLOTS[index];
@@ -154,10 +137,6 @@ public final class BoundLoadout {
         }
     }
 
-    /**
-     * Puts the bound sword back when it is gone entirely (death, destruction), but only when the player has no dropped
-     * copy in the world, so a deliberate drop is not duplicated.
-     */
     public static void restoreSword(ServerPlayer player) {
         if (!granted(player)) {
             return;
@@ -179,5 +158,4 @@ public final class BoundLoadout {
             player.drop(sword, false);
         }
     }
-
 }

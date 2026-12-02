@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class CapsuleParticles {
-
     public static void broadcast(ServerLevel level, ParticleOptions particle,
                                  double x, double y, double z, int count,
                                  double dx, double dy, double dz, double speed) {

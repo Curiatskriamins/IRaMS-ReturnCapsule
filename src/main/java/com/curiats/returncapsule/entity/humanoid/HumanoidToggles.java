@@ -4,7 +4,6 @@ import java.util.EnumSet;
 
 public final class HumanoidToggles {
     public enum Slot {
-
         ITEM("item"),
         RANGED("ranged"),
         MELEE("melee"),

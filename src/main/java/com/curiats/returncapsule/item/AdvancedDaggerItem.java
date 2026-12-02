@@ -21,9 +21,7 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 import java.util.UUID;
 
-/** Fast dagger: normal mode has the kill aura and neurotoxin; corrosion mode trades both for max health erosion. */
 public class AdvancedDaggerItem extends Item {
-
     private static final String TAG_AURA = "KillAura";
 
     private static final String TAG_MODE = "DaggerMode";
@@ -65,7 +63,6 @@ public class AdvancedDaggerItem extends Item {
         stack.getOrCreateTag().putBoolean(TAG_AURA, !auraEnabled(stack));
     }
 
-    /** Switches the mode. The aura setting is left untouched, so it comes back when returning to normal mode. */
     public static void switchMode(ItemStack stack) {
         int next = corrosionMode(stack) ? MODE_NORMAL : MODE_CORROSION;
         stack.getOrCreateTag().putInt(TAG_MODE, next);

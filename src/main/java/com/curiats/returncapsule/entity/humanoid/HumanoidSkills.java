@@ -18,34 +18,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * The base humanoid's two defensive skills.
- *
- * <p>A swarm is what kills a base humanoid: one melee target at a time cannot clear the bodies pressed against it. Both
- * skills answer that directly.</p>
- *
- * <ul>
- *   <li>Grenade burst: when surrounded, six grenades leave the hand in the same tick and land about a quarter of a
- *       second apart. Each is a normal explosion plus a fixed slice of true damage, and the spread deliberately
- *       includes its own position, so the blast clears the ring at the cost of some self harm.</li>
- *   <li>Cruise strike: once every three minutes it marks the nearest tough enemy standing under open sky, and a cruise
- *       bomb homes onto that mark.</li>
- * </ul>
- */
 public final class HumanoidSkills {
-
     private static final int GRENADE_COOLDOWN_TICKS = 20 * 20;
 
     private static final int CRUISE_COOLDOWN_TICKS = 3 * 60 * 20;
 
     private static final int BURST_COUNT = 6;
 
-    /** Fuse before the whole handful goes off, just under two seconds. */
     private static final int BURST_FUSE_TICKS = 34;
 
     private static final double BLAST_RADIUS = 4.0D;
 
-    /** True damage per blast as a share of the target's max health, matching the blade's percentage model. */
     private static final double TRUE_DAMAGE_SHARE = 0.03D;
 
     private static final double MIN_TRUE_DAMAGE = 4.0D;
@@ -62,10 +45,8 @@ public final class HumanoidSkills {
 
     private static final Map<Integer, Integer> CRUISE_COOLDOWN = new ConcurrentHashMap<>();
 
-    /** Targets that already have a cruise bomb on the way, so a group does not all hit the same body. */
     private static final Map<java.util.UUID, Long> INCOMING = new ConcurrentHashMap<>();
 
-    /** How long a target stays reserved; long enough to cover the descent from the launch height. */
     private static final int STRIKE_RESERVE_TICKS = 300;
 
     private static final Map<Integer, List<Vec3>> BURST = new ConcurrentHashMap<>();
@@ -102,7 +83,7 @@ public final class HumanoidSkills {
             if (GRENADE_COOLDOWN.getOrDefault(humanoid.getId(), 0) > 0) {
                 return;
             }
-            // Entity scans are not free; a swarm does not appear within one tick, so sample every fifth tick.
+
             if ((humanoid.tickCount + humanoid.getId()) % 5 != 0) {
                 return;
             }
@@ -111,7 +92,7 @@ public final class HumanoidSkills {
             }
             points = buildBurst(humanoid);
             BURST.put(humanoid.getId(), points);
-            // All six leave the hand in this tick; the blasts land together after the fuse.
+
             for (Vec3 point : points) {
                 HumanoidGrenadier.throwAtPoint(humanoid, point);
             }
@@ -126,7 +107,7 @@ public final class HumanoidSkills {
             BURST_FUSE.put(humanoid.getId(), fuse);
             return;
         }
-        // One blast per tick from here: the handful lands almost together instead of all in a single frame.
+
         Vec3 point = points.remove(0);
         detonateOne(humanoid, point);
         if (!points.isEmpty()) {
@@ -138,7 +119,6 @@ public final class HumanoidSkills {
         GRENADE_COOLDOWN.put(humanoid.getId(), GRENADE_COOLDOWN_TICKS);
     }
 
-    /** A normal explosion plus a fixed slice of true damage; self harm is intended. */
     private static void detonateOne(NeutralHumanoid humanoid, Vec3 point) {
         if (!(humanoid.level() instanceof ServerLevel level)) {
             return;
@@ -151,7 +131,7 @@ public final class HumanoidSkills {
             if (!other.isAlive()) {
                 continue;
             }
-            // Its own blast is fair game, but it is not supposed to shred the rest of its squad.
+
             if (other instanceof NeutralHumanoid && other != humanoid) {
                 continue;
             }
@@ -159,12 +139,11 @@ public final class HumanoidSkills {
                 continue;
             }
             other.invulnerableTime = 0;
-            // Same model as every other base humanoid hit: a share of the target's own max health, not a flat number.
+
             other.hurt(source, (float) Math.max(MIN_TRUE_DAMAGE, other.getMaxHealth() * TRUE_DAMAGE_SHARE));
         }
     }
 
-    /** True when enough enemies are pressed close that a melee humanoid cannot work through them one by one. */
     private static boolean surrounded(NeutralHumanoid humanoid) {
         int close = 0;
         for (LivingEntity other : humanoid.level().getEntitiesOfClass(LivingEntity.class,
@@ -177,7 +156,6 @@ public final class HumanoidSkills {
         return close >= SWARM_COUNT;
     }
 
-    /** Six impact points in a ring around the humanoid; it is allowed to catch its own blast. */
     private static List<Vec3> buildBurst(NeutralHumanoid humanoid) {
         List<Vec3> points = new ArrayList<>(BURST_COUNT);
         double start = humanoid.getRandom().nextDouble() * Math.PI * 2.0D;
@@ -200,7 +178,7 @@ public final class HumanoidSkills {
         if (!(humanoid.level() instanceof ServerLevel level)) {
             return;
         }
-        // A sky check per candidate is not cheap; the skill has a three minute cadence, so look once a second.
+
         if ((humanoid.tickCount + humanoid.getId()) % 20 != 0) {
             return;
         }
@@ -231,7 +209,6 @@ public final class HumanoidSkills {
                 continue;
             }
             if (INCOMING.getOrDefault(other.getUUID(), 0L) > now) {
-                // Someone already has a bomb on this one; leave the cooldown for a free target.
                 continue;
             }
             double distance = other.distanceToSqr(humanoid);
@@ -245,8 +222,6 @@ public final class HumanoidSkills {
 
     private static boolean launch(ServerLevel level, NeutralHumanoid humanoid, LivingEntity mark) {
         try {
-            // Keep the launch close to the humanoid: passing the strike range as the "player distance" pushed the
-            // launch point hundreds of blocks away, outside client tracking, so the bomb and its marker never showed.
             double approach = Math.min(32.0D, Math.max(8.0D, humanoid.distanceTo(mark)));
             SuperBigCup controller = SuperBigCup.create(level, mark.getBoundingBox().getCenter(), mark.getUUID(),
                     SuperBigCup.nextIncidence(), approach, humanoid.position(), null, level.random);

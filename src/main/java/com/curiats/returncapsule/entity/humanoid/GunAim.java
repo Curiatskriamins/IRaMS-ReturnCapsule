@@ -4,7 +4,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 
 public final class GunAim {
-
     private static final double BULLET_SPEED = 12.0D;
     private static final int MIN_FLIGHT_TICKS = 10;
     private static final int MAX_FLIGHT_TICKS = 60;

@@ -19,27 +19,17 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-/**
- * Temporary combat probe.
- *
- * <p>Logs every attack a player makes together with the weapon that made it and what the target actually lost, then
- * reports how long a target survived once it dies. Deliberately loose: no item filter, no damage threshold, so no hit
- * can be missed while the mimic blade's numbers are being measured. Remove once the balance pass is done.</p>
- */
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class AttackProbe {
-
     private record Engagement(long firstTick, float startHealth, float maxHealth, float totalDamage, int hits) {
     }
 
     private static final Map<UUID, Engagement> ENGAGEMENTS = new ConcurrentHashMap<>();
 
-    /** Last tick a player hit each target; every later damage instance on it is logged too. */
     private static final Map<UUID, Long> LAST_TOUCH = new ConcurrentHashMap<>();
 
     private static final AtomicLong LINES = new AtomicLong();
 
-    /** Safety valve only; far above what a short test needs, but stops a runaway log from filling the disk. */
     private static final long MAX_LINES = 5000L;
 
     private static boolean allowed() {
@@ -82,8 +72,6 @@ public final class AttackProbe {
         Long lastTouch = LAST_TOUCH.get(target.getUUID());
         boolean recent = lastTouch != null && target.level().getGameTime() - lastTouch < 200L;
         if (!(source instanceof Player) && !recent) {
-            // Loose on purpose: the follow up damage of a blade is often applied by an effect, which carries no player
-            // entity at all. Anything landing on a target the player just hit is logged too.
             return;
         }
         float before = target.getHealth() + event.getAmount();

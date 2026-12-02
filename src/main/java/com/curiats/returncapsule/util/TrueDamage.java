@@ -49,7 +49,6 @@ public final class TrueDamage {
         return source(level, STRUCTURAL_CORROSION, direct, owner);
     }
 
-    /** Reflect damage with no credited entity, so player weapon hooks never treat it as a player hit. */
     public static DamageSource neutralReflect(ServerLevel level) {
         Holder<DamageType> holder = level.registryAccess()
                 .registryOrThrow(Registries.DAMAGE_TYPE)

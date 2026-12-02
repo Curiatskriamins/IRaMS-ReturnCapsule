@@ -1,4 +1,6 @@
 package com.curiats.returncapsule.event;
+import com.curiats.returncapsule.guard.position.ForcedDisplacementGuard;
+
 
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
@@ -12,13 +14,8 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/**
- * Spore Nightmare's panic effect throws the item being used. With an arming storage anchor we cancel the use before
- * that handler runs, which stops both the use and the drop without touching the addon's code.
- */
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class PanicGuard {
-
     private static final ResourceLocation PANICKING = new ResourceLocation("spore_nightmare", "panicking");
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -31,7 +28,7 @@ public final class PanicGuard {
             return;
         }
         MobEffectInstance instance = player.getEffect(effect);
-        // The addon only drops items at amplifier 1 and above.
+
         if (instance != null && instance.getAmplifier() >= 1) {
             event.setCanceled(true);
         }

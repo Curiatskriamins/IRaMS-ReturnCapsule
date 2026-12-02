@@ -10,7 +10,6 @@ import java.util.List;
 
 @SuppressWarnings({"this-escape"})
 public class HumanoidIdleGoal extends Goal {
-
     private static final int MAX_SAFE_DROP = 3;
 
     private static final double FOLLOW_START = 12.0D;
@@ -121,7 +120,6 @@ public class HumanoidIdleGoal extends Goal {
 
     private void patrol() {
         if (this.mob.level().getNearestPlayer(this.mob, ALERT_RADIUS) != null) {
-
             this.pauseTicks = Math.max(this.pauseTicks, 40);
             this.mob.getNavigation().stop();
             return;
@@ -216,7 +214,6 @@ public class HumanoidIdleGoal extends Goal {
     }
 
     private void follow(BlockPos target, double speed) {
-
         boolean stale = this.lastTarget == null || this.lastTarget.distSqr(target) > 9.0D;
         if (!stale && !this.mob.getNavigation().isDone()) {
             return;

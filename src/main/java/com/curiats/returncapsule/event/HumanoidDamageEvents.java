@@ -1,8 +1,10 @@
 package com.curiats.returncapsule.event;
+import com.curiats.returncapsule.guard.damage.DamageLock;
+
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
-import com.curiats.returncapsule.util.DamageLock;
+import com.curiats.returncapsule.guard.damage.DamageLock;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -24,14 +26,12 @@ public final class HumanoidDamageEvents {
             return;
         }
         if (com.curiats.returncapsule.util.Pets.isPet(victim)) {
-            // Player pets are off limits for the percentage strip and the seal.
             return;
         }
         if (victim.getHealth() <= 0.0F) {
             return;
         }
-        // The seal applies to every humanoid hit, melee or gun. A base humanoid never removes health or max health:
-        // the target simply cannot heal back above maxHealth - sealed until this humanoid dies.
+
         DamageLock.lock(victim, victim.level().getGameTime(), humanoid.getUUID());
     }
 }

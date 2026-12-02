@@ -41,7 +41,6 @@ public final class GeoRenderer {
                              VertexConsumer consumer, int packedLight, int overlay,
                              float shiftX, float shiftY, float shiftZ) {
         for (GeoFace face : faces) {
-
             NORMAL.set(face.normalX(), face.normalY(), face.normalZ());
             normalMatrix.transform(NORMAL);
             NORMAL.normalize();

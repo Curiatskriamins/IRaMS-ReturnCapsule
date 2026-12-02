@@ -7,7 +7,6 @@ import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import org.jetbrains.annotations.NotNull;
 
 public class HumanoidNavigation extends GroundPathNavigation {
-
     private static final int MAX_VISITED_NODES = 96;
 
     private static final int STUCK_RESET_TICKS = 100;

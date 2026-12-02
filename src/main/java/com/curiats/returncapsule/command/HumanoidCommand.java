@@ -61,7 +61,6 @@ public final class HumanoidCommand {
                                         .executes(HumanoidCommand::apply)))));
     }
 
-
     private static int grantLoadout(CommandContext<CommandSourceStack> context) {
         ServerPlayer player = context.getSource().getPlayer();
         if (player == null) {
@@ -165,7 +164,6 @@ public final class HumanoidCommand {
         int enabled = IntegerArgumentType.getInteger(context, "enabled");
 
         if ("mobends".equalsIgnoreCase(slotName)) {
-
             if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) {
                 com.curiats.returncapsule.compat.mobends.MobendsAddon.setAnimationEnabled(enabled == 1);
                 source.sendSuccess(() -> Component.literal("[returncapsule] mobends animation=" + enabled), true);
@@ -175,7 +173,6 @@ public final class HumanoidCommand {
             return 0;
         }
         if ("fists".equalsIgnoreCase(slotName)) {
-
             HumanoidToggles.set(HumanoidToggles.Slot.ITEM, false);
             List<NeutralHumanoid> affected = collect(source, target);
             affected.forEach(NeutralHumanoid::refreshLoadout);

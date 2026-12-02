@@ -15,7 +15,6 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class VehicleGunner {
-
     private static final String VEHICLE_CLASS = "org.ywzj.vehicle.entity.vehicle.AbstractVehicle";
     private static final String WEAPON_UNIT_CLASS = "org.ywzj.vehicle.vehicle.part.WeaponUnit";
     private static final float YAW_TOLERANCE = 2.0F;
@@ -160,7 +159,6 @@ public final class VehicleGunner {
         }
         for (Object unit : units) {
             if (!controlledBy(unit, humanoid)) {
-
                 continue;
             }
             bindOwner(unit, humanoid);
@@ -169,7 +167,6 @@ public final class VehicleGunner {
             Vec3 aimPoint = leadPoint(owner, target);
             boolean worthCannon = target.getMaxHealth() >= MAIN_CANNON_MIN_HEALTH;
             if (!line && worthCannon) {
-
                 requestReposition(vehicle, target);
             }
             if (GUN_LOGS.incrementAndGet() <= 600) {
@@ -193,7 +190,6 @@ public final class VehicleGunner {
                 continue;
             }
             if (!aligned(owner, aimPoint)) {
-
                 if (settle < FAIL_OPEN_AFTER || yawError(owner, aimPoint) > FAIL_OPEN_YAW) {
                     continue;
                 }
@@ -446,8 +442,7 @@ public final class VehicleGunner {
         if (vehicle == null || units.isEmpty()) {
             return;
         }
-        // Only recenter while the hull is actually rolling: snapping the turret forward every tick while turning or
-        // standing still looks broken, and it fights whatever the gunner is doing.
+
         if (vehicle.getDeltaMovement().horizontalDistanceSqr() < 0.02D) {
             return;
         }
@@ -459,7 +454,6 @@ public final class VehicleGunner {
             try {
                 float current = VehicleAim.turretYaw(unit);
                 if (!Float.isNaN(current)) {
-                    // Ease towards the front a few degrees per tick instead of teleporting the barrel.
                     Vec3 origin = VehicleAim.unitPosition(unit);
                     if (origin != null) {
                         float desired = (float) Math.toDegrees(Math.atan2(-(front.x - origin.x), front.z - origin.z));
@@ -524,7 +518,6 @@ public final class VehicleGunner {
                     }
                 } else if (seatFree(list.get(index))) {
                     if (driving) {
-
                         bindOwner(unit, humanoid);
                         if (!found.contains(unit)) {
                             found.add(unit);
@@ -563,7 +556,6 @@ public final class VehicleGunner {
                 setOwner.invoke(unit, humanoid);
             }
         } catch (ReflectiveOperationException | RuntimeException ignored) {
-
         }
     }
 

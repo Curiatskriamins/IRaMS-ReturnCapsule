@@ -37,12 +37,10 @@ public class ShieldGoal extends Goal {
 
     @Override
     public void tick() {
-
         this.block();
     }
 
     private void block() {
-
         if (this.mob.swinging) {
             if (this.mob.isUsingItem()) {
                 this.mob.stopUsingItem();

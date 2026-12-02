@@ -15,14 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Consumer;
 
-/**
- * The manned return capsule: same custom geometry pipeline as the supply capsule, twice the size and without the lid.
- *
- * <p>The four retro rockets are Blockbench locator cubes; the loader keeps their centres, so the same model data also
- * gives the exact nozzle positions for the landing particles.</p>
- */
 public final class MannedCapsuleGeoModel {
-
     private static final ResourceLocation GEO = ReturnCapsuleMod.id("geo/manned_capsule.geo.json");
 
     public static final ResourceLocation TEXTURE = ReturnCapsuleMod.id("textures/entity/manned_capsule.png");
@@ -31,7 +24,6 @@ public final class MannedCapsuleGeoModel {
 
     private static final RenderType GLOW_LAYER = RenderType.entityTranslucent(GLOW_TEXTURE);
 
-    /** The manned capsule is modelled at half the intended in world size. */
     private static final float SCALE = 2.0F;
 
     private static final float MODEL_SCALE = 1.0F / 16.0F;
@@ -80,7 +72,6 @@ public final class MannedCapsuleGeoModel {
         pose.popPose();
     }
 
-    /** Visits the four retro rocket nozzle positions in world space. */
     public static void forEachThruster(Entity entity, Consumer<Vec3> consumer) {
         MannedCapsuleGeoModel local = get();
         float[] points = local.model.markerPoints();
@@ -98,7 +89,7 @@ public final class MannedCapsuleGeoModel {
             double x = SCALE * (points[index] - local.model.centerX()) * MODEL_SCALE;
             double y = SCALE * (points[index + 1] - local.model.centerY()) * MODEL_SCALE;
             double z = SCALE * (points[index + 2] - local.model.centerZ()) * MODEL_SCALE;
-            // Pitch about X first, then the yaw used by the renderer.
+
             double pitchedY = y * cosP - z * sinP;
             double pitchedZ = y * sinP + z * cosP;
             double worldX = x * cos + pitchedZ * sin;
@@ -106,5 +97,4 @@ public final class MannedCapsuleGeoModel {
             consumer.accept(entity.position().add(worldX, pitchedY, worldZ));
         }
     }
-
 }

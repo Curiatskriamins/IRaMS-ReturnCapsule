@@ -14,10 +14,8 @@ import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Arrows fired by an inhibitor wearer home along their ballistic curve toward the nearest visible hostile. */
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class InhibitorHoming {
-
     private static final String TAG_TARGET = "returncapsule_homing_target";
 
     private static final double RANGE = 24.0D;
@@ -65,7 +63,6 @@ public final class InhibitorHoming {
         return best;
     }
 
-    /** Called from the arrow tick mixin; bends the current velocity toward the marked target a little each tick. */
     public static void tickArrow(AbstractArrow arrow) {
         if (arrow.isRemoved()) {
             return;
@@ -90,9 +87,9 @@ public final class InhibitorHoming {
         }
         double speed = Math.max(1.2D, current.length());
         Vec3 desired = toTarget.normalize().scale(speed);
-        // Curve toward the target instead of snapping: the arrow keeps its ballistic feel.
+
         Vec3 blended = current.scale(0.75D).add(desired.scale(0.25D));
-        // Compensate the drop that the vanilla arrow gravity would add this tick.
+
         blended = blended.add(0.0D, 0.05D, 0.0D);
         arrow.setDeltaMovement(blended);
         arrow.hasImpulse = true;

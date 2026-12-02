@@ -12,10 +12,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Lightning conversions (pig, villager, mooshroom) are blocked inside the anchor field. */
 @Mixin({Pig.class, Villager.class, MushroomCow.class})
 public abstract class ThunderConversionMixin {
-
     @Inject(method = "thunderHit", at = @At("HEAD"), cancellable = true, require = 0)
     private void returncapsule$blockThunderConversion(ServerLevel level, LightningBolt bolt, CallbackInfo info) {
         Mob self = (Mob) (Object) this;

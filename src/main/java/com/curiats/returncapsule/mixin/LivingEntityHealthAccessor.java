@@ -7,7 +7,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(LivingEntity.class)
 public interface LivingEntityHealthAccessor {
-
     @Accessor("DATA_HEALTH_ID")
     static EntityDataAccessor<Float> returncapsule$healthData() {
         throw new AssertionError();

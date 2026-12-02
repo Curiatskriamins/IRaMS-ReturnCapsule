@@ -24,7 +24,6 @@ import java.util.Map;
 import net.minecraftforge.registries.ForgeRegistries;
 
 public final class HumanoidWeapons {
-
     private static final double BASE_ATTACK_DAMAGE = 1.0D;
     private static final double BASE_ATTACK_SPEED = 4.0D;
 
@@ -59,8 +58,6 @@ public final class HumanoidWeapons {
     }
 
     public static ItemStack builtinSword() {
-        // The standard issue blade replaced the old netherite sword: same sharpness and knockback profile, plus the
-        // percentage health strip handled by StandardIssueBladeEvents.
         return com.curiats.returncapsule.item.StandardIssueSwordItem.createStack();
     }
 
@@ -130,7 +127,6 @@ public final class HumanoidWeapons {
     }
 
     public static void invalidate() {
-
     }
 
     private static double attributeBonus(ItemStack stack, Attribute attribute) {

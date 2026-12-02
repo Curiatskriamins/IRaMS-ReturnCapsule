@@ -64,7 +64,6 @@ public abstract class FallingCapsuleEntity extends Entity {
         this.onFallBegun(target);
     }
 
-    /** Hook for subclasses that must keep the target chunk loaded while falling. */
     protected void onFallBegun(BlockPos target) {
     }
 
@@ -73,7 +72,6 @@ public abstract class FallingCapsuleEntity extends Entity {
         this.entityData.define(DATA_LANDING_Y, 0.0F);
     }
 
-    /** Client side copy of the anchor height: the block position itself is not synched. */
     public double landingY() {
         return this.anchor != null ? this.anchor.getY() : (double) this.entityData.get(DATA_LANDING_Y);
     }
@@ -121,7 +119,6 @@ public abstract class FallingCapsuleEntity extends Entity {
         this.setDeltaMovement(0.0D, dy, 0.0D);
         this.move(MoverType.SELF, this.getDeltaMovement());
         if (this.getY() >= beforeY - 0.01D) {
-
             this.setPos(this.getX(), beforeY - Math.max(0.1D, -dy), this.getZ());
         }
 
@@ -142,12 +139,10 @@ public abstract class FallingCapsuleEntity extends Entity {
         }
     }
 
-    /** High altitude cruise: no collision, no block breaking, just travel. */
     protected boolean phaseThroughFall() {
         return false;
     }
 
-    /** Called after the vertical step and before the landing check. */
     protected void onFallTick(ServerLevel server) {
     }
 

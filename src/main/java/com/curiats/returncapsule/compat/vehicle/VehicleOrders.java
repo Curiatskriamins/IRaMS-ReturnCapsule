@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class VehicleOrders {
-
     private record Order(Vec3 point, long until) {
     }
 

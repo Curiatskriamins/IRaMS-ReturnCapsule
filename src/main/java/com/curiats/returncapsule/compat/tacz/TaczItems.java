@@ -57,7 +57,6 @@ final class TaczItems {
     }
 
     static void randomizeAttachments(ItemStack gun, RandomSource random) {
-
         if (gun.isEmpty() || !TaczApi.resolve()) {
             ReturnCapsuleMod.LOGGER.debug("[humanoid] no attachments: TaCZ API unavailable");
             return;
@@ -77,7 +76,6 @@ final class TaczItems {
             int allowed = 0;
             int fitted = 0;
             for (Object type : types) {
-
                 if (TaczApi.allowAttachmentType(gunHandle, type)) {
                     allowed++;
                 }
@@ -88,7 +86,6 @@ final class TaczItems {
                 if (!candidate.isEmpty()) {
                     TaczApi.installAttachment(gunHandle, gun, candidate);
                     if (!gun.getOrCreateTag().contains("Attachment")) {
-
                         forceWriteAttachment(gun, type, candidate);
                     }
                     if (TaczApi.attachedId(gunHandle, gun, type) != null) {
@@ -107,7 +104,6 @@ final class TaczItems {
 
     static void forceWriteAttachment(ItemStack gun, Object type, ItemStack attachment) {
         try {
-
             net.minecraft.nbt.CompoundTag root = gun.getOrCreateTag();
             String key = ((Enum<?>) type).name() + "Attachment";
             root.put(key, attachment.save(new net.minecraft.nbt.CompoundTag()));

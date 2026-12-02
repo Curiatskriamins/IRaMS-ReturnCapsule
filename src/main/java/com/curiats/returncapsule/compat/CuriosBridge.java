@@ -3,6 +3,7 @@ package com.curiats.returncapsule.compat;
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.event.InhibitorRemains;
 import com.curiats.returncapsule.registry.ModItems;
+import com.curiats.returncapsule.util.PolycrystallineMatrixCore;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -13,14 +14,7 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 
-/**
- * Optional Curios integration, kept reflection only so the mod never needs the Curios classes on its classpath.
- *
- * <p>The item is registered as a curio for every slot; the proxy reports "equippable" and forwards curio ticks to the
- * inhibitor so it knows an equipped copy is active.</p>
- */
 public final class CuriosBridge {
-
     private static boolean initialized;
 
     public static void bootstrap(FMLCommonSetupEvent event) {
@@ -34,25 +28,35 @@ public final class CuriosBridge {
         try {
             Class<?> api = Class.forName("top.theillusivec4.curios.api.CuriosApi");
             Class<?> curioInterface = Class.forName("top.theillusivec4.curios.api.type.capability.ICurioItem");
-            Item item = ModItems.INHIBITOR_REMAINS.get();
-            Object proxy = Proxy.newProxyInstance(curioInterface.getClassLoader(), new Class<?>[]{curioInterface},
-                    new Handler());
             Method register = api.getMethod("registerCurio", Item.class, curioInterface);
-            register.invoke(null, item, proxy);
+            Item[] items = {ModItems.INHIBITOR_REMAINS.get(), ModItems.POLYCRYSTALLINE_MATRIX_CORE.get()};
+            for (int index = 0; index < items.length; index++) {
+                Item item = items[index];
+                Object proxy = Proxy.newProxyInstance(curioInterface.getClassLoader(), new Class<?>[]{curioInterface},
+                        new Handler(item.getDescriptionId(), index == 1));
+                register.invoke(null, item, proxy);
+            }
             initialized = true;
-            ReturnCapsuleMod.LOGGER.info("[inhibitor] Curios integration registered");
+            ReturnCapsuleMod.LOGGER.info("[curios] integration registered");
         } catch (Throwable throwable) {
             ReturnCapsuleMod.LOGGER.warn("[inhibitor] Curios integration unavailable: {}", throwable.toString());
         }
     }
 
     private static final class Handler implements InvocationHandler {
+        private final String label;
+        private final boolean core;
+
+        private Handler(String label, boolean core) {
+            this.label = label;
+            this.core = core;
+        }
 
         @Override
         public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
             String name = method.getName();
             if ("toString".equals(name)) {
-                return "returncapsule:inhibitor_curio";
+                return label;
             }
             if ("hashCode".equals(name)) {
                 return System.identityHashCode(proxy);
@@ -94,13 +98,13 @@ public final class CuriosBridge {
             return null;
         }
 
-        private static void note(Object[] args) {
+        private void note(Object[] args) {
             if (args == null) {
                 return;
             }
             for (Object arg : args) {
                 if (arg instanceof net.minecraft.world.entity.player.Player player) {
-                    InhibitorRemains.noteCurio(player);
+                    note(player);
                     return;
                 }
             }
@@ -109,13 +113,57 @@ public final class CuriosBridge {
                     Method entity = args[0].getClass().getMethod("entity");
                     Object value = entity.invoke(args[0]);
                     if (value instanceof net.minecraft.world.entity.player.Player player) {
-                        InhibitorRemains.noteCurio(player);
+                        note(player);
                     }
                 } catch (ReflectiveOperationException ignored) {
-                    // A changed Curios API only costs the curio tick shortcut, the inventory check still works.
                 }
             }
         }
+
+        private void note(net.minecraft.world.entity.player.Player player) {
+            if (core) {
+                PolycrystallineMatrixCore.noteCurio(player);
+            } else {
+                InhibitorRemains.noteCurio(player);
+            }
+        }
+    }
+
+    public static ItemStack findEquipped(net.minecraft.world.entity.player.Player player, Item item) {
+        if (player == null || !ModList.get().isLoaded("curios")) {
+            return ItemStack.EMPTY;
+        }
+        try {
+            Class<?> api = Class.forName("top.theillusivec4.curios.api.CuriosApi");
+            Class<?> living = Class.forName("net.minecraft.world.entity.LivingEntity");
+            Object optional = api.getMethod("getCuriosInventory", living).invoke(null, player);
+            if (optional == null) {
+                return ItemStack.EMPTY;
+            }
+            Object handler = optional.getClass().getMethod("orElse", Object.class).invoke(optional, (Object) null);
+            if (handler == null) {
+                return ItemStack.EMPTY;
+            }
+            Class<?> inventory = Class.forName("top.theillusivec4.curios.api.type.capability.ICuriosItemHandler");
+            java.util.Map<?, ?> curios = (java.util.Map<?, ?>) inventory.getMethod("getCurios").invoke(handler);
+            Class<?> stacksHandler = Class.forName("top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler");
+            Class<?> dynamic = Class.forName("top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler");
+            java.lang.reflect.Method getStacks = stacksHandler.getMethod("getStacks");
+            java.lang.reflect.Method getSlots = dynamic.getMethod("getSlots");
+            java.lang.reflect.Method getStack = dynamic.getMethod("getStackInSlot", int.class);
+            for (Object stacksHandlerValue : curios.values()) {
+                Object stacks = getStacks.invoke(stacksHandlerValue);
+                int slots = (Integer) getSlots.invoke(stacks);
+                for (int i = 0; i < slots; i++) {
+                    ItemStack stack = (ItemStack) getStack.invoke(stacks, i);
+                    if (stack != null && stack.is(item)) {
+                        return stack;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return ItemStack.EMPTY;
     }
 
     private CuriosBridge() {

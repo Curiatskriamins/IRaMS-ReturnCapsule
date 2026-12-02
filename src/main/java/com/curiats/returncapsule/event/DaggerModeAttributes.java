@@ -13,7 +13,6 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = com.curiats.returncapsule.ReturnCapsuleMod.MODID,
         bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class DaggerModeAttributes {
-
     private static final UUID REACH_ID = UUID.fromString("b7e1c2d3-4a56-4789-9abc-def012345678");
 
     @SubscribeEvent

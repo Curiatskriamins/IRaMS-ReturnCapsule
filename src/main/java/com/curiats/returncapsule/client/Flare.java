@@ -12,7 +12,6 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 public final class Flare {
-
     public enum Layer {
         BEHIND,
         FRONT

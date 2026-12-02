@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class HumanoidGrenadier {
-
     private static final int COOLDOWN_TICKS = 30 * 20;
 
     private static final int CALM_THRESHOLD = 40;
@@ -19,7 +18,6 @@ public final class HumanoidGrenadier {
 
     private static final Map<Integer, Vec3> PENDING = new ConcurrentHashMap<>();
 
-    /** Grenade chosen for the current engagement, re-rolled after every throw. */
     private static final Map<Integer, ItemStack> CHOSEN = new ConcurrentHashMap<>();
 
     private static final Map<Integer, Integer> CHOSEN_TARGET = new ConcurrentHashMap<>();
@@ -85,7 +83,6 @@ public final class HumanoidGrenadier {
         return false;
     }
 
-    /** Throws one carried throwable at an exact point; used by the swarm burst skill. */
     public static boolean throwAtPoint(NeutralHumanoid humanoid, Vec3 point) {
         if (humanoid.level().isClientSide || humanoid.isPassenger() || humanoid.isDowned()) {
             return false;
@@ -250,7 +247,6 @@ public final class HumanoidGrenadier {
         return new float[]{bestPitch, yaw};
     }
 
-    /** The grenade for this engagement: Molotov against slow targets, otherwise a random usable one. */
     private static ItemStack chosen(NeutralHumanoid humanoid, LivingEntity target) {
         ItemStack stack = CHOSEN.get(humanoid.getId());
         Integer targetId = CHOSEN_TARGET.get(humanoid.getId());
@@ -291,7 +287,6 @@ public final class HumanoidGrenadier {
         return usable.get(humanoid.getRandom().nextInt(usable.size())).copy();
     }
 
-    /** A random usable grenade, for the swarm burst which does not keep a per engagement choice. */
     public static ItemStack randomGrenade(NeutralHumanoid humanoid) {
         java.util.List<ItemStack> usable = new java.util.ArrayList<>();
         for (ItemStack candidate : Throwables.available()) {

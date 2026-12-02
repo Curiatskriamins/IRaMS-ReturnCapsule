@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
 public class HumanoidRenderer extends HumanoidMobRenderer<NeutralHumanoid, PlayerModel<NeutralHumanoid>> {
-
     private static final float PLAYER_SCALE = 0.9375F;
 
     public HumanoidRenderer(EntityRendererProvider.Context context) {

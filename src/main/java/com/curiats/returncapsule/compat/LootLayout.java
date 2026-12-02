@@ -27,8 +27,7 @@ public final class LootLayout {
             stacks.set(j, value);
         }
         int size = container.getContainerSize();
-        // Pack from the first slot upwards like a vanilla chest. Spreading the stacks over all 324 slots left a hole
-        // between almost every item, which read as an almost empty capsule even at a sixty percent fill target.
+
         int slot = 0;
         for (ItemStack stack : stacks) {
             while (slot < size && !container.getItem(slot).isEmpty()) {

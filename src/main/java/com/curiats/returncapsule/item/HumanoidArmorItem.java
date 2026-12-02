@@ -11,15 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Armour piece of the standard issue set. It reuses the vanilla humanoid armour model, so no custom model is needed;
- * only the two layer textures are ours.
- *
- * <p>The set is issued, not salvaged: pieces never wear out. The tag is stamped on every stack that reaches a world, not
- * just on the default instance, because crafting, loot pools and the creative tab each build their stacks differently.</p>
- */
 public class HumanoidArmorItem extends ArmorItem implements com.curiats.returncapsule.event.ProtectionSetMarker {
-
     public HumanoidArmorItem(ArmorItem.Type type, Item.Properties properties) {
         super(ModArmorMaterials.BASE_HUMANOID, type, properties);
     }
@@ -51,7 +43,6 @@ public class HumanoidArmorItem extends ArmorItem implements com.curiats.returnca
         }
     }
 
-    /** Vanilla asks this to decide whether a stack may take durability damage at all. */
     @Override
     public boolean canBeDepleted() {
         return false;

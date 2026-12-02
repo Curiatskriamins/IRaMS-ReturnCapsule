@@ -20,21 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Landing template shared by every capsule.
- *
- * <p>{@link #onLanded} is final: it resolves the landing spot, runs the impact effects, applies the shock only when the
- * kind says so, lets the subclass place its cargo and run its own after-land hook. Subclasses override the hooks, never
- * the order of the sequence.</p>
- *
- * <p>the template keeps the original order of the two pre-refactor implementations — impact effects, then
- * the shock, then the world edits, then the cargo. {@code beforeShock} exists for the transport capsule, which used to
- * eject its passengers before the shock, and {@code afterShock} for the supply capsule, which used to clear and scatter
- * after the shock. The shock origin is back at {@code y + 1.0}, which is what both old implementations used.</p>
- */
 public abstract class AbstractCapsuleEntity extends FallingCapsuleEntity {
-
-    /** PORTAL expires after 300 ticks; the default fall lasts longer than that. */
     private static final TicketType<BlockPos> FALL_TICKET = TicketType.create("returncapsule_fall", BlockPos::compareTo);
 
     protected final CapsuleInventory inventory;
@@ -81,10 +67,6 @@ public abstract class AbstractCapsuleEntity extends FallingCapsuleEntity {
         this.discard();
     }
 
-    /**
-     * Loads every chunk the footprint touches and holds it for a few seconds, so landing never writes blocks into
-     * unloaded chunks or hands a player-visible capsule to a chunk that unloads mid-sequence.
-     */
     private void keepLoaded(ServerLevel server, BlockPos landing) {
         int radius = capsuleKind().radius();
         int minX = (landing.getX() - radius) >> 4;
@@ -107,15 +89,11 @@ public abstract class AbstractCapsuleEntity extends FallingCapsuleEntity {
         }));
     }
 
-    /**
-     * The fall is far longer than the landing window, so the target chunk is held for the whole descent. Without it the
-     * capsule hovers at the chunk border until the player walks close enough to load it again.
-     */
     @Override
     protected void onFallBegun(BlockPos target) {
         if (this.level() instanceof ServerLevel server) {
             this.fallTarget = target.immutable();
-            // distance 2 -> ticket level 31 (ENTITY_TICKING); distance 0 only loads the chunk, entities do not tick.
+
             server.getChunkSource().addRegionTicket(FALL_TICKET, new ChunkPos(this.fallTarget), 2,
                     this.fallTarget);
             server.getChunk(target.getX() >> 4, target.getZ() >> 4);
@@ -131,12 +109,10 @@ public abstract class AbstractCapsuleEntity extends FallingCapsuleEntity {
         this.fallTarget = null;
     }
 
-    /** Subclasses that move the landing spot before placement override this. */
     protected BlockPos resolveLanding(ServerLevel server) {
         return this.anchor;
     }
 
-    /** Common impact sound and camera shake; subclasses extend it with their own effects. */
     protected void impactEffects(ServerLevel server, BlockPos landing) {
         double x = landing.getX() + 0.5D;
         double y = landing.getY() + 1.0D;
@@ -152,11 +128,9 @@ public abstract class AbstractCapsuleEntity extends FallingCapsuleEntity {
         }
     }
 
-    /** Runs after the impact effects and before the shock; the transport capsule ejects its passengers here. */
     protected void beforeShock(ServerLevel server, BlockPos landing) {
     }
 
-    /** Runs after the shock and before the cargo is placed; the supply capsule clears the area here. */
     protected void afterShock(ServerLevel server, BlockPos landing) {
     }
 

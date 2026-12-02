@@ -18,14 +18,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * Stores up to three base humanoids, one anchor at a time.
- *
- * <p>Right click a humanoid to store it, right click the ground to release one back into the world with its blade and a
- * carried gun.</p>
- */
 public class StandardStorageAnchorItem extends Item {
-
     private static final double RELEASE_RANGE = 6.0D;
 
     private static final String TAG_GUARD = "DisplacementGuard";

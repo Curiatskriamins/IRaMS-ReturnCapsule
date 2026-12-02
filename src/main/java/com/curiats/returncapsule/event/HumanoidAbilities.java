@@ -13,14 +13,8 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/**
- * The base humanoid carries the same defensive kit as the standard storage anchor and inhibitor remains:
- * the anchor field is projected by {@link com.curiats.returncapsule.util.AnchorField}, and this class adds the
- * inhibitor's suppression/freeze response when the humanoid is hit by a hostile living entity.
- */
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class HumanoidAbilities {
-
     private static final double TRIGGER_CHANCE = 0.10D;
 
     private static final int DURATION = 200;

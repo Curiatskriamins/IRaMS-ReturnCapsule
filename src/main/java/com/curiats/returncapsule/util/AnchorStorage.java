@@ -13,13 +13,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * Humanoid storage that lives on the anchor item itself, three per anchor.
- *
- * <p>Kept separate from the player so several anchors hold their own cargo; the release cooldown is per anchor too.</p>
- */
 public final class AnchorStorage {
-
     public static final int CAPACITY = 3;
 
     public static final int RELEASE_COOLDOWN_TICKS = 600;
@@ -32,12 +26,10 @@ public final class AnchorStorage {
 
     private static final String TAG_READY = "AnchorReady";
 
-    /** Read only: the item property runs on the client every frame, so it must not create a tag. */
     public static int count(ItemStack anchor) {
         return anchor.hasTag() ? anchor.getTag().getInt(TAG_COUNT) : 0;
     }
 
-    /** Humanoids held in any anchor in the player's inventory; they occupy the three owned slots. */
     public static int storedTotal(ServerPlayer player) {
         int total = 0;
         for (ItemStack stack : player.getInventory().items) {
@@ -114,7 +106,6 @@ public final class AnchorStorage {
         return true;
     }
 
-    /** The stack lives in the inventory, so the client needs a fresh copy to repaint the stored-count icon. */
     private static void resync(ServerPlayer player) {
         player.inventoryMenu.broadcastChanges();
         player.containerMenu.broadcastChanges();

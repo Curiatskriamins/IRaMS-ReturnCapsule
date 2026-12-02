@@ -31,19 +31,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Stops one mob from turning a fight into a self-replication loop.
- *
- * <p>It records where a player recently fought. A new mob of the same type that appears near such a combat point,
- * close to the player and after a short delay, counts as a suspicious "corpse birth". The first three are tolerated;
- * the fourth opens a local 60 second suppression window for that type.</p>
- *
- * <p>No chunks, no per-tick world scans, no remains handling: canceled births are enough because the spawning corpse
- * consumes itself afterwards.</p>
- */
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SelfReplicationGuard {
-
     private static final int SUSPICIOUS_LIMIT = 4;
 
     private static final long COMBAT_WINDOW = 600L;
@@ -62,7 +51,6 @@ public final class SelfReplicationGuard {
 
     private static final String TAG_LOADED_FROM_DISK = "returncapsule_replication_loaded";
 
-    /** Spawn reasons that are normal and must not count as suspicious corpse births. */
     private static final java.util.Set<net.minecraft.world.entity.MobSpawnType> LEGITIMATE_SPAWNS =
             java.util.Set.of(
                     net.minecraft.world.entity.MobSpawnType.NATURAL,
@@ -113,7 +101,6 @@ public final class SelfReplicationGuard {
             return;
         }
         if (event.getEntity() instanceof Player victim) {
-            // The combat point belongs to the attacker's type, because the corpse will revive the attacker's species.
             Entity attacker = event.getSource().getEntity();
             if (attacker != null) {
                 recordCombat(victim, level, victim.position(), attacker.getType());
@@ -156,7 +143,7 @@ public final class SelfReplicationGuard {
             return;
         }
         long now = level.getGameTime();
-        // Suppression must also refuse command/forced spawns of the suppressed type.
+
         if (isCandidate(mob) && isSuppressed(level, mob, now)) {
             event.setCanceled(true);
             return;
@@ -191,7 +178,6 @@ public final class SelfReplicationGuard {
         }
     }
 
-    /** A forced spawn that bypasses the join cancellation is removed on its first tick. */
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         Entity entity = event.getEntity();
@@ -205,7 +191,6 @@ public final class SelfReplicationGuard {
         }
     }
 
-    /** Finds a recent combat point of the same mob type near the birth position. */
     private static Player findCombatOwner(ServerLevel level, Mob mob, long now) {
         Player best = null;
         double bestDistance = Double.MAX_VALUE;

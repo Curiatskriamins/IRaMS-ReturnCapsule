@@ -5,7 +5,6 @@ import com.curiats.returncapsule.entity.MannedCapsuleEntity;
 import net.minecraft.util.Mth;
 
 public final class MannedAttitude {
-
     private static final double ENTRY_PITCH = 20.0D;
 
     private static final double LEVEL_START = 800.0D;

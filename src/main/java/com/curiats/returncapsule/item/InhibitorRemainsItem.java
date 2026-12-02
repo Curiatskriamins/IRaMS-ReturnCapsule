@@ -11,12 +11,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/**
- * Inhibitor remains: an aggressive accessory. It can sit in any Curios slot when Curios is installed and still works
- * from the inventory otherwise; carrying several copies never stacks the effect.
- */
 public class InhibitorRemainsItem extends Item {
-
     public InhibitorRemainsItem(Item.Properties properties) {
         super(properties.rarity(Rarity.EPIC).stacksTo(1).fireResistant());
     }

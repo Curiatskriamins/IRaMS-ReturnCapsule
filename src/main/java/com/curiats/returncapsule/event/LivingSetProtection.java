@@ -1,4 +1,6 @@
 package com.curiats.returncapsule.event;
+import com.curiats.returncapsule.guard.effects.PlayerEquipmentEffects;
+
 
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
@@ -17,8 +19,6 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class LivingSetProtection {
-
-
     private static final java.util.UUID HEALTH_BONUS_ID =
             java.util.UUID.fromString("a1f0c3d2-8b47-4c1e-9a6d-5e2b7c4d1f30");
 

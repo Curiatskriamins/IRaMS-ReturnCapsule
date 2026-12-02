@@ -18,7 +18,7 @@ public final class CapsuleInteraction {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
-        // The manned capsule is a cabin, not a cargo lid: it has no opening animation, a click goes straight to its GUI.
+
         if (capsule.manned()) {
             return openManned(capsule, player);
         }
@@ -57,7 +57,6 @@ public final class CapsuleInteraction {
         return InteractionResult.CONSUME;
     }
 
-    /** Handles the one time standard issue grant; returns CONSUME when the player is not allowed to open the capsule. */
     private static InteractionResult grantKit(SupplyCapsuleBlockEntity capsule, Player player) {
         if (capsule.kitOwner() == null) {
             return InteractionResult.SUCCESS;

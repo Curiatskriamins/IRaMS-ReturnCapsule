@@ -29,14 +29,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 public final class VehicleDriverCompat {
-
     private static final String VEHICLE_CLASS = "org.ywzj.vehicle.entity.vehicle.AbstractVehicle";
     private static final String CONTROL_CLASS = "org.ywzj.vehicle.vehicle.control.ControlUnit";
 
     private static final double PROBE_RANGE = 10.0D;
     private static final double MIN_ENGAGE_RANGE = 48.0D;
     private static final double KITE_RANGE = 22.0D;
-    /** Four blocks of clear air in front of the bumper, as requested. */
+
     private static final double FRONT_GAP = 4.0D;
     private static final double FOLLOW_START_MARGIN = 4.0D;
     private static final double FOLLOW_TRAIL_TICKS = 4.0D;
@@ -399,8 +398,7 @@ public final class VehicleDriverCompat {
         double yawError = yawErrorTo(vehicle, aim);
         double absYaw = Math.abs(yawError);
         double speed = horizontalSpeed(vehicle);
-        // Measure along the direction of travel, not along the nose: while the hull is still turning, its nose points
-        // at whatever stands beside the route, and reading that as "blocked" is what let a single post freeze a hull.
+
         float aimHeading = headingTo(vehicle, aim.x, aim.z);
         float checkHeading = absYaw > 30.0D ? aimHeading : vehicle.getYRot();
         double front = clearanceAhead(vehicle, checkHeading, PROBE_RANGE);
@@ -414,7 +412,6 @@ public final class VehicleDriverCompat {
         if (forward && blocked) {
             Double offset = sidestepOffset(vehicle, checkHeading);
             if (offset != null) {
-                // A post or a single block is not worth a three point turn: move the aim past it and keep rolling.
                 double radians = Math.toRadians(checkHeading);
                 Vec3 right = new Vec3(-Math.cos(radians), 0.0D, -Math.sin(radians));
                 aim = aim.add(right.scale(offset));
@@ -448,7 +445,6 @@ public final class VehicleDriverCompat {
                 boolean frontRoom = clearanceAhead(vehicle, checkHeading, 3.0D) > 2.0D;
                 boolean rearRoom = rearUsable(vehicle);
                 if (isTracked(vehicle)) {
-                    // Tracks pivot; backing out of a turn is wheeled behaviour and reads as broken driving.
                     forward = frontRoom && ground && absYaw < 55.0D;
                     backward = false;
                 } else {
@@ -679,12 +675,6 @@ public final class VehicleDriverCompat {
         }
     }
 
-    /**
-     * Signed sideways offset that gets the hull past whatever is in front, or null when neither side has room.
-     *
-     * <p>Measured with the cached hull slice at a point just beyond the obstacle, so it answers "can I slip past this
-     * post" rather than "is the post there", which is the difference between rolling around it and pivoting at it.</p>
-     */
     private static Double sidestepOffset(Entity vehicle, float heading) {
         double radians = Math.toRadians(heading);
         Vec3 forward = new Vec3(-Math.sin(radians), 0.0D, Math.cos(radians));
@@ -716,7 +706,7 @@ public final class VehicleDriverCompat {
         Vec3 right = new Vec3(-direction.z, 0.0D, direction.x);
         AABB box = vehicle.getBoundingBox();
         double step = stepHeight(vehicle);
-        // Same cached slice the driving checks use: this used to re-scan the block grid twice per lane probe.
+
         double rightClear = HullTerrain.clearance(vehicle, box, right, LANE_PROBE, step);
         double leftClear = HullTerrain.clearance(vehicle, box, right.scale(-1.0D), LANE_PROBE, step);
         double shift = Math.max(-LANE_SHIFT, Math.min(LANE_SHIFT, (rightClear - leftClear) * 0.5D));
@@ -833,17 +823,14 @@ public final class VehicleDriverCompat {
         return null;
     }
 
-    /** Half of the hull footprint, used as the distance from the entity centre to its bumper. */
     private static double frontOffset(Entity vehicle) {
         return Math.max(1.0D, vehicle.getBbWidth() * 0.5D);
     }
 
-    /** Keep distance measured at the centre: four blocks of clear air in front of the bumper. */
     private static double followKeep(Entity vehicle) {
         return FRONT_GAP + frontOffset(vehicle);
     }
 
-    /** Hysteresis: only start reloading the approach once the gap grows past this. */
     private static double followStart(Entity vehicle) {
         return followKeep(vehicle) + FOLLOW_START_MARGIN;
     }
@@ -851,7 +838,7 @@ public final class VehicleDriverCompat {
     private static Vec3 followPoint(Entity vehicle, Player owner) {
         Vec3 motion = owner.getDeltaMovement();
         Vec3 trail = owner.position().subtract(motion.scale(FOLLOW_TRAIL_TICKS));
-        // One slot per hull so a convoy spreads out behind the owner instead of all aiming at the same point.
+
         int slot = Math.floorMod(vehicle.getId(), 5);
         double radians = Math.toRadians(owner.getYRot());
         Vec3 forward = new Vec3(-Math.sin(radians), 0.0D, Math.cos(radians));

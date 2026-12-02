@@ -47,7 +47,6 @@ public class SupplyCapsuleBlock extends BaseEntityBlock {
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
-    /** Each capsule block decides its own footprint instead of a block state flag. */
     protected com.curiats.returncapsule.entity.fall.CapsuleKind defaultKind() {
         return com.curiats.returncapsule.entity.fall.CapsuleKind.SUPPLY;
     }
@@ -67,7 +66,6 @@ public class SupplyCapsuleBlock extends BaseEntityBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof SupplyCapsuleBlockEntity capsule) {
-
             capsule.markLootGenerated();
         }
     }

@@ -25,14 +25,10 @@ import javax.annotation.Nullable;
 @SuppressWarnings({"this-escape",
         "deprecation"})
 public class CapsulePartBlock extends Block {
-
-    /** Index range 0..17 belongs to the 3x3 supply capsule. */
     public static final int SUPPLY_PARTS = 18;
 
-    /** One 5x5x3 footprint has 75 cells, of which one is the main block: 18 + 75 - 1. */
     public static final int MAX_PART = SUPPLY_PARTS + 5 * 5 * 3 - 1;
 
-    /** 0..17 describe the 3x3 supply capsule, 18..92 the 5x5 manned capsule. */
     public static final IntegerProperty PART = IntegerProperty.create("part", 0, MAX_PART);
 
     private static final VoxelShape EDGE = Block.box(2.0D, 0.0D, 2.0D, 14.0D, 16.0D, 14.0D);
@@ -45,12 +41,6 @@ public class CapsulePartBlock extends Block {
         this.registerDefaultState(this.stateDefinition.any().setValue(PART, 0));
     }
 
-    /**
-     * Decodes the offset from the main block for a part index. shared by {@link CapsuleStructure} so the
-     * main block can be found exactly instead of scanning the neighbourhood.
-     *
-     * @return {@code {dx, dy, dz}} relative to the main block
-     */
     public static int[] offsetOf(int part) {
         if (part >= SUPPLY_PARTS) {
             int local = part - SUPPLY_PARTS;
@@ -88,8 +78,7 @@ public class CapsulePartBlock extends Block {
             if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) {
                 return Shapes.block();
             }
-            // Octagonal approximation of the round hull: edge cells keep the inner 3/4, corners keep the inner
-            // corner, so the collision matches the visible silhouette instead of a full cube.
+
             double minX = dx == -2 ? 0.25D : 0.0D;
             double maxX = dx == 2 ? 0.75D : 1.0D;
             double minZ = dz == -2 ? 0.25D : 0.0D;

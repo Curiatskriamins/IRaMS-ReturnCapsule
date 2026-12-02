@@ -159,11 +159,6 @@ public final class MobendsAddon {
         }
     }
 
-    /**
-     * Stops MoBends' own benders from animating TaCZ and Superb Warfare items, so only this addon drives the
-     * humanoids. The class is looked up by name (some MoBends builds do not ship it at all) and a failure here is
-     * cosmetic, hence the local catch instead of failing the whole registration.
-     */
     private static void unregisterForeignBenders(ClassLoader loader) {
         try {
             Class<?> control = Class.forName(ANIMATION_CONTROL, false, loader);

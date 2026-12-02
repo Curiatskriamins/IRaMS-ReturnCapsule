@@ -20,15 +20,9 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/**
- * Client side aim assist while carrying the inhibitor remains and sneaking. It supports the standard issue sword, the
- * advanced dagger in corrosion mode, TACZ guns and bows. Guns and bows aim at the head shot line (the same eye-height
- * box vanilla/TACZ marks in red) and require a clear line to that point.
- */
 @Mod.EventBusSubscriber(modid = com.curiats.returncapsule.ReturnCapsuleMod.MODID,
         value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class InhibitorAimAssist {
-
     private static final float SWORD_YAW_STEP = 40.0F;
 
     private static final float SWORD_PITCH_STEP = 24.0F;
@@ -100,7 +94,6 @@ public final class InhibitorAimAssist {
         return id != null && id.getNamespace().toLowerCase(java.util.Locale.ROOT).contains("tacz");
     }
 
-    /** The head shot line is the eye-height box TACZ renders in red and uses for head shot damage. */
     private static Vec3 headPoint(LivingEntity target) {
         return new Vec3(target.getX(), target.getY() + target.getEyeHeight(), target.getZ());
     }

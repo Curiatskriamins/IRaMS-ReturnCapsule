@@ -11,10 +11,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** While phasing the terrain layers are skipped, so the camera sees through walls like a spectator. */
 @Mixin(LevelRenderer.class)
 public abstract class PhasingXrayClientMixin {
-
     @Inject(method = "renderChunkLayer", at = @At("HEAD"), cancellable = true, require = 0)
     private void returncapsule$skipTerrain(RenderType type, PoseStack pose, double x, double y, double z,
                                            Matrix4f projection, CallbackInfo info) {

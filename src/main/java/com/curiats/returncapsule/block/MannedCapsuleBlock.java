@@ -6,9 +6,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.network.chat.Component;
 
-/** The manned capsule is a separate block: 5x5 footprint, six slots, its own block entity type. */
 public class MannedCapsuleBlock extends SupplyCapsuleBlock {
-
     public MannedCapsuleBlock(Properties properties) {
         super(properties);
     }
@@ -18,7 +16,6 @@ public class MannedCapsuleBlock extends SupplyCapsuleBlock {
         return CapsuleKind.MANNED;
     }
 
-    /** Jade and every other name lookup goes through this; never inherit the supply capsule's name. */
     @Override
     public String getDescriptionId() {
         return "block.returncapsule.manned_capsule";

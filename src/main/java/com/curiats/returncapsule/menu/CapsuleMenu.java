@@ -131,7 +131,6 @@ public class CapsuleMenu extends AbstractContainerMenu {
                 return ItemStack.EMPTY;
             }
         } else if (this.takeOnly) {
-            // Manned capsules only hand items out.
             return ItemStack.EMPTY;
         } else if (!this.moveItemStackTo(stack, 0, PAGE_SLOTS, false)) {
             return ItemStack.EMPTY;

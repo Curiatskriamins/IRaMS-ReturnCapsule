@@ -55,7 +55,6 @@ public class SupplyCapsuleBlockEntity extends RandomizableContainerBlockEntity {
     @Nullable
     private UUID owner;
 
-    /** Not null while the first-open kit has not been issued yet. */
     @javax.annotation.Nullable
     private UUID kitOwner;
     private SummonTier tier = SummonTier.BASIC;
@@ -73,7 +72,7 @@ public class SupplyCapsuleBlockEntity extends RandomizableContainerBlockEntity {
         this.items = NonNullList.withSize(this.slots, ItemStack.EMPTY);
         this.animator = new CapsuleAnimator(this);
         this.loot = new CapsuleLoot(this);
-        // the manned model is 5 wide, 3 tall, so the tiny supply render box would cull it.
+
         this.renderBox = manned
                 ? new AABB(pos.offset(-2, 0, -2), pos.offset(3, 4, 3))
                 : new AABB(pos.offset(-1, 0, -1), pos.offset(2, 3, 2));
@@ -89,7 +88,6 @@ public class SupplyCapsuleBlockEntity extends RandomizableContainerBlockEntity {
 
     private boolean pressureEqualized;
 
-    /** The opening hiss is escaping air: it happens once, when the capsule first equalises, not on every lid cycle. */
     public boolean claimPressureSound() {
         if (this.pressureEqualized) {
             return false;
@@ -121,7 +119,7 @@ public class SupplyCapsuleBlockEntity extends RandomizableContainerBlockEntity {
         this.animator.tick(server);
         if (--this.repairCooldown <= 0) {
             this.repairCooldown = SHELL_REPAIR_INTERVAL;
-            // repair the footprint this block actually has instead of always the 3x3 supply one.
+
             CapsuleKind kind = this.manned() ? CapsuleKind.MANNED : CapsuleKind.SUPPLY;
             if (!CapsuleStructure.isIntact(server, this.worldPosition, kind)) {
                 CapsuleStructure.placeParts(server, this.worldPosition, kind);

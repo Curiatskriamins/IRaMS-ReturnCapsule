@@ -67,7 +67,6 @@ public final class ClientShake {
         }
         float volume;
         try {
-
             if (sound.getSound() == null) {
                 return;
             }

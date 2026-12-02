@@ -158,8 +158,7 @@ public class KillMarkerItem extends Item {
         if (volley.shots.size() >= maxQueued) {
             return;
         }
-        // Charging stacks bombs on whatever the crosshair is on: excluding already queued targets made the
-        // second shot impossible whenever the player kept aiming at the same enemy.
+
         Shot shot = resolveShot(player, level, java.util.Set.of());
         if (shot == null) {
             return;
@@ -353,7 +352,6 @@ public class KillMarkerItem extends Item {
 
     @Nullable
     private static Shot resolveShot(ServerPlayer player, Level level, Set<UUID> excluded) {
-
         int simulation = Math.max(1, player.getServer().getPlayerList().getSimulationDistance());
         int margin = Config.BOOM_SPAWN_MARGIN_CHUNKS.get();
         double simulationLimit = Math.max(8.0D, (simulation - margin) * 16.0D - 16.0D);

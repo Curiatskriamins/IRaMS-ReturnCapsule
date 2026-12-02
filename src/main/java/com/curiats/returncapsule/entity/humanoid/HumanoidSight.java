@@ -11,7 +11,6 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public final class HumanoidSight {
-
     private static final int MAX_PASSES = 6;
 
     private HumanoidSight() {

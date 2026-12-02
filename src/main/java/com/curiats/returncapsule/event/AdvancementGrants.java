@@ -13,10 +13,8 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-/** Code driven advancements: full set service and surviving into the daily last stand. */
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class AdvancementGrants {
-
     public static final ResourceLocation SIN_END = ReturnCapsuleMod.id("sin_end");
 
     public static final ResourceLocation RACE_AGAINST_TIME = ReturnCapsuleMod.id("race_against_time");
@@ -25,7 +23,6 @@ public final class AdvancementGrants {
 
     private static final Set<UUID> WARNED_MISSING = new HashSet<>();
 
-    /** @return true when the advancement existed and was awarded. */
     public static boolean grant(ServerPlayer player, ResourceLocation id, String criterion) {
         Advancement advancement = player.getServer().getAdvancements().getAdvancement(id);
         if (advancement == null) {

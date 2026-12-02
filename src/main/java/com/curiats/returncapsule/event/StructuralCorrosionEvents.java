@@ -20,13 +20,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Structural corrosion: armour and damage reduction stop working (all incoming damage is replayed as true damage),
- * healing is refused, and a failed true damage hit falls back to eating max health.
- */
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class StructuralCorrosionEvents {
-
     public static final int DURATION_TICKS = 200;
 
     private static final String TAG_DRAINED = "returncapsule_corrosion_drained";
@@ -35,25 +30,22 @@ public final class StructuralCorrosionEvents {
 
     private static final Map<UUID, Float> DRAINED = new ConcurrentHashMap<>();
 
-    /** Corroded mobs are pinned to the position they were marked at. */
     private static final Map<UUID, double[]> PINNED = new ConcurrentHashMap<>();
 
     private static final ThreadLocal<Boolean> REPLAYING = ThreadLocal.withInitial(() -> false);
 
-    /** Set while the dagger's own 1 point strike runs, so that one hit stays ordinary damage. */
     private static final ThreadLocal<Boolean> DIRECT_STRIKE = ThreadLocal.withInitial(() -> false);
 
     public static boolean corroded(LivingEntity entity) {
         return entity.hasEffect(ModEffects.STRUCTURAL_CORROSION.get());
     }
 
-    /** Dagger hit in corrosion mode: one point of max health and the corrosion mark, no ordinary damage. */
     public static void applyCorrosionHit(ServerPlayer player, LivingEntity target) {
         if (com.curiats.returncapsule.util.Pets.isPet(target)) {
             return;
         }
         target.addEffect(new MobEffectInstance(ModEffects.STRUCTURAL_CORROSION.get(), DURATION_TICKS, 0, false, true, true));
-        // One real point of ordinary damage first (aggro, hurt animation, hurt sound), then one point of max health.
+
         target.invulnerableTime = 0;
         DIRECT_STRIKE.set(true);
         try {
@@ -70,7 +62,6 @@ public final class StructuralCorrosionEvents {
         return canPin(entity);
     }
 
-    /** Players never get pinned; bosses keep their movement so their fights cannot soft-lock. */
     public static boolean canPin(LivingEntity entity) {
         if (entity instanceof net.minecraft.world.entity.player.Player
                 || com.curiats.returncapsule.util.Pets.isPet(entity) || !corroded(entity)) {
@@ -81,7 +72,6 @@ public final class StructuralCorrosionEvents {
                 && (id == null || !com.curiats.returncapsule.Config.anchorGuardBoss(id.toString()));
     }
 
-    /** Non-player targets with the mark cannot move; their position is written back every tick. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLivingTick(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event) {
         LivingEntity living = event.getEntity();
@@ -160,7 +150,7 @@ public final class StructuralCorrosionEvents {
             float before = target.getHealth();
             target.hurt(TrueDamage.corrosion((ServerLevel) target.level(), event.getSource().getDirectEntity(),
                     event.getSource().getEntity()), amount);
-            // True damage that failed to take health (immunity, caps, invulnerability) eats max health instead.
+
             if (target.isAlive() && target.getHealth() > before - 1.0E-4F) {
                 drainMaxHealth(target, amount);
             }

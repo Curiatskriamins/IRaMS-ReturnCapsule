@@ -32,13 +32,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Standard issue set death interception: instead of dying, the wearer goes down at minus two health (so mods that treat
- * zero as death leave it alone), gets five minutes, and can come back by killing enemies or eating.
- */
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class DownedState {
-
     private static final int TIMER_TICKS = 6000;
 
     private static final int HIT_PENALTY = 20;
@@ -72,7 +67,6 @@ public final class DownedState {
             return;
         }
         if (isDowned(player)) {
-            // Real death while downed (timer or /kill): clean the state and let the death go through.
             DOWNED.remove(player.getUUID());
             player.removeEffect(ModEffects.DOWNED.get());
             return;
@@ -88,7 +82,6 @@ public final class DownedState {
         enter(player);
     }
 
-    /** Late in the damage pipeline: any hit that would have killed the wearer starts the downed state instead. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLethalDamage(LivingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || isDowned(player)) {
@@ -142,7 +135,6 @@ public final class DownedState {
         event.setAmount(0.0F);
     }
 
-    /** While their owner is downed, pets deal no damage at all. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onPetDamage(LivingHurtEvent event) {
         if (!(event.getSource().getEntity() instanceof TamableAnimal pet) || pet.getOwnerUUID() == null) {
@@ -262,7 +254,6 @@ public final class DownedState {
         player.die(player.damageSources().genericKill());
     }
 
-    // ---------- block interaction lock
     @SubscribeEvent
     public static void onLeftClick(PlayerInteractEvent.LeftClickBlock event) {
         if (event.getEntity() instanceof ServerPlayer player && DOWNED.containsKey(player.getUUID())) {
@@ -275,7 +266,7 @@ public final class DownedState {
         if (!(event.getEntity() instanceof ServerPlayer player) || !DOWNED.containsKey(player.getUUID())) {
             return;
         }
-        // Food is the revival resource: eating while aiming at a block stays allowed, all other block use is locked.
+
         if (player.getMainHandItem().getFoodProperties(player) != null) {
             return;
         }
@@ -310,7 +301,6 @@ public final class DownedState {
             return;
         }
         if (DOWNED.remove(player.getUUID()) != null) {
-            // Raw write first: removing the marker makes isDeadOrDying() true at -2 health and skipped the heal.
             setRawHealth(player, player.getMaxHealth());
             player.removeEffect(ModEffects.DOWNED.get());
         }

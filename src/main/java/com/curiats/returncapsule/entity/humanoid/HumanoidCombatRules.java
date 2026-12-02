@@ -11,7 +11,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.util.Mth;
 
 public final class HumanoidCombatRules {
-
     public static final double SCAN_RADIUS = 500.0D;
 
     public static final double SCAN_VERTICAL_RADIUS = 64.0D;
@@ -64,7 +63,6 @@ public final class HumanoidCombatRules {
         }
         return mob.getTarget() instanceof net.minecraft.world.entity.player.Player;
     }
-
 
     public static int tier(LivingEntity target) {
         if (defendingPlayer(target)) {

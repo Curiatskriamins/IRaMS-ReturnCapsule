@@ -1,7 +1,9 @@
 package com.curiats.returncapsule.command;
+import com.curiats.returncapsule.guard.position.ForcedDisplacementGuard;
+
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
-import com.curiats.returncapsule.event.ForcedDisplacementGuard;
+import com.curiats.returncapsule.guard.position.ForcedDisplacementGuard;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -13,7 +15,6 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class GuardCommand {
-
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();

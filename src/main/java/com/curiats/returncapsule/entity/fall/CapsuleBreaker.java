@@ -15,7 +15,6 @@ import javax.annotation.Nullable;
 
 @SuppressWarnings("deprecation")
 public final class CapsuleBreaker {
-
     public static int smash(Level level, double centerX, double centerZ, double capsuleBottomY,
                             double capsuleHeight, int floorY, @Nullable net.minecraft.world.entity.Entity source) {
         if (!Config.CAPSULE_BREAK_BLOCKS.get()) {

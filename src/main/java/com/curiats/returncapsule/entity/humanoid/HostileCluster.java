@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 
 public final class HostileCluster {
-
     private static final int CELL = 6;
     private static final int MIN_MEMBERS = 5;
     private static final int MAX_MEMBERS = 64;

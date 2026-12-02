@@ -10,7 +10,6 @@ import java.util.EnumSet;
 
 @SuppressWarnings({"this-escape"})
 public class HumanoidCombatGoal extends Goal {
-
     private static final double STANCE_HYSTERESIS = 1.5D;
 
     private static final double MIN_GUN_RANGE = 4.0D;
@@ -28,12 +27,10 @@ public class HumanoidCombatGoal extends Goal {
 
     private static final int AIM_SWITCH_TICKS = 20;
 
-    /** Consecutive shots that never left the barrel before the humanoid gives up on the gun. */
     private static final int GUN_FAILURE_LIMIT = 20;
 
     private static final int GUN_FAILURE_SUPPRESS_TICKS = 200;
 
-    /** Only this close does a failed gun turn into a charge. */
     private static final double MELEE_FALLBACK_RANGE = 24.0D;
 
     private static final int STEP_BACK_TICKS = 8;
@@ -154,8 +151,6 @@ public class HumanoidCombatGoal extends Goal {
             if (!this.mob.isRangedStance()) {
                 this.mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
             } else {
-                // The look control keeps its last wanted position, so a leftover melee target used to drag the head and
-                // body off the gun aim every tick. Point it at the same spot the gun aims at instead of dropping it.
                 net.minecraft.world.phys.Vec3 point = this.aimMode == AimMode.HEAD || this.mob.precisionWeapon()
                         ? new net.minecraft.world.phys.Vec3(target.getX(), target.getEyeY(), target.getZ())
                         : target.getBoundingBox().getCenter();
@@ -267,7 +262,6 @@ public class HumanoidCombatGoal extends Goal {
         return true;
     }
 
-    /** True when nothing solid sits between the muzzle and the target itself. */
     private boolean clearLineToTarget(LivingEntity target) {
         net.minecraft.world.phys.Vec3 muzzle = this.mob.getEyePosition();
         net.minecraft.world.phys.Vec3 point = this.mob.precisionWeapon()
@@ -276,7 +270,7 @@ public class HumanoidCombatGoal extends Goal {
         if (HumanoidSight.canSee(this.mob.level(), this.mob, muzzle, point)) {
             return true;
         }
-        // Clustered enemies are shot at the cluster point; only fall back to it when the body itself is screened.
+
         return this.mob.cluster() != null && this.mob.cluster().contains(target)
                 && HumanoidSight.canSee(this.mob.level(), this.mob, muzzle, this.mob.aimPointFor(target));
     }
@@ -347,7 +341,6 @@ public class HumanoidCombatGoal extends Goal {
 
     private void holdRange(LivingEntity target, double distance) {
         if (distance < MIN_GUN_RANGE) {
-
             this.faceTarget(target);
             this.mob.getNavigation().stop();
             this.mob.getMoveControl().strafe(-1.0F, 0.0F);
@@ -363,11 +356,9 @@ public class HumanoidCombatGoal extends Goal {
             this.repositionTicks--;
             this.runAwayFrom(target);
         } else if (distance < REPOSITION_DISTANCE && this.mob.getRandom().nextInt(REPOSITION_CHANCE) == 0) {
-
             this.repositionTicks = REPOSITION_TICKS;
             this.runAwayFrom(target);
         } else {
-
             if (distance < RETREAT_DISTANCE) {
                 this.faceTarget(target);
                 this.mob.getNavigation().stop();
@@ -498,8 +489,6 @@ public class HumanoidCombatGoal extends Goal {
             if (this.mob.fireGun(target)) {
                 this.gunFailures = 0;
             } else if (++this.gunFailures >= GUN_FAILURE_LIMIT) {
-                // The gun never shoots (not a service gun, empty, never ready). Only fall back to the blade when the
-                // target is close enough to reach: charging a target three hundred blocks away is not a fix.
                 this.gunFailures = 0;
                 if (distance <= MELEE_FALLBACK_RANGE) {
                     this.mob.suppressGunUntil(this.mob.tickCount + GUN_FAILURE_SUPPRESS_TICKS);
@@ -511,7 +500,6 @@ public class HumanoidCombatGoal extends Goal {
             return;
         }
         if (!this.visibleTo(target)) {
-            // Melee used to swing through walls: only the distance and facing were checked.
             return;
         }
 
@@ -567,7 +555,6 @@ public class HumanoidCombatGoal extends Goal {
         return this.sightResult;
     }
 
-
     private boolean startFlank(LivingEntity target) {
         net.minecraft.core.BlockPos targetPos = target.blockPosition();
         for (int attempt = 0; attempt < 8; attempt++) {
@@ -619,7 +606,6 @@ public class HumanoidCombatGoal extends Goal {
     private int gunInterval() {
         int rpm = TaczRifles.rpm(this.mob.getMainHandItem());
         if (rpm <= 0) {
-
             return 1;
         }
         return Math.max(1, Math.min(Math.round(1200.0F / rpm), 40));

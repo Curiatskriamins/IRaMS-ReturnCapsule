@@ -7,7 +7,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class HumanoidTraversal {
-
     private static final int MAX_SAFE_DROP = 3;
     private static final int DEScent_SCAN_RADIUS = 16;
 
@@ -134,15 +133,6 @@ public final class HumanoidTraversal {
         return 32;
     }
 
-    /**
-     * Plans a jump across a same level gap.
-     *
-     * <p>The near edge is searched from 0.25 to 1.6 blocks ahead, so a humanoid that stopped a little short of the
-     * edge still recognises the gap (the old 0.4-0.8 window only worked once the mob's centre was nearly over the
-     * edge, which is why approaches kept aborting). The reported width is the real air span - far edge minus near
-     * edge - instead of a distance measured from the mob centre, and {@code travel} is how far the jump has to
-     * carry the mob's centre to be safely inside the far block.</p>
-     */
     public static JumpPlan planJump(Level level, BlockPos feet, double dirX, double dirZ, int maxGap) {
         double length = Math.sqrt(dirX * dirX + dirZ * dirZ);
         if (length < 1.0E-3D) {
@@ -179,7 +169,6 @@ public final class HumanoidTraversal {
         return null;
     }
 
-    /** Landing spot, true air width of the gap, and the horizontal distance the jump has to cover. */
     public record JumpPlan(BlockPos landing, double gapWidth, double travel) {
     }
 

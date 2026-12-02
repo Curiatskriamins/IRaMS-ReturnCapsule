@@ -27,14 +27,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Damage accounting for the set: every ten ticks the actual health drop is compared with the damage the set already
- * processed. A gap means something wrote health outside every known path, so death is refused and every attacker near
- * the player is marked with Standard Lock.
- */
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class StandardLock {
-
     private static final float LOCK_DAMAGE_MULTIPLIER = 3.2F;
 
     private static final int LOCK_TICKS = 200;
@@ -47,7 +41,6 @@ public final class StandardLock {
     private record Recent(int entityId, long tick) {
     }
 
-    /** Target -> (owner -> lock end tick); several players may lock the same mob. */
     private record Lock(Map<UUID, Long> owners) {
     }
 
@@ -59,7 +52,6 @@ public final class StandardLock {
 
     private static final Map<UUID, Long> LOCKDOWN_UNTIL = new ConcurrentHashMap<>();
 
-    /** True while an accounting gap keeps the player in lockdown; health cannot be lowered then. */
     public static boolean isLockdownActive(ServerPlayer player) {
         Long until = LOCKDOWN_UNTIL.get(player.getUUID());
         return until != null && player.level().getGameTime() <= until;
@@ -92,7 +84,7 @@ public final class StandardLock {
     public static void onHurt(LivingHurtEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             noteAttack(player, event.getSource().getEntity() instanceof LivingEntity living ? living : null);
-            // The lockdown stays up until ten seconds pass without any incoming attack.
+
             if (LOCKDOWN_UNTIL.containsKey(player.getUUID())) {
                 LOCKDOWN_UNTIL.put(player.getUUID(), player.level().getGameTime() + LOCK_TICKS);
             }
@@ -106,14 +98,14 @@ public final class StandardLock {
         }
         if (event.getEntity() instanceof net.minecraft.world.entity.player.Player) {
             LOCKED.remove(event.getEntity().getUUID());
-            return; // Players only ever take the normal attack.
+            return;
         }
         Lock lock = LOCKED.get(event.getEntity().getUUID());
         if (lock == null || !lock.owners().containsKey(player.getUUID())
                 || event.getSource().is(TrueDamage.STANDARD_LOCK)) {
             return;
         }
-        // Player hits on a locked mob are resolved as 320% true damage.
+
         event.setCanceled(true);
         applyLockHit(player, event.getEntity());
     }
@@ -213,7 +205,7 @@ public final class StandardLock {
                 if (!(target instanceof LivingEntity living) || !living.isAlive()) {
                     break;
                 }
-                // Five true damage strikes per tick, each 320% of the owner's attack damage.
+
                 for (int i = 0; i < 5 && living.isAlive(); i++) {
                     applyLockHit(owner, living);
                 }
@@ -228,7 +220,6 @@ public final class StandardLock {
 
     private static final java.util.UUID DRAIN_ID = java.util.UUID.fromString("a7c2e5f1-3b4d-4e6f-8a9b-1c2d3e4f5a6b");
 
-    /** 320% of the owner's attack is taken straight off the target's max health, bypassing every damage cap. */
     private static void applyLockHit(ServerPlayer owner, LivingEntity target) {
         if (target instanceof net.minecraft.world.entity.player.Player) {
             return;
