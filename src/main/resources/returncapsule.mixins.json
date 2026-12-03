@@ -38,7 +38,12 @@
         "guard.PlayerArmorDropMixin",
         "guard.PlayerWeaponSlotGuardMixin",
         "guard.PlayerMountGuardMixin",
-        "guard.PlayerSetItemSlotGuardMixin"
+        "guard.PlayerSetItemSlotGuardMixin",
+        "guard.PlayerAddItemGuardMixin",
+        "guard.PlayerBlockStuckGuardMixin",
+        "guard.MobServerAiStepGuardMixin",
+        "guard.FrozenMobMotionGuardMixin",
+        "guard.FrozenMobAnimationMixin"
     ],
     "injectors": {
         "defaultRequire": 1

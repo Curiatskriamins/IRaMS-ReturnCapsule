@@ -66,6 +66,12 @@ public final class ModItems {
     public static final RegistryObject<Item> POLYCRYSTALLINE_MATRIX_CORE = ITEMS.register("polycrystalline_matrix_core",
             () -> new com.curiats.returncapsule.item.PolycrystallineMatrixCoreItem(new Item.Properties().stacksTo(1)));
 
+    public static final RegistryObject<Item> NEW_ORDER = ITEMS.register("new_order",
+            () -> new com.curiats.returncapsule.item.NewOrderItem(new Item.Properties().stacksTo(1).fireResistant()));
+
+    public static final RegistryObject<Item> STORAGE_CRYSTAL = ITEMS.register("storage_crystal",
+            () -> new com.curiats.returncapsule.item.StorageCrystalItem(new Item.Properties().stacksTo(1)));
+
     public static final RegistryObject<Item> ADVANCED_DAGGER = ITEMS.register("advanced_dagger",
             () -> new com.curiats.returncapsule.item.AdvancedDaggerItem(
                     new Item.Properties().stacksTo(1)));

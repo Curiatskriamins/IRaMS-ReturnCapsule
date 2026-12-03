@@ -175,17 +175,11 @@ public final class ForcedDisplacementGuard {
         }
         HOSTILE_TOUCH.put(victim.getUUID(), victim.level().getGameTime());
         LAST_ATTACKER.put(victim.getUUID(), attacker);
-        if (!Config.anchorGuardReflect()) {
-            return;
-        }
-        if (!event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)) {
-            return;
-        }
-        reflect(victim, attacker, event.getSource(), event.getAmount());
     }
 
     public static void reflectDirect(LivingEntity victim, float loss) {
-        if (!Config.anchorGuardReflect() || loss <= 0.0F) {
+        if (loss <= 0.0F || !(victim instanceof net.minecraft.world.entity.player.Player player)
+                || !com.curiats.returncapsule.event.InhibitorRemains.isActive(player)) {
             return;
         }
         LivingEntity attacker = LAST_ATTACKER.get(victim.getUUID());

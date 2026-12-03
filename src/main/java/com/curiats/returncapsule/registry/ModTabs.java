@@ -32,6 +32,8 @@ public final class ModTabs {
                         output.accept(ModItems.BASE_HUMANOID_BOOTS.get());
                         output.accept(com.curiats.returncapsule.item.StandardIssueSwordItem.createStack());
                         output.accept(ModItems.ADVANCED_DAGGER.get());
+                        output.accept(ModItems.NEW_ORDER.get());
+                        output.accept(ModItems.STORAGE_CRYSTAL.get());
                     })
                     .build());
 

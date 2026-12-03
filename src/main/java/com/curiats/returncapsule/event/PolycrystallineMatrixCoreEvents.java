@@ -21,8 +21,11 @@ public final class PolycrystallineMatrixCoreEvents {
 
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
-        if (event.isCanceled() || event.getEntity().level().isClientSide
-                || event.getEntity() instanceof ServerPlayer) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            PolycrystallineMatrixCore.clear(player);
+            return;
+        }
+        if (event.isCanceled() || event.getEntity().level().isClientSide) {
             return;
         }
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)
@@ -71,6 +74,17 @@ public final class PolycrystallineMatrixCoreEvents {
             list.remove(0);
         }
         data.put(TAG_RECORDS, list);
+    }
+
+    @SubscribeEvent
+    public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        PolycrystallineMatrixCore.clear(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void onClone(net.minecraftforge.event.entity.player.PlayerEvent.Clone event) {
+        PolycrystallineMatrixCore.clear(event.getEntity());
+        PolycrystallineMatrixCore.clear(event.getOriginal());
     }
 
     private PolycrystallineMatrixCoreEvents() {

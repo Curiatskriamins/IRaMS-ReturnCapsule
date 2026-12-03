@@ -57,6 +57,20 @@ public final class StandardLock {
         return until != null && player.level().getGameTime() <= until;
     }
 
+    public static boolean isLocked(LivingEntity entity) {
+        Lock lock = LOCKED.get(entity.getUUID());
+        if (lock == null) {
+            return false;
+        }
+        long now = entity.level().getGameTime();
+        lock.owners().entrySet().removeIf(entry -> now > entry.getValue());
+        if (lock.owners().isEmpty()) {
+            LOCKED.remove(entity.getUUID());
+            return false;
+        }
+        return true;
+    }
+
     public static void credit(ServerPlayer player, float amount) {
         UUID id = player.getUUID();
         Account account = ACCOUNTS.get(id);
@@ -220,6 +234,44 @@ public final class StandardLock {
 
     private static final java.util.UUID DRAIN_ID = java.util.UUID.fromString("a7c2e5f1-3b4d-4e6f-8a9b-1c2d3e4f5a6b");
 
+    private static final String TAG_LOCK_CAP = "returncapsule_lock_cap";
+
+    @SubscribeEvent
+    public static void onDrainedTick(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (entity.level().isClientSide || entity.isRemoved() || entity.isDeadOrDying()
+                || entity instanceof net.minecraft.world.entity.player.Player) {
+            return;
+        }
+        if (entity.getPersistentData().getFloat(TAG_LOCK_CAP) <= 0.0F
+                && entity.getPersistentData().getDouble(TAG_DRAINED) <= 0.0D) {
+            return;
+        }
+        reapplyDrain(entity);
+    }
+
+    private static void reapplyDrain(LivingEntity entity) {
+        var attribute = entity.getAttribute(Attributes.MAX_HEALTH);
+        if (attribute == null) {
+            return;
+        }
+        float cap = entity.getPersistentData().getFloat(TAG_LOCK_CAP);
+        if (cap <= 0.0F) {
+            cap = entity.getMaxHealth();
+            entity.getPersistentData().putFloat(TAG_LOCK_CAP, cap);
+        }
+        attribute.removeModifier(DRAIN_ID);
+        float current = (float) attribute.getValue();
+        if (current > cap) {
+            attribute.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                    DRAIN_ID, "returncapsule:standard_lock_drain", (double) cap - current,
+                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+        }
+        if (entity.getHealth() > entity.getMaxHealth()) {
+            entity.setHealth(entity.getMaxHealth());
+        }
+    }
+
     private static void applyLockHit(ServerPlayer owner, LivingEntity target) {
         if (target instanceof net.minecraft.world.entity.player.Player) {
             return;
@@ -239,15 +291,9 @@ public final class StandardLock {
             return;
         }
         var data = target.getPersistentData();
-        double total = data.getDouble(TAG_DRAINED) + amount;
-        data.putDouble(TAG_DRAINED, total);
-        attribute.removeModifier(DRAIN_ID);
-        attribute.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
-                DRAIN_ID, "returncapsule:standard_lock_drain", -total,
-                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
-        if (target.getHealth() > target.getMaxHealth()) {
-            target.setHealth(target.getMaxHealth());
-        }
+        data.putDouble(TAG_DRAINED, data.getDouble(TAG_DRAINED) + amount);
+        data.putFloat(TAG_LOCK_CAP, Math.max(1.0F, currentMax - amount));
+        reapplyDrain(target);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

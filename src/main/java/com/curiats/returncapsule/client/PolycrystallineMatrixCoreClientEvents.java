@@ -16,7 +16,9 @@ public final class PolycrystallineMatrixCoreClientEvents {
     @SubscribeEvent
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         Entity camera = event.getCamera().getEntity();
-        if (!(camera instanceof Player player) || !PolycrystallineMatrixCore.isActive(player)) {
+        if (!(camera instanceof Player player) || !PolycrystallineMatrixCore.isActive(player)
+                || !player.isShiftKeyDown()
+                || com.curiats.returncapsule.compat.SlashBladeLock.isLockedOn(player)) {
             return;
         }
         float partial = (float) event.getPartialTick();

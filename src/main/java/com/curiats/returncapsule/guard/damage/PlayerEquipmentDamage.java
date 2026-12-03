@@ -65,6 +65,16 @@ public final class PlayerEquipmentDamage {
         return LAST_DAMAGE_SOURCE.get(player.getUUID());
     }
 
+    public static boolean isLowDamageImmune(ServerPlayer player, net.minecraft.world.damagesource.DamageSource source,
+            float amount) {
+        return amount > 0.0F
+                && amount < Config.EQUIPMENT_LOW_DAMAGE_IMMUNITY.get().floatValue()
+                && Config.EQUIPMENT_SET_ENABLED.get()
+                && PlayerEquipment.wearingFullSet(player)
+                && !isProtectionExcluded(source)
+                && !com.curiats.returncapsule.compat.GuardBypass.isBypassed(source);
+    }
+
     public static float mitigate(ServerPlayer player, float amount) {
         if (amount <= 0.0F) {
             return -1.0F;
@@ -162,11 +172,15 @@ public final class PlayerEquipmentDamage {
             }
 
             net.minecraft.world.damagesource.DamageSource source = LAST_DAMAGE_SOURCE.get(player.getUUID());
-            if (source != null && ProtectionSets.isProtected(player)
+            if (source != null && (ProtectionSets.isProtected(player) || InhibitorRemains.isActive(player))
                     && InhibitorRemains.isUnprotectedDamage(source)
                     && source.getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker
                     && !(attacker instanceof net.minecraft.world.entity.player.Player)) {
                 InhibitorRemains.onProtectionFailure(player, attacker, last - now);
+                if (!com.curiats.returncapsule.compat.GuardBypass.isBypassed(source)) {
+                    com.curiats.returncapsule.guard.position.ForcedDisplacementGuard
+                            .reflectDirect(player, last - now);
+                }
             }
         }
         LAST_HEALTH.put(player.getUUID(), now);

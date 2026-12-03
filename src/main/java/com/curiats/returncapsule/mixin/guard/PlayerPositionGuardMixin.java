@@ -45,9 +45,6 @@ public abstract class PlayerPositionGuardMixin {
                     || AnchorTeleportGuard.isExempt(player)) {
                 return;
             }
-            if (!ForcedDisplacementGuard.hasGuard(player)) {
-                return;
-            }
             Entity actor = TickingContext.current();
 
             if (actor == null || actor == player || isPlayerOwned(actor, player)) {

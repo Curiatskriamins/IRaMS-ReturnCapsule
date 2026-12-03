@@ -37,9 +37,17 @@ public final class ClientFreezeDrones {
         }
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
-        if (level == null || ClientParticles.spikeSprites == null) {
+        if (level == null) {
             REMAINING.clear();
             NEXT_SPAWN.clear();
+            return;
+        }
+        if (ClientParticles.spikeSprites == null && minecraft.player != null) {
+            level.addParticle(com.curiats.returncapsule.registry.ModParticles.SPIKE.get(),
+                    minecraft.player.getX(), minecraft.player.getY() + 1.0D, minecraft.player.getZ(),
+                    0.0D, 0.0D, 0.0D);
+        }
+        if (ClientParticles.spikeSprites == null) {
             return;
         }
         Set<Integer> now = new HashSet<>();

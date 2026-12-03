@@ -9,10 +9,14 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class PolycrystallineMatrixCore {
-    private static final Map<UUID, Integer> CURIO_TICK = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> CURIO_TICK = new ConcurrentHashMap<>();
 
     public static void noteCurio(Player player) {
-        CURIO_TICK.put(player.getUUID(), player.tickCount);
+        CURIO_TICK.put(player.getUUID(), player.level().getGameTime());
+    }
+
+    public static void clear(Player player) {
+        CURIO_TICK.remove(player.getUUID());
     }
 
     public static net.minecraft.world.item.ItemStack findActiveStack(Player player) {
@@ -36,8 +40,9 @@ public final class PolycrystallineMatrixCore {
         if (player == null) {
             return false;
         }
-        Integer tick = CURIO_TICK.get(player.getUUID());
-        if (tick != null && player.tickCount - tick <= 2) {
+        Long tick = CURIO_TICK.get(player.getUUID());
+        long now = player.level().getGameTime();
+        if (tick != null && now >= tick && now - tick <= 2L) {
             return true;
         }
         for (ItemStack stack : player.getInventory().items) {

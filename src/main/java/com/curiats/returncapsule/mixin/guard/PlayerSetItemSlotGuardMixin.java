@@ -25,9 +25,6 @@ public abstract class PlayerSetItemSlotGuardMixin {
         if (!((Object) this instanceof ServerPlayer player) || !stack.isEmpty()) {
             return;
         }
-        if (!ForcedDisplacementGuard.hasGuard(player) && !PlayerEquipment.wearingFullSet(player)) {
-            return;
-        }
         Entity actor = TickingContext.current();
         if (actor instanceof LivingEntity living && !(living instanceof Player)
                 && !(living instanceof NeutralHumanoid)) {

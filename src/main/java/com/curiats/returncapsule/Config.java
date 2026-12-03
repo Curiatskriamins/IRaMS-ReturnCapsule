@@ -70,6 +70,7 @@ public final class Config {
     public static final com.curiats.returncapsule.util.FixedValue<Boolean> ANCHOR_GUARD_REFLECT = new com.curiats.returncapsule.util.FixedValue<>(true);
     public static final com.curiats.returncapsule.util.FixedValue<String> ANCHOR_GUARD_MOD_MODE = new com.curiats.returncapsule.util.FixedValue<>("BLACKLIST");
     public static final com.curiats.returncapsule.util.FixedValue<List<String>> ANCHOR_GUARD_MODS = new com.curiats.returncapsule.util.FixedValue<>(List.of("srparasites"));
+
     public static final com.curiats.returncapsule.util.FixedValue<Integer> CAPSULE_OPEN_TICKS = new com.curiats.returncapsule.util.FixedValue<>(43);
     public static final com.curiats.returncapsule.util.FixedValue<Integer> CAPSULE_CLOSE_TICKS = new com.curiats.returncapsule.util.FixedValue<>(20);
     public static final com.curiats.returncapsule.util.FixedValue<Integer> LID_OPEN_TICKS = new com.curiats.returncapsule.util.FixedValue<>(15);

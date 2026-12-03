@@ -24,13 +24,23 @@ public abstract class PlayerMountGuardMixin {
         if (!(passenger instanceof ServerPlayer player) || (Object) this instanceof Player) {
             return;
         }
-        if (!ForcedDisplacementGuard.hasGuard(player) && !PlayerEquipment.wearingFullSet(player)) {
+        Entity actor = TickingContext.current();
+        if (actor instanceof LivingEntity living && !(living instanceof Player)
+                && !(living instanceof NeutralHumanoid)) {
+            info.cancel();
+        }
+    }
+
+    @Inject(method = "startRiding(Lnet/minecraft/world/entity/Entity;)Z", at = @At("HEAD"),
+            cancellable = true, require = 1)
+    private void returncapsule$guardForcedMountOneArg(Entity vehicle, CallbackInfoReturnable<Boolean> info) {
+        if (!((Object) this instanceof ServerPlayer player) || vehicle instanceof Player) {
             return;
         }
         Entity actor = TickingContext.current();
         if (actor instanceof LivingEntity living && !(living instanceof Player)
                 && !(living instanceof NeutralHumanoid)) {
-            info.cancel();
+            info.setReturnValue(false);
         }
     }
 
@@ -39,9 +49,6 @@ public abstract class PlayerMountGuardMixin {
     private void returncapsule$guardForcedMount(Entity vehicle, boolean force,
             CallbackInfoReturnable<Boolean> info) {
         if (!((Object) this instanceof ServerPlayer player) || vehicle instanceof Player) {
-            return;
-        }
-        if (!ForcedDisplacementGuard.hasGuard(player) && !PlayerEquipment.wearingFullSet(player)) {
             return;
         }
         Entity actor = TickingContext.current();

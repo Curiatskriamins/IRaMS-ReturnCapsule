@@ -1,8 +1,8 @@
 package com.curiats.returncapsule.mixin.guard;
-import com.curiats.returncapsule.guard.position.ForcedDisplacementGuard;
+import com.curiats.returncapsule.event.InhibitorRemains;
 
 
-import com.curiats.returncapsule.guard.position.ForcedDisplacementGuard;
+import com.curiats.returncapsule.event.InhibitorRemains;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Mob;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,7 +15,7 @@ public abstract class FrozenMobSaveMixin {
     @Inject(method = "addAdditionalSaveData", at = @At("HEAD"))
     private void returncapsule$unfreezeBeforeSave(CompoundTag tag, CallbackInfo info) {
         Mob self = (Mob) (Object) this;
-        if (!ForcedDisplacementGuard.isFrozen(self) || !self.isNoAi()) {
+        if (!InhibitorRemains.isFrozen(self) || !self.isNoAi()) {
             return;
         }
         self.setNoAi(false);

@@ -27,23 +27,28 @@ public final class StandardIssueBladeEvents {
 
     private static final java.util.Map<java.util.UUID, Long> GUARD_UNTIL = new java.util.concurrent.ConcurrentHashMap<>();
 
-    private static final java.util.Map<java.util.UUID, Integer> PURSUIT_HITS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<java.util.UUID, Long> BLADE_HIT_UNTIL = new java.util.concurrent.ConcurrentHashMap<>();
 
-    private static final java.util.Map<java.util.UUID, Float> PURSUIT_START_HEALTH = new java.util.concurrent.ConcurrentHashMap<>();
-
-    private static final java.util.Map<java.util.UUID, Long> PURSUIT_LAST_HIT = new java.util.concurrent.ConcurrentHashMap<>();
-
-    private static final int PURSUIT_WINDOW_TICKS = 100;
-
-    private static final int PURSUIT_MIN_HITS = 5;
-
-    private static final float PURSUIT_EFFECTIVE_FRACTION = 0.10F;
+    private static final int BLADE_ANTI_HEAL_TICKS = 100;
 
     private static final int REGEN_BAN_TICKS = 1200;
 
     @SubscribeEvent
+    public static void onHeal(net.minecraftforge.event.entity.living.LivingHealEvent event) {
+        if (event.isCanceled() || event.getEntity().level().isClientSide
+                || event.getEntity() instanceof Player) {
+            return;
+        }
+        LivingEntity entity = event.getEntity();
+        Long until = BLADE_HIT_UNTIL.get(entity.getUUID());
+        if (until != null && entity.level().getGameTime() <= until) {
+            event.setAmount(event.getAmount() * 0.2F);
+        }
+    }
+
+    @SubscribeEvent
     public static void onPursuitLand(LivingDamageEvent event) {
-        if (!(event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player wielder)
+        if (!(event.getSource().getEntity() instanceof Player wielder)
                 || !PlayerEquipment.holdingBlade(wielder)) {
             return;
         }
@@ -51,34 +56,18 @@ public final class StandardIssueBladeEvents {
             return;
         }
         LivingEntity target = event.getEntity();
-        if (target.level().isClientSide || target.isDeadOrDying()) {
-            return;
-        }
-        if (target instanceof Player) {
-            return;
-        }
-        if (wielder.getAttackStrengthScale(0.5F) < 0.9F) {
+        if (target.level().isClientSide || target.isDeadOrDying() || target instanceof Player) {
             return;
         }
         long now = target.level().getGameTime();
         java.util.UUID id = target.getUUID();
-        Long last = PURSUIT_LAST_HIT.get(id);
-        if (last == null || now - last > PURSUIT_WINDOW_TICKS) {
-            PURSUIT_HITS.put(id, 0);
-            PURSUIT_START_HEALTH.put(id, target.getHealth());
-        }
-        PURSUIT_LAST_HIT.put(id, now);
-        int hits = PURSUIT_HITS.merge(id, 1, Integer::sum);
-        if (hits < PURSUIT_MIN_HITS) {
+        BLADE_HIT_UNTIL.put(id, now + BLADE_ANTI_HEAL_TICKS);
+        if (!com.curiats.returncapsule.event.StandardLock.isLocked(target)) {
             return;
         }
-        float effective = PURSUIT_START_HEALTH.getOrDefault(id, target.getHealth()) - target.getHealth();
-
-        PURSUIT_HITS.remove(id);
-        PURSUIT_START_HEALTH.remove(id);
-        PURSUIT_LAST_HIT.remove(id);
-
-        if (effective >= target.getMaxHealth() * PURSUIT_EFFECTIVE_FRACTION) {
+        if (target.getMaxHealth() < ModEffects.PURSUIT_MIN_HEALTH
+                || target.hasEffect(ModEffects.PURSUIT.get())
+                || wielder.getAttackStrengthScale(0.5F) < 0.9F) {
             return;
         }
         target.invulnerableTime = 0;
@@ -121,18 +110,14 @@ public final class StandardIssueBladeEvents {
     @SubscribeEvent
     public static void onDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
         java.util.UUID id = event.getEntity().getUUID();
-        PURSUIT_HITS.remove(id);
-        PURSUIT_START_HEALTH.remove(id);
-        PURSUIT_LAST_HIT.remove(id);
+        BLADE_HIT_UNTIL.remove(id);
         PENALTY_UNTIL.remove(id);
     }
 
     @SubscribeEvent
     public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         java.util.UUID id = event.getEntity().getUUID();
-        PURSUIT_HITS.remove(id);
-        PURSUIT_START_HEALTH.remove(id);
-        PURSUIT_LAST_HIT.remove(id);
+        BLADE_HIT_UNTIL.remove(id);
         PENALTY_UNTIL.remove(id);
     }
 

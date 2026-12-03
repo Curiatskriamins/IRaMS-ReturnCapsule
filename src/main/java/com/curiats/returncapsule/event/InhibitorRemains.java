@@ -92,25 +92,6 @@ public final class InhibitorRemains {
         return false;
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onDamageTaken(LivingDamageEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)
-                || (event.isCancelable() && event.isCanceled())) {
-            return;
-        }
-        if (!isActive(player) || event.getAmount() <= 0.0F) {
-            return;
-        }
-        Entity source = event.getSource().getEntity();
-        if (!(source instanceof LivingEntity attacker) || attacker instanceof Player || attacker == player) {
-            return;
-        }
-        if (player.getRandom().nextDouble() >= TRIGGER_CHANCE) {
-            return;
-        }
-        suppress(player, attacker, event.getAmount());
-    }
-
     private static void suppress(ServerPlayer player, LivingEntity attacker, float damage) {
         float maxHealth = Math.max(1.0F, player.getMaxHealth());
         int weaknessLevel = (int) Math.ceil(damage * 5.0F / maxHealth);
@@ -127,6 +108,10 @@ public final class InhibitorRemains {
                 Math.max(0, slowLevel - 1), false, false, false));
 
         applyFreeze(attacker, Math.min(100, 20 + (int) (damage * 2.0F)));
+    }
+
+    public static boolean isFrozen(Mob mob) {
+        return mob != null && FROZEN.containsKey(mob.getUUID());
     }
 
     public static void applyFreeze(LivingEntity attacker, int ticks) {
@@ -146,6 +131,7 @@ public final class InhibitorRemains {
         if (!ProtectionSets.isProtected(player)) {
             return;
         }
+        suppress(player, attacker, lost);
         Map<UUID, Overflow> map = OVERFLOW.computeIfAbsent(player.getUUID(), key -> new HashMap<>());
         Overflow overflow = map.computeIfAbsent(attacker.getUUID(), key -> new Overflow());
         long now = player.level().getGameTime();
@@ -279,10 +265,19 @@ public final class InhibitorRemains {
                 speed.addTransientModifier(new AttributeModifier(FREEZE_SPEED_ID,
                         "returncapsule:inhibitor_freeze", -1.0D, AttributeModifier.Operation.MULTIPLY_TOTAL));
             }
+            com.curiats.returncapsule.guard.motion.FrozenDisplay.spawn(mob);
             return;
         }
         attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks,
                 SLOWNESS_FALLBACK_AMPLIFIER, false, false, false));
+    }
+
+    private static void unfreeze(Mob mob) {
+        mob.setNoAi(false);
+        AttributeInstance speed = mob.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            speed.removeModifier(FREEZE_SPEED_ID);
+        }
     }
 
     @SubscribeEvent
@@ -293,7 +288,8 @@ public final class InhibitorRemains {
         }
         if (!mob.hasEffect(ModEffects.INHIBITED.get())) {
             FROZEN.remove(mob.getUUID());
-            mob.setNoAi(false);
+            com.curiats.returncapsule.guard.motion.FrozenDisplay.release(mob);
+            unfreeze(mob);
             return;
         }
         mob.setNoAi(true);
@@ -303,6 +299,7 @@ public final class InhibitorRemains {
         mob.getNavigation().stop();
         mob.setDeltaMovement(0.0D, 0.0D, 0.0D);
         mob.hasImpulse = false;
+        com.curiats.returncapsule.guard.motion.FrozenDisplay.sync(mob);
         if (mob.tickCount % 5 == 0 && mob.level() instanceof net.minecraft.server.level.ServerLevel level) {
             for (Projectile projectile : level.getEntitiesOfClass(Projectile.class, mob.getBoundingBox().inflate(32.0D))) {
                 if (projectile.getOwner() == mob) {
@@ -314,7 +311,17 @@ public final class InhibitorRemains {
 
     @SubscribeEvent
     public static void onFrozenHurt(LivingHurtEvent event) {
-        if (event.getEntity() instanceof Mob mob && FROZEN.containsKey(mob.getUUID())) {
+        if (com.curiats.returncapsule.guard.motion.FrozenDisplay.isDisplay(event.getEntity())) {
+            Mob original = com.curiats.returncapsule.guard.motion.FrozenDisplay.originalOf(event.getEntity());
+            if (original != null && !original.isRemoved() && !original.isDeadOrDying()) {
+                event.setCanceled(true);
+                original.invulnerableTime = 0;
+                original.hurt(event.getSource(), event.getAmount());
+            }
+            return;
+        }
+        if (event.getSource().getEntity() instanceof Mob attacker
+                && FROZEN.containsKey(attacker.getUUID())) {
             event.setCanceled(true);
             return;
         }
@@ -333,11 +340,10 @@ public final class InhibitorRemains {
             Mob mob = entry.getValue();
             if (mob == null || mob.isRemoved() || mob.isDeadOrDying()
                     || !mob.hasEffect(ModEffects.INHIBITED.get())) {
-                if (mob != null && !mob.isRemoved()) {
-                    mob.setNoAi(false);
-                    AttributeInstance speed = mob.getAttribute(Attributes.MOVEMENT_SPEED);
-                    if (speed != null) {
-                        speed.removeModifier(FREEZE_SPEED_ID);
+                if (mob != null) {
+                    com.curiats.returncapsule.guard.motion.FrozenDisplay.release(mob);
+                    if (!mob.isRemoved()) {
+                        unfreeze(mob);
                     }
                 }
                 return true;
@@ -355,7 +361,15 @@ public final class InhibitorRemains {
         if (event.getLevel().isClientSide()) {
             return;
         }
-        if (event.getEntity() instanceof Mob mob && mob.hasEffect(ModEffects.INHIBITED.get())) {
+        if (!com.curiats.returncapsule.guard.motion.FrozenDisplay.isSpawning()
+                && event.getEntity().getPersistentData()
+                        .getBoolean(com.curiats.returncapsule.guard.motion.FrozenDisplay.TAG_DISPLAY)) {
+            event.setCanceled(true);
+            return;
+        }
+        if (event.getEntity() instanceof Mob mob
+                && !com.curiats.returncapsule.guard.motion.FrozenDisplay.isDisplay(mob)
+                && mob.hasEffect(ModEffects.INHIBITED.get())) {
             FROZEN.put(mob.getUUID(), mob);
             mob.setNoAi(true);
         }
