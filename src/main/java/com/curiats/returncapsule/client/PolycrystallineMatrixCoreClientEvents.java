@@ -18,7 +18,7 @@ public final class PolycrystallineMatrixCoreClientEvents {
         Entity camera = event.getCamera().getEntity();
         if (!(camera instanceof Player player) || !PolycrystallineMatrixCore.isActive(player)
                 || !player.isShiftKeyDown()
-                || com.curiats.returncapsule.compat.SlashBladeLock.isLockedOn(player)) {
+                || com.curiats.returncapsule.compat.SlashBladeLock.hasBlade(player)) {
             return;
         }
         float partial = (float) event.getPartialTick();

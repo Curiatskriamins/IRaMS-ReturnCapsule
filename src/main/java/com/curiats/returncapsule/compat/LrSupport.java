@@ -53,7 +53,7 @@ public final class LrSupport {
                 break;
             }
             Item item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryBuild(MOD_ID, path));
-            if (item != Items.AIR && added.add(item)) {
+            if (item != null && item != Items.AIR && added.add(item)) {
                 inserter.insertNoMerge(new ItemStack(item));
             }
         }
@@ -78,7 +78,7 @@ public final class LrSupport {
                 continue;
             }
             Item candidate = ForgeRegistries.ITEMS.getValue(id);
-            if (candidate != Items.AIR && candidate.getClass().getName().contains(marker)) {
+            if (candidate != null && candidate != Items.AIR && candidate.getClass().getName().contains(marker)) {
                 built.add(candidate);
             }
         }

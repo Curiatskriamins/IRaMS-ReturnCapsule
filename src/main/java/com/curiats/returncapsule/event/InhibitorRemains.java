@@ -53,7 +53,7 @@ public final class InhibitorRemains {
 
     private static final int SLOWNESS_FALLBACK_AMPLIFIER = 2;
 
-    private static final Map<UUID, Integer> CURIO_TICK = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<UUID, Long> CURIO_TICK = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final Map<UUID, Map<UUID, Overflow>> OVERFLOW = new HashMap<>();
 
@@ -71,12 +71,13 @@ public final class InhibitorRemains {
     }
 
     public static void noteCurio(Player player) {
-        CURIO_TICK.put(player.getUUID(), player.tickCount);
+        CURIO_TICK.put(player.getUUID(), player.level().getGameTime());
     }
 
     public static boolean isActive(Player player) {
-        Integer curio = CURIO_TICK.get(player.getUUID());
-        if (curio != null && player.tickCount - curio <= 2) {
+        Long curio = CURIO_TICK.get(player.getUUID());
+        long now = player.level().getGameTime();
+        if (curio != null && now >= curio && now - curio <= 2L) {
             return true;
         }
         if (player.getInventory() == null) {
@@ -128,7 +129,7 @@ public final class InhibitorRemains {
         if (lost <= 0.0F || attacker == null || attacker instanceof Player || !isActive(player)) {
             return;
         }
-        if (!ProtectionSets.isProtected(player)) {
+        if (!ProtectionSets.isProtected(player) && !isActive(player)) {
             return;
         }
         suppress(player, attacker, lost);
@@ -251,12 +252,13 @@ public final class InhibitorRemains {
 
     private static void freeze(LivingEntity attacker, int ticks) {
         if (BossBars.hasBar(attacker)) {
+            attacker.addEffect(new MobEffectInstance(ModEffects.INHIBITED.get(), ticks, 0, false, true, false));
             attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks,
                     SLOWNESS_FALLBACK_AMPLIFIER, false, false, false));
             return;
         }
         if (attacker instanceof Mob mob) {
-            mob.addEffect(new MobEffectInstance(ModEffects.INHIBITED.get(), ticks, 0, false, false, false));
+            mob.addEffect(new MobEffectInstance(ModEffects.INHIBITED.get(), ticks, 0, false, true, false));
             FROZEN.put(mob.getUUID(), mob);
             mob.setNoAi(true);
             AttributeInstance speed = mob.getAttribute(Attributes.MOVEMENT_SPEED);

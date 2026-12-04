@@ -230,6 +230,9 @@ public final class SelfReplicationGuard {
     }
 
     private static boolean isCandidate(Mob mob) {
+        if (com.curiats.returncapsule.util.NewOrderStorage.isSummon(mob)) {
+            return false;
+        }
         if (mob instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null) {
             return false;
         }

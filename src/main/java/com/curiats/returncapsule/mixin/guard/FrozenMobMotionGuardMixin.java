@@ -27,6 +27,14 @@ public abstract class FrozenMobMotionGuardMixin {
         }
     }
 
+    @Inject(method = "move(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V",
+            at = @At("HEAD"), cancellable = true, require = 1)
+    private void returncapsule$freezeMove(net.minecraft.world.entity.MoverType mover, Vec3 motion, CallbackInfo info) {
+        if ((Object) this instanceof Mob mob && InhibitorRemains.isFrozen(mob)) {
+            info.cancel();
+        }
+    }
+
     @Inject(method = "setPosRaw(DDD)V", at = @At("HEAD"), cancellable = true, require = 1)
     private void returncapsule$freezePos(double x, double y, double z, CallbackInfo info) {
         if ((Object) this instanceof Mob mob && InhibitorRemains.isFrozen(mob)) {

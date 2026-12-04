@@ -49,10 +49,10 @@ public class StandardStorageAnchorItem extends Item {
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target,
                                                   InteractionHand hand) {
-        if (!(target instanceof NeutralHumanoid humanoid) || !(player instanceof ServerPlayer server)) {
+        if (!(target instanceof NeutralHumanoid humanoid)) {
             return InteractionResult.PASS;
         }
-        if (server.level().isClientSide) {
+        if (!(player instanceof ServerPlayer server)) {
             return InteractionResult.SUCCESS;
         }
         if (AnchorStorage.store(server, stack, humanoid)) {

@@ -43,6 +43,10 @@ public final class ModEffects {
             EFFECTS.register("inhibited", () -> new MobEffect(MobEffectCategory.HARMFUL, 0x8A0303) {
             });
 
+    public static final RegistryObject<MobEffect> ORDER_MARK =
+            EFFECTS.register("order_mark", () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x2FD3F0) {
+            });
+
     public static final String TAG_PURSUIT_ACTIVATIONS = "returncapsule_pursuit_activations";
 
     private static final String TAG_DRAINED = "returncapsule_pursuit_drained";

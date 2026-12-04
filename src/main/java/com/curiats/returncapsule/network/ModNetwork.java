@@ -9,7 +9,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String VERSION = "2";
+    private static final String VERSION = "3";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ReturnCapsuleMod.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -28,6 +28,13 @@ public final class ModNetwork {
         CHANNEL.registerMessage(id++, SwitchDaggerModeMessage.class,
                 SwitchDaggerModeMessage::encode, SwitchDaggerModeMessage::decode,
                 SwitchDaggerModeMessage::handle);
+        CHANNEL.registerMessage(id++, ControlInputMessage.class,
+                ControlInputMessage::encode, ControlInputMessage::decode,
+                ControlInputMessage::handle);
+    }
+
+    public static void sendControlInput(int entityId, float forward, float strafe, boolean jump) {
+        CHANNEL.sendToServer(new ControlInputMessage(entityId, forward, strafe, jump));
     }
 
     public static void openTransportMenu(int entityId) {
@@ -153,6 +160,33 @@ public final class ModNetwork {
                 }
                 player.containerMenu.broadcastChanges();
                 player.inventoryMenu.broadcastChanges();
+            });
+            context.setPacketHandled(true);
+        }
+    }
+
+    public record ControlInputMessage(int entityId, float forward, float strafe, boolean jump) {
+        public static void encode(ControlInputMessage message, FriendlyByteBuf buffer) {
+            buffer.writeVarInt(message.entityId);
+            buffer.writeFloat(message.forward);
+            buffer.writeFloat(message.strafe);
+            buffer.writeBoolean(message.jump);
+        }
+
+        public static ControlInputMessage decode(FriendlyByteBuf buffer) {
+            return new ControlInputMessage(buffer.readVarInt(), buffer.readFloat(),
+                    buffer.readFloat(), buffer.readBoolean());
+        }
+
+        public static void handle(ControlInputMessage message,
+                                  java.util.function.Supplier<net.minecraftforge.network.NetworkEvent.Context> supplier) {
+            net.minecraftforge.network.NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> {
+                ServerPlayer player = context.getSender();
+                if (player != null) {
+                    com.curiats.returncapsule.util.NewOrderControl.onInput(
+                            player, message.entityId, message.forward, message.strafe, message.jump);
+                }
             });
             context.setPacketHandled(true);
         }

@@ -98,8 +98,12 @@ public final class BoundLoadoutEvents {
     }
 
     private static boolean rescueTracked(ServerPlayer player) {
+        net.minecraft.server.MinecraftServer server = player.getServer();
+        if (server == null) {
+            return false;
+        }
         for (Tracked key : ITEMS) {
-            ServerLevel level = player.getServer().getLevel(key.dimension());
+            ServerLevel level = server.getLevel(key.dimension());
             if (level == null || !(level.getEntity(key.id()) instanceof ItemEntity item) || !item.isAlive()) {
                 continue;
             }

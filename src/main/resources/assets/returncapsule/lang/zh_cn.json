@@ -100,6 +100,7 @@
   "tooltip.returncapsule.inhibitor_remains.2": "涌动的红色光芒在其中注视着你",
   "tooltip.returncapsule.inhibitor_remains.3": "即使仅剩残骸，其中也不断散发出可怖的能量",
   "effect.returncapsule.inhibited": "抑制",
+  "effect.returncapsule.order_mark": "秩序烙印",
   "item.returncapsule.polycrystalline_matrix_core": "聚晶核",
   "tooltip.returncapsule.polycrystalline_matrix_core.0": "全称为多晶构基体核心",
   "tooltip.returncapsule.polycrystalline_matrix_core.1": "看起来与抑制之骸同源，可能是 IRaMS-KR 的部件之一",
@@ -119,11 +120,17 @@
   "tooltip.returncapsule.new_order.ability.0": "使用时，将随机抽取一个已归档生物并且召唤作战",
   "tooltip.returncapsule.new_order.ability.1": "召唤生物存活期间无法再次召唤，除非其死亡或被存储",
   "tooltip.returncapsule.new_order.ability.2": "被召唤的生物无法伤害召唤者及召唤者的宠物",
-  "tooltip.returncapsule.new_order.ability.3": "不会主动对生物产生仇恨，除非玩家主动攻击或被攻击",
-  "tooltip.returncapsule.new_order.ability.4": "被召唤的生物无法破坏方块，您可以手持\"新秩序\"以存储生物为聚晶存储体",
+  "tooltip.returncapsule.new_order.ability.3": "会主动攻击附近的敌对生物，不区分种族，完全为玩家作战",
+  "tooltip.returncapsule.new_order.ability.4": "被召唤的生物无法破坏方块，空手右键生物可将其存储为聚晶存储体",
+  "tooltip.returncapsule.new_order.ability.5": "潜行右键地面或生物可从归档召唤；特殊归档优先",
   "tooltip.returncapsule.storage_crystal.random": "随机实体",
   "tooltip.returncapsule.storage_crystal.stored": "已存储：%s",
   "message.returncapsule.new_order.empty": "没有已归档生物",
   "message.returncapsule.new_order.busy": "召唤生物仍在作战",
-  "message.returncapsule.new_order.failed": "无法存储该生物"
+  "message.returncapsule.new_order.failed": "无法存储该生物",
+  "message.returncapsule.new_order.summon_failed": "无法召唤生物",
+  "message.returncapsule.crystal_damaged": "聚晶存储体充能不足",
+  "message.returncapsule.new_order.archived": "已记入特殊归档",
+  "tooltip.returncapsule.storage_crystal.durability": "能量 %s/%s。充能不足时无法归档，也无法释放。",
+  "tooltip.returncapsule.storage_crystal.special": "在 GUI 中右键\"新秩序\"可将其记入特殊归档。"
 }

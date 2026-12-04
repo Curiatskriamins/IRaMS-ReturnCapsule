@@ -24,6 +24,9 @@ public final class AdvancementGrants {
     private static final Set<UUID> WARNED_MISSING = new HashSet<>();
 
     public static boolean grant(ServerPlayer player, ResourceLocation id, String criterion) {
+        if (player.getServer() == null) {
+            return false;
+        }
         Advancement advancement = player.getServer().getAdvancements().getAdvancement(id);
         if (advancement == null) {
             if (WARNED_MISSING.add(player.getUUID())) {

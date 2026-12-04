@@ -5,6 +5,8 @@
     "compatibilityLevel": "JAVA_17",
     "refmap": "returncapsule.refmap.json",
     "mixins": [
+        "ControlledMobMoveMixin",
+        "SummonTargetGuardMixin",
         "guard.LivingEntitySetHealthMixin",
         "guard.EntityDiscardGuardMixin",
         "guard.LivingEntityHealLockMixin",
@@ -43,12 +45,18 @@
         "guard.PlayerBlockStuckGuardMixin",
         "guard.MobServerAiStepGuardMixin",
         "guard.FrozenMobMotionGuardMixin",
-        "guard.FrozenMobAnimationMixin"
+        "guard.FrozenMobAnimationMixin",
+        "guard.FrozenMobTravelGuardMixin",
+        "guard.FrozenMobAttackGuardMixin",
+        "guard.SlashBladeDisplayTargetMixin",
+        "guard.FrozenDisplayPickGuardMixin"
     ],
     "injectors": {
         "defaultRequire": 1
     },
     "client": [
+        "OrderMarkSwirlMixin",
+        "CubeInflateMixin",
         "guard.LocalPlayerMovementContextMixin",
         "guard.ClientEntityMotionGuardMixin",
         "DownedPhasingClientMixin",

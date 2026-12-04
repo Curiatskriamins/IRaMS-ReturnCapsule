@@ -28,6 +28,11 @@ public final class FrozenDisplay {
             return;
         }
         CompoundTag tag = mob.saveWithoutId(new CompoundTag());
+        net.minecraft.resources.ResourceLocation type =
+                net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+        if (type != null) {
+            tag.putString("id", type.toString());
+        }
         tag.remove("UUID");
         tag.remove("Passengers");
         Entity copy = EntityType.loadEntityRecursive(tag, level, entity -> entity);
@@ -88,6 +93,11 @@ public final class FrozenDisplay {
         }
         Entity copy = display.copy();
         if (copy != null && !copy.isRemoved()) {
+            if (mob.level() instanceof ServerLevel level) {
+                for (net.minecraft.server.level.ServerPlayer player : level.players()) {
+                    com.curiats.returncapsule.compat.SlashBladeLock.clearTargetIf(player, copy);
+                }
+            }
             ConversionGuard.runBypassed(copy::discard);
         }
         mob.setInvisible(display.wasInvisible());

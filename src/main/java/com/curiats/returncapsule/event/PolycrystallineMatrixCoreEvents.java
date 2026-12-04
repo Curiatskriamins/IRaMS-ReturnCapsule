@@ -38,10 +38,16 @@ public final class PolycrystallineMatrixCoreEvents {
         if (type == null) {
             return;
         }
+        if (com.curiats.returncapsule.util.NewOrderStorage.isExcluded(victim.getType())) {
+            return;
+        }
         try {
             CompoundTag record = new CompoundTag();
             record.putString("type", type.toString());
-            record.put("nbt", victim.saveWithoutId(new CompoundTag()));
+            CompoundTag saved = victim.saveWithoutId(new CompoundTag());
+            saved.putString("id", type.toString());
+            com.curiats.returncapsule.util.NewOrderStorage.sanitize(saved);
+            record.put("nbt", saved);
             int recordChars = record.toString().length();
             if (recordChars > MAX_SERIALIZED_CHARS) {
                 return;
@@ -60,6 +66,24 @@ public final class PolycrystallineMatrixCoreEvents {
             ReturnCapsuleMod.LOGGER.warn("[polycrystal] failed to record kill of {}: {}",
                     type, throwable.toString());
         }
+    }
+
+    public static net.minecraft.nbt.CompoundTag takeRandomRecord(net.minecraft.server.level.ServerPlayer player) {
+        net.minecraft.world.item.ItemStack core =
+                com.curiats.returncapsule.util.PolycrystallineMatrixCore.findActiveStack(player);
+        CompoundTag data = core.isEmpty() ? player.getPersistentData() : core.getOrCreateTag();
+        ListTag list = data.getList(TAG_RECORDS, Tag.TAG_COMPOUND);
+        if (list.isEmpty()) {
+            return null;
+        }
+        int index = player.getRandom().nextInt(list.size());
+        CompoundTag record = list.getCompound(index).copy();
+        list.remove(index);
+        data.put(TAG_RECORDS, list);
+        if (!core.isEmpty()) {
+            player.getInventory().setChanged();
+        }
+        return record;
     }
 
     private static void append(CompoundTag data, CompoundTag record, int recordChars) {

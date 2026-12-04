@@ -106,6 +106,10 @@ public final class ConversionGuard {
     }
 
     public static boolean blocksEffect(LivingEntity entity, MobEffectInstance instance) {
+        if (instance != null
+                && instance.getEffect() == com.curiats.returncapsule.registry.ModEffects.ORDER_MARK.get()) {
+            return false;
+        }
         if (!(entity instanceof Mob mob) || instance == null
                 || !(entity.level() instanceof ServerLevel level)
                 || !AnchorField.covers(level, entity.position())
@@ -117,6 +121,9 @@ public final class ConversionGuard {
 
     private static boolean isConversionTarget(Mob mob) {
         if (!isProtectedMob(mob)) {
+            return false;
+        }
+        if (com.curiats.returncapsule.util.NewOrderStorage.isSummon(mob)) {
             return false;
         }
         if (mob instanceof net.minecraft.world.entity.TamableAnimal) {

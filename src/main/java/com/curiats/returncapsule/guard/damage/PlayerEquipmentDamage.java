@@ -173,7 +173,6 @@ public final class PlayerEquipmentDamage {
 
             net.minecraft.world.damagesource.DamageSource source = LAST_DAMAGE_SOURCE.get(player.getUUID());
             if (source != null && (ProtectionSets.isProtected(player) || InhibitorRemains.isActive(player))
-                    && InhibitorRemains.isUnprotectedDamage(source)
                     && source.getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker
                     && !(attacker instanceof net.minecraft.world.entity.player.Player)) {
                 InhibitorRemains.onProtectionFailure(player, attacker, last - now);

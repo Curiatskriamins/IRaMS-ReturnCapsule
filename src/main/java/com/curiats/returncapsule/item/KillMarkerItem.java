@@ -257,7 +257,11 @@ public class KillMarkerItem extends Item {
     private static int fireInterval(ServerPlayer player) {
         int interval = Math.max(1, Config.KILL_MARKER_INTERVAL_TICKS.get());
         int minimum = Math.max(1, Config.KILL_MARKER_MIN_SIMULATION_CHUNKS.get());
-        int simulation = Math.max(1, player.getServer().getPlayerList().getSimulationDistance());
+        net.minecraft.server.MinecraftServer server = player.getServer();
+        if (server == null) {
+            return interval;
+        }
+        int simulation = Math.max(1, server.getPlayerList().getSimulationDistance());
         if (simulation < minimum) {
             interval += (minimum - simulation) * 20;
         }
@@ -352,7 +356,11 @@ public class KillMarkerItem extends Item {
 
     @Nullable
     private static Shot resolveShot(ServerPlayer player, Level level, Set<UUID> excluded) {
-        int simulation = Math.max(1, player.getServer().getPlayerList().getSimulationDistance());
+        net.minecraft.server.MinecraftServer server = player.getServer();
+        if (server == null) {
+            return null;
+        }
+        int simulation = Math.max(1, server.getPlayerList().getSimulationDistance());
         int margin = Config.BOOM_SPAWN_MARGIN_CHUNKS.get();
         double simulationLimit = Math.max(8.0D, (simulation - margin) * 16.0D - 16.0D);
         double range = Math.min(Config.KILL_MARKER_RANGE.get(), simulationLimit);

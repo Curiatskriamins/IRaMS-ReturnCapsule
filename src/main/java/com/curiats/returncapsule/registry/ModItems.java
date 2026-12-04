@@ -70,7 +70,8 @@ public final class ModItems {
             () -> new com.curiats.returncapsule.item.NewOrderItem(new Item.Properties().stacksTo(1).fireResistant()));
 
     public static final RegistryObject<Item> STORAGE_CRYSTAL = ITEMS.register("storage_crystal",
-            () -> new com.curiats.returncapsule.item.StorageCrystalItem(new Item.Properties().stacksTo(1)));
+            () -> new com.curiats.returncapsule.item.StorageCrystalItem(
+                    new Item.Properties().stacksTo(1).durability(100)));
 
     public static final RegistryObject<Item> ADVANCED_DAGGER = ITEMS.register("advanced_dagger",
             () -> new com.curiats.returncapsule.item.AdvancedDaggerItem(

@@ -142,6 +142,7 @@ public final class Config {
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> MOD_LOOT_EXCLUDED_NAMESPACES;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> MOD_LOOT_EXCLUDED_ITEMS;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> BLADE_NAMESPACES;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> ARCHIVABLE_WHITELIST;
     public static final ForgeConfigSpec.DoubleValue FILL_TARGET;
 
     public static final ForgeConfigSpec.DoubleValue BOOM_POWER;
@@ -155,6 +156,8 @@ public final class Config {
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> ANCHOR_GUARD_WHITELIST;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> ANCHOR_GUARD_BOSSES;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> EQUIPMENT_BLOCKED_EFFECTS;
+    public static final ForgeConfigSpec.BooleanValue ORDER_MARK_SOLID;
+    public static final ForgeConfigSpec.DoubleValue ORDER_MARK_THICKNESS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -263,6 +266,19 @@ public final class Config {
         builder.pop();
 
         builder.push("visual");
+        ORDER_MARK_SOLID = builder
+                .comment("调试用：以纯纹理代替能量流显示秩序烙印(Solid texture instead of the energy swirl)")
+                .define("orderMarkSolid", false);
+        ORDER_MARK_THICKNESS = builder
+                .comment("秩序烙印外壳的膨胀厚度，单位为格(Shell thickness of the Order Mark overlay, in blocks)")
+                .defineInRange("orderMarkThickness", 0.03D, 0.0D, 0.25D);
+        builder.pop();
+
+        builder.push("new_order");
+        ARCHIVABLE_WHITELIST = builder
+                .comment("额外允许归档的生物注册名白名单，支持 modid:* 通配",
+                        "Extra entity ids allowed to be archived, accepts modid:* wildcards")
+                .defineListAllowEmpty("archivableWhitelist", List.of(), entry -> entry instanceof String);
         builder.pop();
 
         builder.push("loot");
