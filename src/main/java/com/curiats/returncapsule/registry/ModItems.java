@@ -1,10 +1,17 @@
 package com.curiats.returncapsule.registry;
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
-import com.curiats.returncapsule.item.SupplyCapsuleBlockItem;
+import com.curiats.returncapsule.item.AdvancedDaggerItem;
 import com.curiats.returncapsule.item.CapsuleCallerItem;
 import com.curiats.returncapsule.item.HumanoidArmorItem;
+import com.curiats.returncapsule.item.InhibitorRemainsItem;
 import com.curiats.returncapsule.item.KillMarkerItem;
+import com.curiats.returncapsule.item.NewOrderItem;
+import com.curiats.returncapsule.item.PolycrystallineMatrixCoreItem;
+import com.curiats.returncapsule.item.StandardIssueSwordItem;
+import com.curiats.returncapsule.item.StandardStorageAnchorItem;
+import com.curiats.returncapsule.item.StorageCrystalItem;
+import com.curiats.returncapsule.item.SupplyCapsuleBlockItem;
 import com.curiats.returncapsule.item.TransportDesignatorItem;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
@@ -32,8 +39,11 @@ public final class ModItems {
             () -> new TransportDesignatorItem(new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<Item> STANDARD_STORAGE_ANCHOR = ITEMS.register("standard_storage_anchor",
-            () -> new com.curiats.returncapsule.item.StandardStorageAnchorItem(
+            () -> new StandardStorageAnchorItem(
                     new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<BlockItem> CONTROL_CONSOLE = ITEMS.register("control_console",
+            () -> new BlockItem(ModBlocks.CONTROL_CONSOLE.get(), new Item.Properties()));
 
     public static final RegistryObject<Item> KILL_MARKER_INDICATOR = ITEMS.register("kill_marker_indicator",
             () -> new KillMarkerItem(new Item.Properties().stacksTo(1)));
@@ -55,26 +65,26 @@ public final class ModItems {
             () -> new HumanoidArmorItem(ArmorItem.Type.BOOTS, new Item.Properties()));
 
     public static final RegistryObject<Item> STANDARD_ISSUE_SWORD = ITEMS.register("standard_issue_sword",
-            () -> new com.curiats.returncapsule.item.StandardIssueSwordItem(new Item.Properties()));
+            () -> new StandardIssueSwordItem(new Item.Properties()));
 
     public static final RegistryObject<Item> ADVANCEMENT_FLARE = ITEMS.register("advancement_flare",
             () -> new Item(new Item.Properties()));
 
     public static final RegistryObject<Item> INHIBITOR_REMAINS = ITEMS.register("inhibitor_remains",
-            () -> new com.curiats.returncapsule.item.InhibitorRemainsItem(new Item.Properties()));
+            () -> new InhibitorRemainsItem(new Item.Properties()));
 
     public static final RegistryObject<Item> POLYCRYSTALLINE_MATRIX_CORE = ITEMS.register("polycrystalline_matrix_core",
-            () -> new com.curiats.returncapsule.item.PolycrystallineMatrixCoreItem(new Item.Properties().stacksTo(1)));
+            () -> new PolycrystallineMatrixCoreItem(new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<Item> NEW_ORDER = ITEMS.register("new_order",
-            () -> new com.curiats.returncapsule.item.NewOrderItem(new Item.Properties().stacksTo(1).fireResistant()));
+            () -> new NewOrderItem(new Item.Properties().stacksTo(1).fireResistant()));
 
     public static final RegistryObject<Item> STORAGE_CRYSTAL = ITEMS.register("storage_crystal",
-            () -> new com.curiats.returncapsule.item.StorageCrystalItem(
+            () -> new StorageCrystalItem(
                     new Item.Properties().stacksTo(1).durability(100)));
 
     public static final RegistryObject<Item> ADVANCED_DAGGER = ITEMS.register("advanced_dagger",
-            () -> new com.curiats.returncapsule.item.AdvancedDaggerItem(
+            () -> new AdvancedDaggerItem(
                     new Item.Properties().stacksTo(1)));
 
     private ModItems() {

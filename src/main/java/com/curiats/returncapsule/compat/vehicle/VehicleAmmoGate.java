@@ -1,5 +1,10 @@
 package com.curiats.returncapsule.compat.vehicle;
 
+import java.lang.reflect.Field;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.curiats.returncapsule.Config;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -7,11 +12,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-
-import java.lang.reflect.Field;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 public final class VehicleAmmoGate {
     private static final String AMMO_PACKAGE = "org.ywzj.vehicle.entity.weapon";

@@ -1,8 +1,11 @@
 package com.curiats.returncapsule.entity.fall;
 
+import javax.annotation.Nullable;
+
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.block.CapsuleStructure;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -11,12 +14,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import javax.annotation.Nullable;
-
 @SuppressWarnings("deprecation")
 public final class CapsuleBreaker {
     public static int smash(Level level, double centerX, double centerZ, double capsuleBottomY,
-                            double capsuleHeight, int floorY, @Nullable net.minecraft.world.entity.Entity source) {
+                            double capsuleHeight, int floorY, @Nullable Entity source) {
         if (!Config.CAPSULE_BREAK_BLOCKS.get()) {
             return 0;
         }
@@ -68,7 +69,7 @@ public final class CapsuleBreaker {
     }
 
     public static int visualSmash(Level level, double centerX, double centerZ, double capsuleBottomY,
-                                  double capsuleHeight, int floorY, @Nullable net.minecraft.world.entity.Entity source) {
+                                  double capsuleHeight, int floorY, @Nullable Entity source) {
         int inner = Config.SMASH_INNER_RADIUS.get();
         int outer = Math.max(inner, Config.SMASH_OUTER_RADIUS.get());
         double outerChance = Config.SMASH_OUTER_CHANCE.get();
@@ -94,7 +95,7 @@ public final class CapsuleBreaker {
     }
 
     private static int visualColumn(Level level, double x, double z, double capsuleBottomY,
-                                    double capsuleHeight, int floorY, @Nullable net.minecraft.world.entity.Entity source) {
+                                    double capsuleHeight, int floorY, @Nullable Entity source) {
         int passes = Config.SMASH_COLUMN_PASSES.get();
         int shown = 0;
         double y = capsuleBottomY + capsuleHeight + 1.5D;
@@ -122,7 +123,7 @@ public final class CapsuleBreaker {
     }
 
     private static int smashColumn(Level level, double x, double z, double capsuleBottomY,
-                                   double capsuleHeight, int floorY, @Nullable net.minecraft.world.entity.Entity source) {
+                                   double capsuleHeight, int floorY, @Nullable Entity source) {
         int passes = Config.SMASH_COLUMN_PASSES.get();
         int broken = 0;
         double y = capsuleBottomY + capsuleHeight + 1.5D;

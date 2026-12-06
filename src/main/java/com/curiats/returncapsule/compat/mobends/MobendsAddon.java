@@ -1,16 +1,21 @@
 package com.curiats.returncapsule.compat.mobends;
 
-import com.curiats.returncapsule.ReturnCapsuleMod;
-import com.curiats.returncapsule.entity.humanoid.BaseHumanoid;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.fml.ModList;
-
-import javax.annotation.Nullable;
-
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+import javax.annotation.Nullable;
+
+import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.entity.humanoid.BaseHumanoid;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraftforge.fml.ModList;
 
 public final class MobendsAddon {
     private static final String MOD_ID = "mobends";
@@ -64,8 +69,7 @@ public final class MobendsAddon {
             registryClass.getMethod("setAnimateForKey", String.class, boolean.class)
                     .invoke(registry, registeredKey, enabled);
             registryClass.getMethod("clearCache").invoke(registry);
-            ReturnCapsuleMod.LOGGER.debug("[humanoid] MoBends animation for {} set to {}", registeredKey, enabled);
-        } catch (ReflectiveOperationException | RuntimeException exception) {
+            } catch (ReflectiveOperationException | RuntimeException exception) {
             ReturnCapsuleMod.LOGGER.warn("Could not toggle MoBends animation", exception);
         }
     }
@@ -78,7 +82,7 @@ public final class MobendsAddon {
         return swingingEntities.add(entity.getId());
     }
 
-    private static final java.util.Set<Integer> swingingEntities = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<Integer> swingingEntities = ConcurrentHashMap.newKeySet();
 
     public static boolean isAnimating(@Nullable LivingEntity entity) {
         if (entity == null || !ModList.get().isLoaded(MOD_ID)) {
@@ -112,7 +116,7 @@ public final class MobendsAddon {
             if (bender == null) {
                 return;
             }
-            Object renderer = net.minecraft.client.Minecraft.getInstance()
+            Object renderer = Minecraft.getInstance()
                     .getEntityRenderDispatcher().getRenderer(entity);
             if (renderer == null) {
                 return;
@@ -120,12 +124,12 @@ public final class MobendsAddon {
             if (getMutator == null || getOrMakeData == null || onAttack == null) {
                 ClassLoader loader = MobendsAddon.class.getClassLoader();
                 getMutator = Class.forName(BENDER, false, loader).getMethod("getMutator",
-                        Class.forName("net.minecraft.client.renderer.entity.LivingEntityRenderer"));
+                        Class.forName("LivingEntityRenderer"));
                 Class<?> mutatorClass = Class.forName(MUTATOR, false, loader);
                 getOrMakeData = mutatorClass.getMethod("getOrMakeData", LivingEntity.class);
 
                 onAttack = Class.forName(LIVING_ENTITY_DATA, false, loader)
-                        .getMethod("onExternalAttack", net.minecraft.world.InteractionHand.class);
+                        .getMethod("onExternalAttack", InteractionHand.class);
             }
             Object mutator = getMutator.invoke(bender, renderer);
             if (mutator == null) {
@@ -135,10 +139,9 @@ public final class MobendsAddon {
             if (data == null) {
                 return;
             }
-            onAttack.invoke(data, net.minecraft.world.InteractionHand.MAIN_HAND);
+            onAttack.invoke(data, InteractionHand.MAIN_HAND);
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            ReturnCapsuleMod.LOGGER.debug("Could not drive the MoBends attack animation: {}", exception.toString());
-        }
+            }
     }
 
     public static void registerIfPresent() {
@@ -166,8 +169,7 @@ public final class MobendsAddon {
             unregister.invoke(null, "tacz");
             unregister.invoke(null, "superbwarfare");
         } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
-            ReturnCapsuleMod.LOGGER.debug("MoBends animation control unavailable: {}", exception.toString());
-        }
+            }
     }
 
     private static void register() throws ReflectiveOperationException {
@@ -228,8 +230,7 @@ public final class MobendsAddon {
                 }
             }
         }
-        ReturnCapsuleMod.LOGGER.debug("[humanoid] MoBends addon '{}' registered={}", ADDON_ID, present);
-    }
+        }
 
     private static void registerEntity(Object registry, Object dataFactory, Object mutatorFactory,
                                        ClassLoader loader) throws ReflectiveOperationException {
@@ -251,8 +252,6 @@ public final class MobendsAddon {
         Object key = register.invoke(registry, ADDON_ID, "entity.returncapsule.base_humanoid", BaseHumanoid.class,
                 dataFactory, mutatorFactory, renderer, previewer, animations, parts);
         registeredKey = key instanceof String name ? name : null;
-        ReturnCapsuleMod.LOGGER.debug("[humanoid] MoBends bender registered as {} (animations={}, parts={})",
-                key, animations.length, parts.length);
         enableAnimation(key, loader);
     }
 
@@ -272,8 +271,7 @@ public final class MobendsAddon {
                 .invoke(registry, BaseHumanoid.class);
         boolean animated = bender != null
                 && Boolean.TRUE.equals(bender.getClass().getMethod("isAnimated").invoke(bender));
-        ReturnCapsuleMod.LOGGER.debug("[humanoid] MoBends animation active for {}: {}", key, animated);
-    }
+        }
 
     private static boolean configuredAnimate(String key, ClassLoader loader) {
         try {
@@ -297,7 +295,6 @@ public final class MobendsAddon {
             Object value = field.get(null);
             return value instanceof String[] table && table.length > 0 ? table : fallback;
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            ReturnCapsuleMod.LOGGER.debug("Using the built-in {} table: {}", fieldName, exception.toString());
             return fallback;
         }
     }

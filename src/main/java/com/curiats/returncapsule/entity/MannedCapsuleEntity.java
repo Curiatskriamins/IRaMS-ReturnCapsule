@@ -1,11 +1,18 @@
 package com.curiats.returncapsule.entity;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import javax.annotation.Nullable;
+
 import com.curiats.returncapsule.Config;
-import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
+import com.curiats.returncapsule.block.SupplyCapsuleBlockEntity;
 import com.curiats.returncapsule.entity.fall.CapsuleKind;
 import com.curiats.returncapsule.entity.fall.CapsuleLanding;
 import com.curiats.returncapsule.entity.fall.CapsuleParticles;
 import com.curiats.returncapsule.entity.fall.ShakeBurst;
+import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
 import com.curiats.returncapsule.menu.CapsuleMenu;
 import com.curiats.returncapsule.progress.SummonTier;
 import com.curiats.returncapsule.progress.TierResolver;
@@ -16,6 +23,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.util.Mth;
+import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
@@ -25,14 +35,10 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-
-import javax.annotation.Nullable;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 
 @SuppressWarnings({"this-escape",
         "deprecation"})
@@ -51,7 +57,7 @@ public class MannedCapsuleEntity extends AbstractCapsuleEntity implements MenuPr
 
     private double entryStartZ;
 
-    private final java.util.Set<net.minecraft.world.level.ChunkPos> windowTickets = new java.util.HashSet<>();
+    private final Set<ChunkPos> windowTickets = new HashSet<>();
 
     public MannedCapsuleEntity(EntityType<?> type, Level level) {
         super(type, level);
@@ -211,13 +217,13 @@ public class MannedCapsuleEntity extends AbstractCapsuleEntity implements MenuPr
         boolean placed = CapsuleLanding.land(server, landing, this.landingFacing, capsuleKind(),
                 this.inventory, this.tier);
         if (!placed) {
-            net.minecraft.world.Containers.dropContents(server, landing, this.inventory);
+            Containers.dropContents(server, landing, this.inventory);
             this.inventory.clearContent();
             return;
         }
 
         if (this.ownerUuid != null && server.getBlockEntity(landing)
-                instanceof com.curiats.returncapsule.block.SupplyCapsuleBlockEntity capsule) {
+                instanceof SupplyCapsuleBlockEntity capsule) {
             capsule.setKitOwner(this.ownerUuid);
         }
         if (this.withHumanoid) {
@@ -319,16 +325,16 @@ public class MannedCapsuleEntity extends AbstractCapsuleEntity implements MenuPr
         if (remaining > start || remaining <= 0.0D) {
             return;
         }
-        double progress = net.minecraft.util.Mth.clamp(1.0D - remaining / start, 0.0D, 1.0D);
-        double x = net.minecraft.util.Mth.lerp(progress, this.entryStartX, this.anchor.getX() + 0.5D);
-        double z = net.minecraft.util.Mth.lerp(progress, this.entryStartZ, this.anchor.getZ() + 0.5D);
+        double progress = Mth.clamp(1.0D - remaining / start, 0.0D, 1.0D);
+        double x = Mth.lerp(progress, this.entryStartX, this.anchor.getX() + 0.5D);
+        double z = Mth.lerp(progress, this.entryStartZ, this.anchor.getZ() + 0.5D);
         this.setPos(x, this.getY(), z);
     }
 
     private void refreshWindow(ServerLevel server) {
-        net.minecraft.world.level.ChunkPos current =
-                new net.minecraft.world.level.ChunkPos(this.blockPosition());
-        java.util.Set<net.minecraft.world.level.ChunkPos> wanted = new java.util.HashSet<>(4);
+        ChunkPos current =
+                new ChunkPos(this.blockPosition());
+        Set<ChunkPos> wanted = new HashSet<>(4);
         wanted.add(current);
         double dx = (this.anchor == null ? 0.0D : this.anchor.getX() + 0.5D - this.getX());
         double dz = (this.anchor == null ? 0.0D : this.anchor.getZ() + 0.5D - this.getZ());
@@ -337,7 +343,7 @@ public class MannedCapsuleEntity extends AbstractCapsuleEntity implements MenuPr
             dx /= length;
             dz /= length;
             for (int step = 1; step < 4; step++) {
-                wanted.add(new net.minecraft.world.level.ChunkPos(
+                wanted.add(new ChunkPos(
                         new BlockPos((int) Math.floor(this.getX() + dx * 16.0D * step),
                                 (int) Math.floor(this.getY()),
                                 (int) Math.floor(this.getZ() + dz * 16.0D * step))));
@@ -347,13 +353,13 @@ public class MannedCapsuleEntity extends AbstractCapsuleEntity implements MenuPr
             if (wanted.contains(chunk)) {
                 return false;
             }
-            server.getChunkSource().removeRegionTicket(net.minecraft.server.level.TicketType.PORTAL,
+            server.getChunkSource().removeRegionTicket(TicketType.PORTAL,
                     chunk, 2, BlockPos.of(chunk.toLong()));
             return true;
         });
-        for (net.minecraft.world.level.ChunkPos chunk : wanted) {
+        for (ChunkPos chunk : wanted) {
             if (this.windowTickets.add(chunk)) {
-                server.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.PORTAL,
+                server.getChunkSource().addRegionTicket(TicketType.PORTAL,
                         chunk, 2, BlockPos.of(chunk.toLong()));
                 server.getChunk(chunk.x, chunk.z);
             }
@@ -364,15 +370,15 @@ public class MannedCapsuleEntity extends AbstractCapsuleEntity implements MenuPr
         if (!(this.level() instanceof ServerLevel server)) {
             return;
         }
-        for (net.minecraft.world.level.ChunkPos chunk : this.windowTickets) {
-            server.getChunkSource().removeRegionTicket(net.minecraft.server.level.TicketType.PORTAL,
+        for (ChunkPos chunk : this.windowTickets) {
+            server.getChunkSource().removeRegionTicket(TicketType.PORTAL,
                     chunk, 2, BlockPos.of(chunk.toLong()));
         }
         this.windowTickets.clear();
     }
 
     @Override
-    public void remove(net.minecraft.world.entity.Entity.RemovalReason reason) {
+    public void remove(Entity.RemovalReason reason) {
         this.releaseWindow();
         super.remove(reason);
     }

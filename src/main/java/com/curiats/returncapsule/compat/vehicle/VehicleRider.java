@@ -1,10 +1,17 @@
 package com.curiats.returncapsule.compat.vehicle;
 
-import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
-import net.minecraft.world.entity.Entity;
-
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.vehicle.Boat;
 
 public final class VehicleRider {
     private static final double SEARCH_RADIUS = 64.0D;
@@ -13,9 +20,9 @@ public final class VehicleRider {
     private static Method passengerCapacity;
     private static Field seatsField;
     private static Field seatPassengerId;
-    private static final java.util.Map<String, Integer> BLACKLIST = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<String, Integer> BLACKLIST = new ConcurrentHashMap<>();
 
-    private static final java.util.Map<Integer, Integer> WAITING = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Integer, Integer> WAITING = new ConcurrentHashMap<>();
 
     private static int ticks;
 
@@ -38,7 +45,7 @@ public final class VehicleRider {
             return;
         }
         ticks++;
-        java.util.List<Entity> candidates = new java.util.ArrayList<>();
+        List<Entity> candidates = new ArrayList<>();
         for (Entity candidate : humanoid.level().getEntities(humanoid,
                 humanoid.getBoundingBox().inflate(SEARCH_RADIUS))) {
             if (candidate == humanoid || !isVehicle(candidate)) {
@@ -61,7 +68,7 @@ public final class VehicleRider {
             return;
         }
         WAITING.remove(humanoid.getId());
-        candidates.sort(java.util.Comparator.comparingDouble(humanoid::distanceToSqr));
+        candidates.sort(Comparator.comparingDouble(humanoid::distanceToSqr));
         Entity nearest = candidates.get(0);
         if (humanoid.distanceToSqr(nearest) > 16.0D) {
             if (humanoid.getNavigation().isDone()) {
@@ -155,7 +162,7 @@ public final class VehicleRider {
     }
 
     private static boolean isVehicle(Entity entity) {
-        if (entity instanceof net.minecraft.world.entity.vehicle.Boat) {
+        if (entity instanceof Boat) {
             return true;
         }
         for (Class<?> type = entity.getClass(); type != null; type = type.getSuperclass()) {
@@ -179,7 +186,7 @@ public final class VehicleRider {
     private static Entity occupantOf(Entity vehicle, int index) {
         try {
             Object seats = seatsField.get(vehicle);
-            if (!(seats instanceof java.util.List<?> list) || index < 0 || index >= list.size()) {
+            if (!(seats instanceof List<?> list) || index < 0 || index >= list.size()) {
                 return null;
             }
             Object seat = list.get(index);
@@ -194,7 +201,7 @@ public final class VehicleRider {
     }
 
     private static int capacity(Entity vehicle) {
-        if (vehicle instanceof net.minecraft.world.entity.vehicle.Boat) {
+        if (vehicle instanceof Boat) {
             return 2;
         }
         resolve(vehicle);
@@ -223,7 +230,7 @@ public final class VehicleRider {
                     seatPassengerId = Class.forName("org.ywzj.vehicle.entity.vehicle.AbstractVehicle$Seat")
                             .getField("passengerId");
                     passengerCapacity = type.getMethod("passengerCapacity");
-                    changeSeat = type.getMethod("changeSeat", net.minecraft.world.entity.LivingEntity.class, int.class);
+                    changeSeat = type.getMethod("changeSeat", LivingEntity.class, int.class);
                     return true;
                 }
                 type = type.getSuperclass();

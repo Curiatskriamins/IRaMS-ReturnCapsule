@@ -1,6 +1,12 @@
 package com.curiats.returncapsule.block;
 
+import java.util.UUID;
+
+import javax.annotation.Nullable;
+
 import com.curiats.returncapsule.Config;
+import com.curiats.returncapsule.item.TransportDesignatorItem;
+import com.curiats.returncapsule.registry.ModBlockEntities;
 import com.curiats.returncapsule.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -11,9 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-
-import javax.annotation.Nullable;
-import java.util.UUID;
+import net.minecraft.world.phys.AABB;
 
 public class TransportMarkerBlockEntity extends BlockEntity {
     private static final int TICK_INTERVAL = 20;
@@ -24,11 +28,11 @@ public class TransportMarkerBlockEntity extends BlockEntity {
     private UUID token;
     private BlockPos platformCenter = BlockPos.ZERO;
     private long missingSince;
-    private final net.minecraft.world.phys.AABB renderBox;
+    private final AABB renderBox;
 
     public TransportMarkerBlockEntity(BlockPos pos, BlockState state) {
-        super(com.curiats.returncapsule.registry.ModBlockEntities.TRANSPORT_MARKER.get(), pos, state);
-        this.renderBox = new net.minecraft.world.phys.AABB(pos).inflate(16.0D, 256.0D, 16.0D);
+        super(ModBlockEntities.TRANSPORT_MARKER.get(), pos, state);
+        this.renderBox = new AABB(pos).inflate(16.0D, 256.0D, 16.0D);
     }
 
     public void configure(UUID owner, UUID token, BlockPos platformCenter) {
@@ -51,7 +55,7 @@ public class TransportMarkerBlockEntity extends BlockEntity {
         if (!(this.level instanceof ServerLevel server) || this.platformCenter == null) {
             return false;
         }
-        return com.curiats.returncapsule.item.TransportDesignatorItem.isCompletePlatform(server, this.platformCenter);
+        return TransportDesignatorItem.isCompletePlatform(server, this.platformCenter);
     }
 
     @Override
@@ -133,7 +137,7 @@ public class TransportMarkerBlockEntity extends BlockEntity {
     }
 
     @Override
-    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+    public AABB getRenderBoundingBox() {
         return this.renderBox;
     }
 }

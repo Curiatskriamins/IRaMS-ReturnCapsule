@@ -3,6 +3,7 @@ package com.curiats.returncapsule.entity.humanoid;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.PathFinder;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import org.jetbrains.annotations.NotNull;
 
@@ -13,7 +14,7 @@ public class HumanoidNavigation extends GroundPathNavigation {
 
     private int stuckTicks;
 
-    private net.minecraft.world.phys.Vec3 lastStuckPos;
+    private Vec3 lastStuckPos;
 
     public HumanoidNavigation(Mob mob, @NotNull Level level) {
         super(mob, level);
@@ -24,7 +25,7 @@ public class HumanoidNavigation extends GroundPathNavigation {
     }
 
     @Override
-    protected void doStuckDetection(net.minecraft.world.phys.Vec3 position) {
+    protected void doStuckDetection(Vec3 position) {
         if (this.lastStuckPos != null && position.distanceToSqr(this.lastStuckPos) > 0.01D) {
             this.stuckTicks = 0;
         } else {

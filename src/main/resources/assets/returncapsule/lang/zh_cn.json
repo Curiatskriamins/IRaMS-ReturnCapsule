@@ -108,7 +108,7 @@
   "tooltip.returncapsule.polycrystalline_matrix_core.records": "已归档实体：%s",
   "tooltip.returncapsule.polycrystalline_matrix_core.shift": "按住 shift 显示更多信息",
   "tooltip.returncapsule.polycrystalline_matrix_core.ability.header": "当你拥有它时，你会获得以下能力：",
-  "tooltip.returncapsule.polycrystalline_matrix_core.ability.0": "潜行时，您的视角不再被控制",
+  "tooltip.returncapsule.polycrystalline_matrix_core.ability.0": "被您征服的生物将臣服于你",
   "tooltip.returncapsule.polycrystalline_matrix_core.ability.1": "您的视野将始终清晰",
   "tooltip.returncapsule.polycrystalline_matrix_core.ability.2": "击杀生物时，聚晶核将记录这个物种的信息",
   "tooltip.returncapsule.polycrystalline_matrix_core.ability.3": "但可记录的信息有限，只能记录128种生物",
@@ -132,5 +132,10 @@
   "message.returncapsule.crystal_damaged": "聚晶存储体充能不足",
   "message.returncapsule.new_order.archived": "已记入特殊归档",
   "tooltip.returncapsule.storage_crystal.durability": "能量 %s/%s。充能不足时无法归档，也无法释放。",
-  "tooltip.returncapsule.storage_crystal.special": "在 GUI 中右键\"新秩序\"可将其记入特殊归档。"
+  "tooltip.returncapsule.storage_crystal.special": "在 GUI 中右键\"新秩序\"可将其记入特殊归档。",
+  "tooltip.returncapsule.new_order.special": "特殊归档：%s",
+  "message.returncapsule.new_order.special_full": "特殊归档已有实体，无法再存储",
+  "message.returncapsule.new_order.withdrawn": "已取出特殊归档的聚晶存储体",
+  "block.returncapsule.control_console": "控制台",
+  "item.returncapsule.control_console": "控制台"
 }

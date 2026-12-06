@@ -1,15 +1,15 @@
 package com.curiats.returncapsule.compat.tacz;
 
-import net.minecraft.nbt.CompoundTag;
+import java.util.ArrayList;
+import java.util.List;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraftforge.registries.ForgeRegistries;
 
 final class TaczItems {
@@ -58,18 +58,15 @@ final class TaczItems {
 
     static void randomizeAttachments(ItemStack gun, RandomSource random) {
         if (gun.isEmpty() || !TaczApi.resolve()) {
-            ReturnCapsuleMod.LOGGER.debug("[humanoid] no attachments: TaCZ API unavailable");
             return;
         }
         try {
             Object gunHandle = TaczApi.gunOrNull(gun);
             if (gunHandle == null) {
-                ReturnCapsuleMod.LOGGER.debug("[humanoid] no attachments: IGun handle is null for {}", gun.getItem());
                 return;
             }
             ResourceLocation gunId = TaczRifles.gunId(gun);
             if (gunId == null) {
-                ReturnCapsuleMod.LOGGER.debug("[humanoid] no attachments: gun has no GunId tag");
                 return;
             }
             Object[] types = Class.forName(ATTACHMENT_TYPE_CLASS).getEnumConstants();
@@ -93,23 +90,17 @@ final class TaczItems {
                     }
                 }
             }
-            ReturnCapsuleMod.LOGGER.debug("[humanoid] gun {} fitted {}/{} attachments (allowAttachmentType said {}/{})",
-                    gunId, fitted, types.length, allowed, types.length);
-
-            ReturnCapsuleMod.LOGGER.debug("[humanoid] gun {} nbt keys after fit: {}", gunId, gun.getOrCreateTag().getAllKeys());
-        } catch (ReflectiveOperationException | RuntimeException exception) {
-            ReturnCapsuleMod.LOGGER.debug("[humanoid] could not fit attachments: {}", exception.toString());
-        }
+            } catch (ReflectiveOperationException | RuntimeException exception) {
+            }
     }
 
     static void forceWriteAttachment(ItemStack gun, Object type, ItemStack attachment) {
         try {
-            net.minecraft.nbt.CompoundTag root = gun.getOrCreateTag();
+            CompoundTag root = gun.getOrCreateTag();
             String key = ((Enum<?>) type).name() + "Attachment";
-            root.put(key, attachment.save(new net.minecraft.nbt.CompoundTag()));
+            root.put(key, attachment.save(new CompoundTag()));
         } catch (RuntimeException exception) {
-            ReturnCapsuleMod.LOGGER.debug("[humanoid] could not write attachment: {}", exception.toString());
-        }
+            }
     }
 
     private static ItemStack pickAttachment(Object gunHandle, Object type, String pack, RandomSource random)

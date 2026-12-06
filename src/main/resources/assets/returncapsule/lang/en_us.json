@@ -132,5 +132,10 @@
   "tooltip.returncapsule.polycrystalline_matrix_core.ability.2": "When you kill a creature, the core records its species",
   "tooltip.returncapsule.polycrystalline_matrix_core.ability.3": "Storage is limited to 128 species",
   "tooltip.returncapsule.storage_crystal.durability": "Charge %s/%s. A storage body without full charge can neither be archived nor released.",
-  "tooltip.returncapsule.storage_crystal.special": "Right-click New Order in a GUI to record it into the special archive."
+  "tooltip.returncapsule.storage_crystal.special": "Right-click New Order in a GUI to record it into the special archive.",
+  "tooltip.returncapsule.new_order.special": "Special archive: %s",
+  "message.returncapsule.new_order.special_full": "The special archive already holds a creature",
+  "message.returncapsule.new_order.withdrawn": "Withdrew the archived storage body",
+  "block.returncapsule.control_console": "Control Console",
+  "item.returncapsule.control_console": "Control Console"
 }

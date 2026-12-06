@@ -1,23 +1,32 @@
 package com.curiats.returncapsule.event;
-import com.curiats.returncapsule.guard.damage.DamageLock;
-import com.curiats.returncapsule.guard.damage.MaxHealthStrip;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.curiats.returncapsule.Config;
-import com.curiats.returncapsule.compat.PlayerEquipment;
-import com.curiats.returncapsule.registry.ModEffects;
-import com.curiats.returncapsule.util.TrueDamage;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import com.curiats.returncapsule.ReturnCapsuleMod;
-import com.curiats.returncapsule.registry.ModItems;
+import com.curiats.returncapsule.compat.PlayerEquipment;
+import com.curiats.returncapsule.guard.damage.DamageLock;
 import com.curiats.returncapsule.guard.damage.MaxHealthStrip;
+import com.curiats.returncapsule.registry.ModEffects;
+import com.curiats.returncapsule.registry.ModItems;
 import com.curiats.returncapsule.util.Pets;
 import com.curiats.returncapsule.util.TrueDamage;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -25,16 +34,16 @@ import net.minecraftforge.fml.common.Mod;
 public final class StandardIssueBladeEvents {
     private static boolean applying;
 
-    private static final java.util.Map<java.util.UUID, Long> GUARD_UNTIL = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<UUID, Long> GUARD_UNTIL = new ConcurrentHashMap<>();
 
-    private static final java.util.Map<java.util.UUID, Long> BLADE_HIT_UNTIL = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<UUID, Long> BLADE_HIT_UNTIL = new ConcurrentHashMap<>();
 
     private static final int BLADE_ANTI_HEAL_TICKS = 100;
 
     private static final int REGEN_BAN_TICKS = 1200;
 
     @SubscribeEvent
-    public static void onHeal(net.minecraftforge.event.entity.living.LivingHealEvent event) {
+    public static void onHeal(LivingHealEvent event) {
         if (event.isCanceled() || event.getEntity().level().isClientSide
                 || event.getEntity() instanceof Player) {
             return;
@@ -60,13 +69,9 @@ public final class StandardIssueBladeEvents {
             return;
         }
         long now = target.level().getGameTime();
-        java.util.UUID id = target.getUUID();
+        UUID id = target.getUUID();
         BLADE_HIT_UNTIL.put(id, now + BLADE_ANTI_HEAL_TICKS);
-        if (!com.curiats.returncapsule.event.StandardLock.isLocked(target)) {
-            return;
-        }
-        if (target.getMaxHealth() < ModEffects.PURSUIT_MIN_HEALTH
-                || target.hasEffect(ModEffects.PURSUIT.get())
+        if (target.hasEffect(ModEffects.PURSUIT.get())
                 || wielder.getAttackStrengthScale(0.5F) < 0.9F) {
             return;
         }
@@ -79,15 +84,15 @@ public final class StandardIssueBladeEvents {
         applyMaxHealthPenalty(target, now);
     }
 
-    private static final java.util.UUID PENALTY_ID =
-            java.util.UUID.fromString("b7d1e2f3-4a56-4c78-9b90-1c2d3e4f5a60");
+    private static final UUID PENALTY_ID =
+            UUID.fromString("b7d1e2f3-4a56-4c78-9b90-1c2d3e4f5a60");
 
     private static final double PENALTY_AMOUNT = -180.0D;
 
-    private static final java.util.Map<java.util.UUID, Long> PENALTY_UNTIL = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<UUID, Long> PENALTY_UNTIL = new ConcurrentHashMap<>();
 
     private static void applyMaxHealthPenalty(LivingEntity target, long now) {
-        var attribute = target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        var attribute = target.getAttribute(Attributes.MAX_HEALTH);
         if (attribute == null) {
             return;
         }
@@ -97,32 +102,32 @@ public final class StandardIssueBladeEvents {
         }
         double amount = -Math.min(-PENALTY_AMOUNT, allowed);
         if (attribute.getModifier(PENALTY_ID) == null) {
-            attribute.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+            attribute.addTransientModifier(new AttributeModifier(
                     PENALTY_ID, "returncapsule:blade_penalty", amount,
-                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+                    AttributeModifier.Operation.ADDITION));
         }
 
-        com.curiats.returncapsule.guard.damage.DamageLock.lockFraction(target, now, 1.0F, REGEN_BAN_TICKS, PENALTY_ID);
+        DamageLock.lockFraction(target, now, 1.0F, REGEN_BAN_TICKS, PENALTY_ID);
         PENALTY_UNTIL.put(target.getUUID(), now + REGEN_BAN_TICKS);
         target.setHealth(Math.min(target.getHealth(), target.getMaxHealth()));
     }
 
     @SubscribeEvent
-    public static void onDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
-        java.util.UUID id = event.getEntity().getUUID();
+    public static void onDeath(LivingDeathEvent event) {
+        UUID id = event.getEntity().getUUID();
         BLADE_HIT_UNTIL.remove(id);
         PENALTY_UNTIL.remove(id);
     }
 
     @SubscribeEvent
-    public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
-        java.util.UUID id = event.getEntity().getUUID();
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        UUID id = event.getEntity().getUUID();
         BLADE_HIT_UNTIL.remove(id);
         PENALTY_UNTIL.remove(id);
     }
 
     @SubscribeEvent
-    public static void onLivingTick(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event) {
+    public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         LivingEntity entity = event.getEntity();
         if (entity.level().isClientSide) {
             return;
@@ -132,14 +137,14 @@ public final class StandardIssueBladeEvents {
             return;
         }
         PENALTY_UNTIL.remove(entity.getUUID());
-        var attribute = entity.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        var attribute = entity.getAttribute(Attributes.MAX_HEALTH);
         if (attribute != null) {
             attribute.removeModifier(PENALTY_ID);
         }
     }
 
-    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
-    public static void onGuard(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onGuard(LivingHurtEvent event) {
         if (!Config.EQUIPMENT_GUARD_ENABLED.get()) {
             return;
         }
@@ -196,13 +201,13 @@ public final class StandardIssueBladeEvents {
                     return;
                 }
 
-                net.minecraft.server.level.ServerPlayer serverPlayer =
-                        (net.minecraft.server.level.ServerPlayer) player;
-                com.curiats.returncapsule.compat.PlayerEquipment.beginPayment(serverPlayer);
+                ServerPlayer serverPlayer =
+                        (ServerPlayer) player;
+                PlayerEquipment.beginPayment(serverPlayer);
                 try {
                     player.setHealth(player.getHealth() - cost);
                 } finally {
-                    com.curiats.returncapsule.compat.PlayerEquipment.endPayment(serverPlayer);
+                    PlayerEquipment.endPayment(serverPlayer);
                 }
 
                 StandardLock.credit(serverPlayer, cost);

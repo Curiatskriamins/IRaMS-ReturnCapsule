@@ -1,10 +1,10 @@
 package com.curiats.returncapsule.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.block.SupplyCapsuleBlock;
 import com.curiats.returncapsule.block.SupplyCapsuleBlockEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;

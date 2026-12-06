@@ -1,11 +1,5 @@
 package com.curiats.returncapsule.compat.vehicle;
 
-import com.curiats.returncapsule.ReturnCapsuleMod;
-import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.phys.Vec3;
-
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -13,6 +7,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+
+import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.entity.humanoid.HumanoidSight;
+import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public final class VehicleGunner {
     private static final String VEHICLE_CLASS = "org.ywzj.vehicle.entity.vehicle.AbstractVehicle";
@@ -22,6 +27,16 @@ public final class VehicleGunner {
 
     private static final double MAIN_CANNON_MIN_HEALTH = 50.0D;
 
+    private static final double MAX_LEAD_FLIGHT = 100.0D;
+
+    private static final double EYE_HEIGHT_FACTOR = 0.7D;
+
+    private static final double PLAYER_SEARCH_RADIUS = 32.0D;
+
+    private static final double SCAN_RADIUS = 48.0D;
+
+    private static final float PITCH_TOLERANCE = 1.0F;
+
     private static final int MACHINE_GUN_SETTLE = 3;
 
     private static final int REPOSITION_TICKS = 60;
@@ -29,9 +44,6 @@ public final class VehicleGunner {
     private static final Map<Integer, Long> LAST_ORDER = new ConcurrentHashMap<>();
 
     private static final Map<String, Long> SHOT_CLOCK = new ConcurrentHashMap<>();
-
-    private static final java.util.concurrent.atomic.AtomicLong GUN_LOGS =
-            new java.util.concurrent.atomic.AtomicLong();
 
     private static final Map<Integer, Integer> AIM_TICKS = new ConcurrentHashMap<>();
 
@@ -59,9 +71,9 @@ public final class VehicleGunner {
 
     private static Class<?> weaponUnitClass;
 
-    private static java.lang.reflect.Field seatPassengerIdField;
+    private static Field seatPassengerIdField;
 
-    private static java.lang.reflect.Field weaponBayUnits;
+    private static Field weaponBayUnits;
     private static Method changeSeat;
     private static Method getIndex;
     private static Method getShootInterval;
@@ -169,13 +181,6 @@ public final class VehicleGunner {
             if (!line && worthCannon) {
                 requestReposition(vehicle, target);
             }
-            if (GUN_LOGS.incrementAndGet() <= 600) {
-                com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info(
-                        "[gun] target={} dist={} line={} settle={} aligned={} yawErr={}",
-                        target.getName().getString(), String.format("%.1f", vehicle.distanceTo(target)), line,
-                        AIM_TICKS.getOrDefault(System.identityHashCode(unit), 0), aligned(owner, aimPoint),
-                        String.format("%.1f", yawError(owner, aimPoint)));
-            }
             try {
                 aim.invoke(unit, aimPoint);
             } catch (ReflectiveOperationException | RuntimeException exception) {
@@ -209,7 +214,7 @@ public final class VehicleGunner {
         double gravity = weaponGravity(unit);
         for (int iteration = 0; iteration < 3; iteration++) {
             double flight = origin.distanceTo(aim) / velocity;
-            if (flight > 100.0D) {
+            if (flight > MAX_LEAD_FLIGHT) {
                 break;
             }
 
@@ -243,7 +248,7 @@ public final class VehicleGunner {
             return Float.MAX_VALUE;
         }
         float desired = (float) Math.toDegrees(Math.atan2(-(aim.x - origin.x), aim.z - origin.z));
-        return Math.abs(net.minecraft.util.Mth.wrapDegrees(desired - yaw));
+        return Math.abs(Mth.wrapDegrees(desired - yaw));
     }
 
     private static double weaponVelocity(Object unit) {
@@ -278,9 +283,9 @@ public final class VehicleGunner {
     private static boolean lineOfFire(Entity vehicle, Object unit, LivingEntity target) {
         Vec3 from = VehicleAim.unitPosition(unit);
         if (from == null) {
-            from = vehicle.position().add(0.0D, vehicle.getBbHeight() * 0.7D, 0.0D);
+            from = vehicle.position().add(0.0D, vehicle.getBbHeight() * EYE_HEIGHT_FACTOR, 0.0D);
         }
-        return com.curiats.returncapsule.entity.humanoid.HumanoidSight.canSee(
+        return HumanoidSight.canSee(
                 vehicle.level(), vehicle, from, target.getEyePosition());
     }
 
@@ -299,22 +304,22 @@ public final class VehicleGunner {
 
     private static boolean aligned(Object unit, Vec3 aim) {
         float yaw = VehicleAim.turretYaw(unit);
-        net.minecraft.world.phys.Vec3 origin = VehicleAim.unitPosition(unit);
+        Vec3 origin = VehicleAim.unitPosition(unit);
         if (Float.isNaN(yaw) || origin == null) {
             return false;
         }
         float desired = (float) Math.toDegrees(Math.atan2(-(aim.x - origin.x), aim.z - origin.z));
-        float yawError = Math.abs(net.minecraft.util.Mth.wrapDegrees(desired - yaw));
+        float yawError = Math.abs(Mth.wrapDegrees(desired - yaw));
         if (yawError > YAW_TOLERANCE) {
             return false;
         }
         float pitch = VehicleAim.requiredPitch(unit, aim);
-        return pitch <= VehicleAim.maxPitch(unit) + 1.0F
-                && pitch >= VehicleAim.minPitch(unit) - 1.0F;
+        return pitch <= VehicleAim.maxPitch(unit) + PITCH_TOLERANCE
+                && pitch >= VehicleAim.minPitch(unit) - PITCH_TOLERANCE;
     }
 
     private static boolean friendlyInLine(NeutralHumanoid humanoid, LivingEntity target) {
-        net.minecraft.world.entity.player.Player player = humanoid.level().getNearestPlayer(humanoid, 32.0D);
+        Player player = humanoid.level().getNearestPlayer(humanoid, PLAYER_SEARCH_RADIUS);
         if (player == null) {
             return false;
         }
@@ -324,17 +329,17 @@ public final class VehicleGunner {
         if (player.getVehicle() != null && player.getVehicle() == humanoid.getVehicle()) {
             return false;
         }
-        net.minecraft.world.phys.Vec3 from = humanoid.position();
-        net.minecraft.world.phys.Vec3 to = target.getEyePosition();
-        net.minecraft.world.phys.Vec3 point = player.getEyePosition();
-        net.minecraft.world.phys.Vec3 segment = to.subtract(from);
+        Vec3 from = humanoid.position();
+        Vec3 to = target.getEyePosition();
+        Vec3 point = player.getEyePosition();
+        Vec3 segment = to.subtract(from);
         double length = segment.length();
         if (length < 1.0E-3D) {
             return false;
         }
         double t = point.subtract(from).dot(segment) / (length * length);
         t = Math.max(0.0D, Math.min(1.0D, t));
-        net.minecraft.world.phys.Vec3 closest = from.add(segment.scale(t));
+                Vec3 closest = from.add(segment.scale(t));
         double distance = closest.distanceTo(point);
         double radius = 3.0D + player.getBbWidth();
         return distance < radius && t > 0.25D && t < 0.85D;
@@ -352,13 +357,13 @@ public final class VehicleGunner {
                     vehicle.getX() + Math.cos(angle) * 12.0D,
                     vehicle.getY(),
                     vehicle.getZ() + Math.sin(angle) * 12.0D);
-            net.minecraft.world.phys.AABB box = vehicle.getBoundingBox().move(
+            AABB box = vehicle.getBoundingBox().move(
                     candidate.x - vehicle.getX(), 0.0D, candidate.z - vehicle.getZ());
             if (VehicleTerrain.boxBlocked(vehicle.level(), box, 2.0D)) {
                 continue;
             }
             Vec3 eye = candidate.add(0.0D, vehicle.getBbHeight() * 0.7D, 0.0D);
-            if (!com.curiats.returncapsule.entity.humanoid.HumanoidSight.canSee(
+            if (!HumanoidSight.canSee(
                     vehicle.level(), vehicle, eye, target.getEyePosition())) {
                 continue;
             }
@@ -407,7 +412,7 @@ public final class VehicleGunner {
         for (Object unit : units) {
             try {
                 Object optional = getCurrentWeapon.invoke(unit);
-                boolean present = optional instanceof java.util.Optional<?> value && value.isPresent();
+                boolean present = optional instanceof Optional<?> value && value.isPresent();
                 text.append(" [settle=").append(AIM_TICKS.getOrDefault(System.identityHashCode(unit), 0))
                         .append(" weapon=").append(present).append(']');
             } catch (ReflectiveOperationException | RuntimeException exception) {
@@ -457,8 +462,8 @@ public final class VehicleGunner {
                     Vec3 origin = VehicleAim.unitPosition(unit);
                     if (origin != null) {
                         float desired = (float) Math.toDegrees(Math.atan2(-(front.x - origin.x), front.z - origin.z));
-                        float delta = net.minecraft.util.Mth.wrapDegrees(desired - current);
-                        float step = net.minecraft.util.Mth.clamp(delta, -3.0F, 3.0F);
+                        float delta = Mth.wrapDegrees(desired - current);
+                        float step = Mth.clamp(delta, -3.0F, 3.0F);
                         float eased = current + step;
                         double radians = Math.toRadians(eased);
                         front = new Vec3(origin.x - Math.sin(radians) * 24.0D, front.y,
@@ -476,8 +481,8 @@ public final class VehicleGunner {
         LivingEntity best = null;
         double bestDistance = 48.0D * 48.0D;
         for (LivingEntity candidate : humanoid.level().getEntitiesOfClass(LivingEntity.class,
-                humanoid.getBoundingBox().inflate(48.0D),
-                entity -> entity instanceof net.minecraft.world.entity.monster.Enemy
+                humanoid.getBoundingBox().inflate(SCAN_RADIUS),
+                entity -> entity instanceof Enemy
                         && entity.isAlive() && !entity.isSpectator())) {
             double distance = humanoid.distanceToSqr(candidate);
             if (distance < bestDistance) {

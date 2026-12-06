@@ -1,16 +1,12 @@
 package com.curiats.returncapsule.guard.damage;
-import com.curiats.returncapsule.guard.damage.HealthAccess;
-import com.curiats.returncapsule.guard.damage.MaxHealthStrip;
 
+import java.util.UUID;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import com.curiats.returncapsule.guard.damage.HealthAccess;
-
-import java.util.UUID;
 
 public final class MaxHealthStrip {
     private static final UUID MODIFIER_ID = UUID.fromString("6a4c6c62-1e0c-4d1e-9c5a-2f0f7a1b3d55");

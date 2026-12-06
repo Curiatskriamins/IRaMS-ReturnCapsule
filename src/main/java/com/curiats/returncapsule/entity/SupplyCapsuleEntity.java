@@ -1,5 +1,11 @@
 package com.curiats.returncapsule.entity;
 
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
+import javax.annotation.Nullable;
+
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.entity.fall.CapsuleKind;
 import com.curiats.returncapsule.entity.fall.CapsuleLanding;
@@ -20,11 +26,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
-
-import javax.annotation.Nullable;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
 
 @SuppressWarnings({"this-escape"})
 public class SupplyCapsuleEntity extends AbstractCapsuleEntity {

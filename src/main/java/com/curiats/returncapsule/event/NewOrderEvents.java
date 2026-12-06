@@ -1,32 +1,58 @@
 package com.curiats.returncapsule.event;
 
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.guard.conversion.ConversionGuard;
+import com.curiats.returncapsule.registry.ModEffects;
+import com.curiats.returncapsule.util.NewOrderControl;
 import com.curiats.returncapsule.util.NewOrderStorage;
+import com.curiats.returncapsule.util.Pets;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.EntityMobGriefingEvent;
+import net.minecraftforge.event.entity.item.ItemExpireEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDestroyBlockEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.ExplosionEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import java.util.UUID;
-
-@Mod.EventBusSubscriber(modid = com.curiats.returncapsule.ReturnCapsuleMod.MODID,
+@Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID,
         bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class NewOrderEvents {
 
@@ -35,7 +61,9 @@ public final class NewOrderEvents {
     private static final int TELEPORT_COOLDOWN_TICKS = 600;
     private static final double ENGAGE_RADIUS = 16.0D;
 
-    private static final java.util.Map<UUID, Long> TELEPORT_READY = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final double VIEWER_SCAN_RADIUS = 64.0D;
+
+    private static final Map<UUID, Long> TELEPORT_READY = new ConcurrentHashMap<>();
 
     @SubscribeEvent
     public static void onAttack(LivingAttackEvent event) {
@@ -93,7 +121,7 @@ public final class NewOrderEvents {
         if (entity instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null) {
             return true;
         }
-        if (com.curiats.returncapsule.util.Pets.isPet(entity)) {
+        if (Pets.isPet(entity)) {
             return true;
         }
         return !(entity instanceof Enemy) && entity.getType().getCategory() != MobCategory.MONSTER;
@@ -145,6 +173,7 @@ public final class NewOrderEvents {
         if (desired != null && desired.isAlive() && !NewOrderStorage.isSummon(desired)) {
             event.setNewTarget(desired);
         } else {
+            NewOrderStorage.clearTarget(mob);
             event.setNewTarget(null);
         }
     }
@@ -154,7 +183,7 @@ public final class NewOrderEvents {
     }
 
     private static LivingEntity findHostile(ServerLevel level, Mob mob) {
-        net.minecraft.world.phys.AABB box = mob.getBoundingBox().inflate(ENGAGE_RADIUS);
+        AABB box = mob.getBoundingBox().inflate(ENGAGE_RADIUS);
         LivingEntity best = null;
         double bestDistance = Double.MAX_VALUE;
         for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, box)) {
@@ -172,10 +201,10 @@ public final class NewOrderEvents {
     }
 
     @SubscribeEvent
-    public static void onEffectAdded(net.minecraftforge.event.entity.living.MobEffectEvent.Added event) {
-        net.minecraft.world.effect.MobEffectInstance instance = event.getEffectInstance();
+    public static void onEffectAdded(MobEffectEvent.Added event) {
+        MobEffectInstance instance = event.getEffectInstance();
         if (instance == null
-                || instance.getEffect() != com.curiats.returncapsule.registry.ModEffects.ORDER_MARK.get()) {
+                || instance.getEffect() != ModEffects.ORDER_MARK.get()) {
             return;
         }
         if (event.getEntity().level() instanceof ServerLevel level) {
@@ -184,8 +213,8 @@ public final class NewOrderEvents {
     }
 
     @SubscribeEvent
-    public static void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
-        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END
                 || event.getServer().getTickCount() % 40 != 0) {
             return;
         }
@@ -194,20 +223,30 @@ public final class NewOrderEvents {
                 continue;
             }
             for (ServerPlayer viewer : level.players()) {
-                net.minecraft.world.phys.AABB box = viewer.getBoundingBox().inflate(64.0D);
+                AABB box = viewer.getBoundingBox().inflate(VIEWER_SCAN_RADIUS);
                 for (LivingEntity marked : level.getEntitiesOfClass(LivingEntity.class, box)) {
                     if (marked == viewer) {
                         continue;
                     }
+                    if (NewOrderStorage.isSummon(marked)
+                            && !marked.hasEffect(ModEffects.ORDER_MARK.get())) {
+                        NewOrderStorage.markSummon(level, marked);
+                        continue;
+                    }
                     NewOrderStorage.syncMark(level, marked,
-                            marked.getEffect(com.curiats.returncapsule.registry.ModEffects.ORDER_MARK.get()));
+                            marked.getEffect(ModEffects.ORDER_MARK.get()));
+                }
+                if (viewer.getVehicle() instanceof Mob ridden
+                        && NewOrderStorage.isSummon(ridden)
+                        && !viewer.hasEffect(ModEffects.ORDER_MARK.get())) {
+                    NewOrderStorage.markOwner(viewer);
                 }
             }
         }
     }
 
-    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
-    public static void onLethal(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onLethal(LivingHurtEvent event) {
         LivingEntity victim = event.getEntity();
         if (victim.level().isClientSide || !NewOrderStorage.isSpecial(victim)) {
             return;
@@ -219,7 +258,7 @@ public final class NewOrderEvents {
         if (!(victim.level() instanceof ServerLevel level)) {
             return;
         }
-        net.minecraft.world.item.ItemStack crystal = NewOrderStorage.createCrystal(victim);
+        ItemStack crystal = NewOrderStorage.createCrystal(victim);
         if (!crystal.isEmpty()) {
             crystal.setDamageValue(crystal.getMaxDamage() - 1);
         }
@@ -231,7 +270,7 @@ public final class NewOrderEvents {
             NewOrderStorage.clearActive(owner, victim.getUUID());
             NewOrderStorage.clearMark(owner);
         }
-        com.curiats.returncapsule.guard.conversion.ConversionGuard.runBypassed(victim::discard);
+        ConversionGuard.runBypassed(victim::discard);
     }
 
     @SubscribeEvent
@@ -248,17 +287,27 @@ public final class NewOrderEvents {
         if (owner == null) {
             return;
         }
-        net.minecraft.world.item.ItemStack crystal = NewOrderStorage.createCrystal(victim);
+        ItemStack crystal = NewOrderStorage.createCrystal(victim);
         if (crystal.isEmpty()) {
             return;
         }
-        NewOrderStorage.addSpecialRecord(owner,
+        NewOrderStorage.addSpecialRecord(NewOrderStorage.findNewOrderStack(owner),
                 crystal.getTag().getCompound(NewOrderStorage.TAG_ENTITY));
-        NewOrderStorage.spawnTemporary(owner, crystal, victim.position());
+        dropCrystalAt(owner, crystal, victim.position());
+    }
+
+    private static void dropCrystalAt(ServerPlayer owner, ItemStack crystal, Vec3 pos) {
+        if (!(owner.level() instanceof ServerLevel level)) {
+            return;
+        }
+        ItemEntity drop = new ItemEntity(level, pos.x, pos.y + 0.5D, pos.z, crystal);
+        drop.getPersistentData().putBoolean(NewOrderStorage.TAG_FLOATING, true);
+        drop.setDefaultPickUpDelay();
+        level.addFreshEntity(drop);
     }
 
     @SubscribeEvent
-    public static void onDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
+    public static void onDrops(LivingDropsEvent event) {
         if (NewOrderStorage.isTemporary(event.getEntity())) {
             event.getDrops().clear();
         }
@@ -266,14 +315,14 @@ public final class NewOrderEvents {
 
     @SubscribeEvent
     public static void onExperience(
-            net.minecraftforge.event.entity.living.LivingExperienceDropEvent event) {
+            LivingExperienceDropEvent event) {
         if (NewOrderStorage.isTemporary(event.getEntity())) {
             event.setDroppedExperience(0);
         }
     }
 
     @SubscribeEvent
-    public static void onItemExpire(net.minecraftforge.event.entity.item.ItemExpireEvent event) {
+    public static void onItemExpire(ItemExpireEvent event) {
         if (event.getEntity().getPersistentData().getBoolean(NewOrderStorage.TAG_FLOATING)) {
             event.getEntity().getPersistentData().remove(NewOrderStorage.TAG_FLOATING);
             event.setExtraLife(NewOrderStorage.FLOATING_LIFETIME_TICKS - 6000);
@@ -281,26 +330,26 @@ public final class NewOrderEvents {
     }
 
     @SubscribeEvent
-    public static void onEntityInteract(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
-        if (event.getLevel().isClientSide() || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        if (event.getLevel().isClientSide() || event.getHand() != InteractionHand.MAIN_HAND
                 || !event.getItemStack().isEmpty()
-                || !(event.getEntity() instanceof ServerPlayer player)
                 || !(event.getTarget() instanceof LivingEntity target)
                 || target instanceof Player
                 || NewOrderStorage.isExcluded(target.getType())
-                || !NewOrderStorage.isArchivable(target)) {
+                || !NewOrderStorage.isArchivable(target)
+                || Pets.isPet(target)) {
+            return;
+        }
+        if (!NewOrderStorage.isSummon(target)) {
             return;
         }
         event.setCanceled(true);
-        if (com.curiats.returncapsule.util.Pets.isPet(target)) {
-            event.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        net.minecraft.world.item.ItemStack crystal = NewOrderStorage.createCrystal(target);
+        ItemStack crystal = NewOrderStorage.createCrystal(target);
         if (crystal.isEmpty()) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "message.returncapsule.new_order.failed"), true);
-            event.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
+            event.setCancellationResult(InteractionResult.FAIL);
             return;
         }
         if (!player.getInventory().add(crystal)) {
@@ -308,15 +357,15 @@ public final class NewOrderEvents {
         }
         NewOrderStorage.clearActive(player, target.getUUID());
         NewOrderStorage.clearMark(player);
-        com.curiats.returncapsule.guard.conversion.ConversionGuard.runBypassed(target::discard);
-        event.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+        ConversionGuard.runBypassed(target::discard);
+        event.setCancellationResult(InteractionResult.SUCCESS);
     }
 
     @SubscribeEvent
-    public static void onControlledAttack(net.minecraftforge.event.entity.player.AttackEntityEvent event) {
+    public static void onControlledAttack(AttackEntityEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)
                 || !(player.getVehicle() instanceof Mob mob)
-                || !com.curiats.returncapsule.util.NewOrderControl.isControlling(player, mob)) {
+                || !NewOrderControl.isControlling(player, mob)) {
             return;
         }
         event.setCanceled(true);
@@ -325,17 +374,17 @@ public final class NewOrderEvents {
         }
     }
 
-    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onControlledImmune(LivingAttackEvent event) {
         if (event.getEntity() instanceof Player player
                 && player.getVehicle() instanceof Mob mob
-                && com.curiats.returncapsule.util.NewOrderControl.isControlling(player, mob)) {
+                && NewOrderControl.isControlling(player, mob)) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
-    public static void onEntityJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
+    public static void onEntityJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Mob mob)
                 || NewOrderStorage.isSummon(mob)) {
             return;
@@ -355,7 +404,7 @@ public final class NewOrderEvents {
         }
     }
 
-    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onSummonFriendlyFire(LivingAttackEvent event) {
         if (NewOrderStorage.isSummon(event.getEntity())
                 && NewOrderStorage.isSummon(event.getSource().getEntity())) {
@@ -363,7 +412,7 @@ public final class NewOrderEvents {
         }
     }
 
-    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onVehicleSelfHit(LivingAttackEvent event) {
         if (event.getSource().getEntity() instanceof Mob attacker
                 && event.getEntity().getVehicle() == attacker) {
@@ -374,7 +423,7 @@ public final class NewOrderEvents {
     @SubscribeEvent
     public static void onGriefing(EntityMobGriefingEvent event) {
         if (NewOrderStorage.isSummon(event.getEntity())) {
-            event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+            event.setResult(Event.Result.DENY);
         }
     }
 
@@ -418,7 +467,7 @@ public final class NewOrderEvents {
             Entity summon = NewOrderStorage.findActive(player);
             if (summon != null && !summon.isRemoved()) {
                 final Entity lost = summon;
-                com.curiats.returncapsule.guard.conversion.ConversionGuard
+                ConversionGuard
                         .runBypassed(lost::discard);
             }
             NewOrderStorage.clearActive(player);
@@ -446,14 +495,20 @@ public final class NewOrderEvents {
             expireTemporary(event.getEntity());
             return;
         }
+        if (event.getEntity() instanceof Mob guarded) {
+            NewOrderStorage.guardBrainTarget(guarded);
+        }
         if (event.getEntity().tickCount % 10 != 0) {
             return;
         }
         if (event.getEntity() instanceof Mob tickingMob
                 && tickingMob.getTarget() instanceof Player) {
             LivingEntity desired = NewOrderStorage.desiredTarget(tickingMob);
-            tickingMob.setTarget(desired != null && desired.isAlive()
-                    && !NewOrderStorage.isSummon(desired) ? desired : null);
+            if (desired != null && desired.isAlive() && !NewOrderStorage.isSummon(desired)) {
+                tickingMob.setTarget(desired);
+            } else {
+                NewOrderStorage.clearTarget(tickingMob);
+            }
         }
         if (event.getEntity().isRemoved() || event.getEntity().isDeadOrDying()) {
             UUID owner = NewOrderStorage.ownerOf(event.getEntity());
@@ -508,10 +563,10 @@ public final class NewOrderEvents {
             return;
         }
         ServerPlayer owner = ownerPlayer(entity, NewOrderStorage.ownerOf(entity));
-        net.minecraft.world.item.ItemStack crystal = NewOrderStorage.createCrystal(entity);
+        ItemStack crystal = NewOrderStorage.createCrystal(entity);
         if (owner != null && !crystal.isEmpty()) {
             if (!owner.getInventory().add(crystal)) {
-                net.minecraft.world.entity.item.ItemEntity item = new net.minecraft.world.entity.item.ItemEntity(
+                ItemEntity item = new ItemEntity(
                         level, entity.getX(), entity.getY(), entity.getZ(), crystal);
                 item.setNoGravity(true);
                 item.setDeltaMovement(0.0D, 0.0D, 0.0D);
@@ -520,7 +575,7 @@ public final class NewOrderEvents {
             }
             NewOrderStorage.clearMark(owner);
         }
-        com.curiats.returncapsule.guard.conversion.ConversionGuard.runBypassed(entity::discard);
+        ConversionGuard.runBypassed(entity::discard);
     }
 
     private static void teleport(Mob mob, ServerPlayer owner) {
@@ -529,7 +584,7 @@ public final class NewOrderEvents {
         if (mob.level() == owner.level()) {
             mob.teleportTo(x, owner.getY(), z);
         } else if (owner.level() instanceof ServerLevel level) {
-            mob.teleportTo(level, x, owner.getY(), z, java.util.Set.of(), owner.getYRot(), 0.0F);
+            mob.teleportTo(level, x, owner.getY(), z, Set.of(), owner.getYRot(), 0.0F);
         }
     }
 

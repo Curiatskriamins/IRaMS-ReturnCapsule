@@ -1,6 +1,7 @@
 package com.curiats.returncapsule.mixin.guard;
 
 import com.curiats.returncapsule.compat.PlayerEquipment;
+import com.curiats.returncapsule.guard.damage.PlayerEquipmentDamage;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
@@ -14,7 +15,7 @@ public abstract class PlayerHurtMixin {
     @Inject(method = "hurt", at = @At("HEAD"), cancellable = true, require = 1)
     private void returncapsule$beginHurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         if ((Object) this instanceof ServerPlayer player) {
-            if (com.curiats.returncapsule.guard.damage.PlayerEquipmentDamage
+            if (PlayerEquipmentDamage
                     .isLowDamageImmune(player, source, amount)) {
                 cir.setReturnValue(false);
                 return;

@@ -1,12 +1,18 @@
 package com.curiats.returncapsule.compat.lrt;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import com.curiats.returncapsule.ReturnCapsuleMod;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 
 public final class Throwables {
     public record ThrowableInfo(ResourceLocation id, double initialSpeed, int lifeTime, float gravity,
@@ -36,7 +42,7 @@ public final class Throwables {
     private Throwables() {
     }
 
-    private static final java.util.concurrent.atomic.AtomicBoolean LOGGED = new java.util.concurrent.atomic.AtomicBoolean();
+    private static final AtomicBoolean LOGGED = new AtomicBoolean();
 
     public static boolean isThrowable(ItemStack stack) {
         if (stack.isEmpty()) {
@@ -56,10 +62,10 @@ public final class Throwables {
         }
         try {
             Object index = getThrowableIndex.invoke(stack.getItem(), stack);
-            if (index instanceof java.util.Optional<?> optional && optional.isEmpty()) {
+            if (index instanceof Optional<?> optional && optional.isEmpty()) {
                 return null;
             }
-            Object resolvedIndex = index instanceof java.util.Optional<?> optional ? optional.get() : index;
+            Object resolvedIndex = index instanceof Optional<?> optional ? optional.get() : index;
             Object data = getData.invoke(resolvedIndex);
             Object entityData = getEntityDataAccessor.invoke(data);
             ResourceLocation id = (ResourceLocation) resolvedIndex.getClass().getMethod("getId").invoke(resolvedIndex);
@@ -104,7 +110,7 @@ public final class Throwables {
             thrower.yBodyRot = yaw;
             thrower.yHeadRot = yaw;
             Object index = getThrowableIndex.invoke(stack.getItem(), stack);
-            if (!(index instanceof java.util.Optional<?> optional) || optional.isEmpty()) {
+            if (!(index instanceof Optional<?> optional) || optional.isEmpty()) {
                 return false;
             }
             onThrow.invoke(stack.getItem(), level, thrower, stack, optional.get());
@@ -114,18 +120,18 @@ public final class Throwables {
         }
     }
 
-    public static java.util.List<ItemStack> available() {
-        java.util.List<ItemStack> stacks = new java.util.ArrayList<>();
+    public static List<ItemStack> available() {
+        List<ItemStack> stacks = new ArrayList<>();
         if (!resolve() || getThrowableIndexes == null) {
             if (LOGGED.compareAndSet(false, true)) {
-                com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.warn(
+                ReturnCapsuleMod.LOGGER.warn(
                         "[grenade] no throwable catalogue (resolved={}, broken={})", resolved, broken);
             }
             return stacks;
         }
         try {
             Object collection = getThrowableIndexes.invoke(null);
-            if (!(collection instanceof java.util.Collection<?> values)) {
+            if (!(collection instanceof Collection<?> values)) {
                 return stacks;
             }
             for (Object index : values) {
@@ -180,7 +186,7 @@ public final class Throwables {
             return true;
         } catch (ReflectiveOperationException | RuntimeException exception) {
             broken = true;
-            com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.warn(
+            ReturnCapsuleMod.LOGGER.warn(
                     "[grenade] lrtactical throwable api did not resolve: {}", exception.toString());
             return false;
         }

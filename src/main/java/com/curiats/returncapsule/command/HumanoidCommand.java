@@ -1,8 +1,13 @@
 package com.curiats.returncapsule.command;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.compat.mobends.MobendsAddon;
 import com.curiats.returncapsule.entity.humanoid.HumanoidToggles;
 import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
+import com.curiats.returncapsule.util.BoundLoadout;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -10,18 +15,20 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.ArrayList;
-import java.util.List;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.registries.ForgeRegistries;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -67,7 +74,7 @@ public final class HumanoidCommand {
             context.getSource().sendFailure(Component.literal("[returncapsule] player only"));
             return 0;
         }
-        if (com.curiats.returncapsule.util.BoundLoadout.grant(player) == null) {
+        if (BoundLoadout.grant(player) == null) {
             context.getSource().sendFailure(Component.literal("[returncapsule] loadout already granted"));
             return 0;
         }
@@ -81,8 +88,8 @@ public final class HumanoidCommand {
             context.getSource().sendFailure(Component.literal("[returncapsule] player only"));
             return 0;
         }
-        boolean granted = com.curiats.returncapsule.util.BoundLoadout.granted(player);
-        boolean opened = com.curiats.returncapsule.util.BoundLoadout.opened(player);
+        boolean granted = BoundLoadout.granted(player);
+        boolean opened = BoundLoadout.opened(player);
         context.getSource().sendSuccess(() -> Component.literal(
                 "[returncapsule] loadout granted=" + granted + " opened=" + opened), false);
         return granted ? 1 : 0;
@@ -109,23 +116,23 @@ public final class HumanoidCommand {
         CommandSourceStack source = context.getSource();
         double distance = DoubleArgumentType.getDouble(context, "distance");
         ServerLevel level = source.getLevel();
-        net.minecraft.world.phys.Vec3 eye = source.getPosition();
-        net.minecraft.world.phys.Vec2 rotation = source.getRotation();
+        Vec3 eye = source.getPosition();
+        Vec2 rotation = source.getRotation();
         double yaw = Math.toRadians(rotation.y);
         double pitch = Math.toRadians(rotation.x);
         double x = eye.x - Math.sin(yaw) * Math.cos(pitch) * distance;
         double y = eye.y - Math.sin(pitch) * distance;
         double z = eye.z + Math.cos(yaw) * Math.cos(pitch) * distance;
 
-        net.minecraft.resources.ResourceLocation id =
-                net.minecraft.resources.ResourceLocation.tryParse(type);
-        net.minecraft.world.entity.EntityType<?> entityType =
-                id == null ? null : net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(id);
+        ResourceLocation id =
+                ResourceLocation.tryParse(type);
+        EntityType<?> entityType =
+                id == null ? null : ForgeRegistries.ENTITY_TYPES.getValue(id);
         if (entityType == null) {
             source.sendFailure(Component.literal("[returncapsule] unknown entity type '" + type + "'"));
             return 0;
         }
-        net.minecraft.world.entity.Entity spawned = entityType.create(level);
+        Entity spawned = entityType.create(level);
         if (spawned == null) {
             source.sendFailure(Component.literal("[returncapsule] could not create '" + type + "'"));
             return 0;
@@ -164,8 +171,8 @@ public final class HumanoidCommand {
         int enabled = IntegerArgumentType.getInteger(context, "enabled");
 
         if ("mobends".equalsIgnoreCase(slotName)) {
-            if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) {
-                com.curiats.returncapsule.compat.mobends.MobendsAddon.setAnimationEnabled(enabled == 1);
+            if (FMLEnvironment.dist.isClient()) {
+                MobendsAddon.setAnimationEnabled(enabled == 1);
                 source.sendSuccess(() -> Component.literal("[returncapsule] mobends animation=" + enabled), true);
                 return 1;
             }

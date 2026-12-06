@@ -1,5 +1,10 @@
 package com.curiats.returncapsule.event;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -13,11 +18,6 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
-
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class AttackProbe {
@@ -49,18 +49,7 @@ public final class AttackProbe {
         ItemStack held = player.getMainHandItem();
         LAST_TOUCH.put(target.getUUID(), target.level().getGameTime());
         LINES.incrementAndGet();
-        ReturnCapsuleMod.LOGGER.info("[probe] {} ({}) hits {} with {} x{} ench={} src={} | hurt={} targetHp={}/{}",
-                player.getName().getString(),
-                String.format("%.1f", player.getAttributeValue(Attributes.ATTACK_DAMAGE)),
-                target.getName().getString(),
-                held.isEmpty() ? "empty" : ForgeRegistries.ITEMS.getKey(held.getItem()),
-                held.getCount(),
-                held.isEmpty() ? "-" : EnchantmentHelper.getEnchantments(held),
-                event.getSource().getMsgId(),
-                event.getAmount(),
-                target.getHealth(),
-                target.getMaxHealth());
-    }
+        }
 
     @SubscribeEvent
     public static void onDamage(LivingDamageEvent event) {
@@ -83,11 +72,7 @@ public final class AttackProbe {
                         previous.totalDamage() + event.getAmount(), previous.hits() + 1);
         ENGAGEMENTS.put(target.getUUID(), updated);
         LINES.incrementAndGet();
-        ReturnCapsuleMod.LOGGER.info("[probe] landed={} on {} src={} indirect={} | hp={}/{} | hits={} total={}",
-                event.getAmount(), target.getName().getString(), event.getSource().getMsgId(),
-                event.getSource().getDirectEntity() != null && event.getSource().getDirectEntity() != event.getSource().getEntity(),
-                target.getHealth(), target.getMaxHealth(), updated.hits(), updated.totalDamage());
-    }
+        }
 
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
@@ -97,11 +82,7 @@ public final class AttackProbe {
             return;
         }
         long elapsed = target.level().getGameTime() - engagement.firstTick();
-        ReturnCapsuleMod.LOGGER.info("[probe] {} died: hits={} totalDamage={} ticks={}s startHp={}/{} killer={}",
-                target.getName().getString(), engagement.hits(), engagement.totalDamage(),
-                String.format("%.2f", elapsed / 20.0D), engagement.startHealth(), engagement.maxHealth(),
-                event.getSource().getMsgId());
-    }
+        }
 
     private AttackProbe() {
     }

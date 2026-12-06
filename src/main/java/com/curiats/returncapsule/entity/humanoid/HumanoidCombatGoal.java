@@ -1,16 +1,25 @@
 package com.curiats.returncapsule.entity.humanoid;
 
+import java.util.EnumSet;
+
 import com.curiats.returncapsule.compat.tacz.TaczRifles;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
-
-import java.util.EnumSet;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 @SuppressWarnings({"this-escape"})
 public class HumanoidCombatGoal extends Goal {
     private static final double STANCE_HYSTERESIS = 1.5D;
+
+    private static final int FLANK_COOLDOWN_TICKS = 60;
 
     private static final double MIN_GUN_RANGE = 4.0D;
     private static final double APPROACH_SPEED = 1.0D;
@@ -151,8 +160,8 @@ public class HumanoidCombatGoal extends Goal {
             if (!this.mob.isRangedStance()) {
                 this.mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
             } else {
-                net.minecraft.world.phys.Vec3 point = this.aimMode == AimMode.HEAD || this.mob.precisionWeapon()
-                        ? new net.minecraft.world.phys.Vec3(target.getX(), target.getEyeY(), target.getZ())
+                Vec3 point = this.aimMode == AimMode.HEAD || this.mob.precisionWeapon()
+                        ? new Vec3(target.getX(), target.getEyeY(), target.getZ())
                         : target.getBoundingBox().getCenter();
                 this.mob.getLookControl().setLookAt(point.x, point.y, point.z);
             }
@@ -183,7 +192,7 @@ public class HumanoidCombatGoal extends Goal {
                 }
                 if (this.flankCooldown <= 0) {
                     this.flanksUsed++;
-                    this.flankCooldown = 60;
+                    this.flankCooldown = FLANK_COOLDOWN_TICKS;
                     this.flanking = this.startFlank(target);
                 }
             }
@@ -263,9 +272,9 @@ public class HumanoidCombatGoal extends Goal {
     }
 
     private boolean clearLineToTarget(LivingEntity target) {
-        net.minecraft.world.phys.Vec3 muzzle = this.mob.getEyePosition();
-        net.minecraft.world.phys.Vec3 point = this.mob.precisionWeapon()
-                ? new net.minecraft.world.phys.Vec3(target.getX(), target.getEyeY(), target.getZ())
+        Vec3 muzzle = this.mob.getEyePosition();
+        Vec3 point = this.mob.precisionWeapon()
+                ? new Vec3(target.getX(), target.getEyeY(), target.getZ())
                 : target.getBoundingBox().getCenter();
         if (HumanoidSight.canSee(this.mob.level(), this.mob, muzzle, point)) {
             return true;
@@ -291,7 +300,7 @@ public class HumanoidCombatGoal extends Goal {
             this.fallbackCooldown = FALLBACK_COOLDOWN;
             return false;
         }
-        net.minecraft.core.BlockPos spot = this.findOpenGround();
+        BlockPos spot = this.findOpenGround();
         if (spot == null) {
             this.fallbackCooldown = FALLBACK_COOLDOWN;
             return false;
@@ -302,18 +311,18 @@ public class HumanoidCombatGoal extends Goal {
         return true;
     }
 
-    private boolean isOpenGround(net.minecraft.core.BlockPos origin) {
+    private boolean isOpenGround(BlockPos origin) {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                net.minecraft.core.BlockPos floor = origin.offset(dx, -1, dz);
+                BlockPos floor = origin.offset(dx, -1, dz);
                 if (this.mob.level().getBlockState(floor).getCollisionShape(this.mob.level(), floor).isEmpty()) {
                     return false;
                 }
-                net.minecraft.core.BlockPos head = origin.offset(dx, 0, dz);
+                BlockPos head = origin.offset(dx, 0, dz);
                 if (!this.mob.level().getBlockState(head).getCollisionShape(this.mob.level(), head).isEmpty()) {
                     return false;
                 }
-                net.minecraft.core.BlockPos above = origin.offset(dx, 1, dz);
+                BlockPos above = origin.offset(dx, 1, dz);
                 if (!this.mob.level().getBlockState(above).getCollisionShape(this.mob.level(), above).isEmpty()) {
                     return false;
                 }
@@ -322,12 +331,12 @@ public class HumanoidCombatGoal extends Goal {
         return true;
     }
 
-    private net.minecraft.core.BlockPos findOpenGround() {
-        net.minecraft.core.BlockPos origin = this.mob.blockPosition();
+    private BlockPos findOpenGround() {
+        BlockPos origin = this.mob.blockPosition();
         for (int radius = 2; radius <= 12; radius += 2) {
             for (int dx = -radius; dx <= radius; dx += 2) {
                 for (int dz = -radius; dz <= radius; dz += 2) {
-                    net.minecraft.core.BlockPos candidate = origin.offset(dx, 0, dz);
+                    BlockPos candidate = origin.offset(dx, 0, dz);
                     if (this.isOpenGround(candidate)) {
                         return candidate;
                     }
@@ -470,10 +479,10 @@ public class HumanoidCombatGoal extends Goal {
             if (precision) {
                 aligned = this.mob.aimAt(target);
             } else {
-                net.minecraft.world.phys.Vec3 point = this.mob.cluster() != null
+                Vec3 point = this.mob.cluster() != null
                         ? this.mob.aimPointFor(target)
                         : this.aimMode == AimMode.HEAD
-                                ? new net.minecraft.world.phys.Vec3(target.getX(), target.getEyeY(), target.getZ())
+                                ? new Vec3(target.getX(), target.getEyeY(), target.getZ())
                                 : target.getBoundingBox().getCenter();
                 aligned = this.mob.aimAtPoint(point, this.mob.cluster() != null ? 12.0F : 7.0F);
             }
@@ -523,17 +532,17 @@ public class HumanoidCombatGoal extends Goal {
             return;
         }
         this.lastSweepParticle = this.mob.tickCount;
-        if (this.mob.level() instanceof net.minecraft.server.level.ServerLevel server) {
-            server.sendParticles(net.minecraft.core.particles.ParticleTypes.SWEEP_ATTACK,
+        if (this.mob.level() instanceof ServerLevel server) {
+            server.sendParticles(ParticleTypes.SWEEP_ATTACK,
                     target.getX(), target.getY() + 0.8D, target.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
         }
         float cleave = (float) (this.mob.getAttributeValue(
-                net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) * 0.5D);
-        net.minecraft.world.phys.AABB area = net.minecraft.world.phys.AABB.ofSize(
+                Attributes.ATTACK_DAMAGE) * 0.5D);
+        AABB area = AABB.ofSize(
                 target.position().add(0.0D, 1.0D, 0.0D), 3.0D, 2.0D, 3.0D);
         for (LivingEntity nearby : this.mob.level().getEntitiesOfClass(LivingEntity.class, area,
                 candidate -> candidate != this.mob && candidate != target && candidate.isAlive()
-                        && !(candidate instanceof net.minecraft.world.entity.player.Player))) {
+                        && !(candidate instanceof Player))) {
             nearby.invulnerableTime = 0;
             nearby.hurt(this.mob.damageSources().mobAttack(this.mob), cleave);
         }
@@ -556,11 +565,11 @@ public class HumanoidCombatGoal extends Goal {
     }
 
     private boolean startFlank(LivingEntity target) {
-        net.minecraft.core.BlockPos targetPos = target.blockPosition();
+        BlockPos targetPos = target.blockPosition();
         for (int attempt = 0; attempt < 8; attempt++) {
             double angle = this.mob.getRandom().nextDouble() * Math.PI * 2.0D;
             double radius = 6.0D + this.mob.getRandom().nextDouble() * 3.0D;
-            net.minecraft.core.BlockPos spot = net.minecraft.core.BlockPos.containing(
+            BlockPos spot = BlockPos.containing(
                     targetPos.getX() + Math.cos(angle) * radius, this.mob.getY(),
                     targetPos.getZ() + Math.sin(angle) * radius);
             if (!HumanoidTraversal.canStandOn(this.mob.level(), spot)) {

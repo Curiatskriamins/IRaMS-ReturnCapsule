@@ -1,13 +1,11 @@
 package com.curiats.returncapsule.guard.damage;
-import com.curiats.returncapsule.guard.damage.HealthAccess;
-
-
-import net.minecraft.world.entity.LivingEntity;
 
 import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+
+import net.minecraft.world.entity.LivingEntity;
 
 public final class HealthAccess {
     private record Adapter(Method getHealth, Method setHealth, Method getMax, Method setMax) {

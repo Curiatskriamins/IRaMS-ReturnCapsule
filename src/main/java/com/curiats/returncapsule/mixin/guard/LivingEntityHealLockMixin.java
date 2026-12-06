@@ -1,7 +1,4 @@
 package com.curiats.returncapsule.mixin.guard;
-import com.curiats.returncapsule.guard.damage.DamageLock;
-import com.curiats.returncapsule.guard.damage.HealthAccess;
-
 
 import com.curiats.returncapsule.guard.damage.DamageLock;
 import com.curiats.returncapsule.guard.damage.HealthAccess;

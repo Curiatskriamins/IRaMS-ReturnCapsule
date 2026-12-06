@@ -1,7 +1,10 @@
 package com.curiats.returncapsule.block;
 
 import com.curiats.returncapsule.registry.ModSounds;
+import com.curiats.returncapsule.util.BoundLoadout;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -61,15 +64,15 @@ public final class CapsuleInteraction {
         if (capsule.kitOwner() == null) {
             return InteractionResult.SUCCESS;
         }
-        if (!(player instanceof net.minecraft.server.level.ServerPlayer server)
+        if (!(player instanceof ServerPlayer server)
                 || !server.getUUID().equals(capsule.kitOwner())) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+            player.displayClientMessage(Component.translatable(
                     "message.returncapsule.kit_owner_only"), true);
             return InteractionResult.CONSUME;
         }
-        if (com.curiats.returncapsule.util.BoundLoadout.isGranted(server)) {
+        if (BoundLoadout.isGranted(server)) {
             capsule.setKitOwner(null);
-        } else if (com.curiats.returncapsule.util.BoundLoadout.fillCapsule(capsule, server)) {
+        } else if (BoundLoadout.fillCapsule(capsule, server)) {
             capsule.setKitOwner(null);
         }
         return InteractionResult.SUCCESS;

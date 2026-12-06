@@ -1,5 +1,9 @@
 package com.curiats.returncapsule.block;
 
+import java.util.UUID;
+
+import javax.annotation.Nullable;
+
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.entity.fall.CapsuleKind;
 import com.curiats.returncapsule.menu.CapsuleMenu;
@@ -23,12 +27,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-
-import javax.annotation.Nullable;
-import java.util.UUID;
 
 @SuppressWarnings({"this-escape"})
 public class SupplyCapsuleBlockEntity extends RandomizableContainerBlockEntity {
@@ -55,7 +57,7 @@ public class SupplyCapsuleBlockEntity extends RandomizableContainerBlockEntity {
     @Nullable
     private UUID owner;
 
-    @javax.annotation.Nullable
+    @Nullable
     private UUID kitOwner;
     private SummonTier tier = SummonTier.BASIC;
     private int repairCooldown = SHELL_REPAIR_INTERVAL;
@@ -64,7 +66,7 @@ public class SupplyCapsuleBlockEntity extends RandomizableContainerBlockEntity {
         this(ModBlockEntities.CAPSULE.get(), pos, state, false);
     }
 
-    protected SupplyCapsuleBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type,
+    protected SupplyCapsuleBlockEntity(BlockEntityType<?> type,
                                  BlockPos pos, BlockState state, boolean manned) {
         super(type, pos, state);
         this.manned = manned;

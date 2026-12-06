@@ -1,5 +1,7 @@
 package com.curiats.returncapsule.item;
 
+import java.util.List;
+
 import com.curiats.returncapsule.util.NewOrderStorage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -16,8 +18,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 public class StorageCrystalItem extends Item {
     public StorageCrystalItem(Properties properties) {
@@ -47,9 +47,14 @@ public class StorageCrystalItem extends Item {
         } else {
             position = server.getEyePosition().add(server.getViewVector(1.0F).scale(3.0D));
         }
-        Entity summoned = NewOrderStorage.hasStored(stack)
-                ? NewOrderStorage.summon(server, stack, position)
-                : NewOrderStorage.summonRandom(server, position);
+        Entity summoned;
+        if (NewOrderStorage.hasStoredData(stack)) {
+            summoned = NewOrderStorage.hasStored(stack)
+                    ? NewOrderStorage.summon(server, stack, position)
+                    : null;
+        } else {
+            summoned = NewOrderStorage.summonRandom(server, position);
+        }
         if (summoned == null) {
             server.displayClientMessage(
                     Component.translatable("message.returncapsule.new_order.summon_failed"), true);
@@ -62,13 +67,13 @@ public class StorageCrystalItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        String name = NewOrderStorage.storedName(stack);
-        if (name.isEmpty()) {
+        Component stored = NewOrderStorage.storedDisplayName(stack);
+        if (stored == null) {
             tooltip.add(Component.translatable("tooltip.returncapsule.storage_crystal.stored",
                     Component.translatable("tooltip.returncapsule.storage_crystal.random"))
                     .withStyle(ChatFormatting.DARK_AQUA));
         } else {
-            tooltip.add(Component.translatable("tooltip.returncapsule.storage_crystal.stored", name)
+            tooltip.add(Component.translatable("tooltip.returncapsule.storage_crystal.stored", stored)
                     .withStyle(ChatFormatting.DARK_AQUA));
         }
         if (stack.isDamaged()) {

@@ -1,8 +1,12 @@
 package com.curiats.returncapsule.entity.humanoid;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.PathNavigationRegion;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Node;
@@ -13,7 +17,7 @@ import org.jetbrains.annotations.NotNull;
 public class HumanoidNodeEvaluator extends WalkNodeEvaluator {
     private Mob mob;
 
-    private final java.util.Map<Long, BlockState> stateCache = new java.util.HashMap<>();
+    private final Map<Long, BlockState> stateCache = new HashMap<>();
 
     private static final int CACHE_LIMIT = 8192;
 
@@ -209,7 +213,7 @@ public class HumanoidNodeEvaluator extends WalkNodeEvaluator {
     }
 
     private boolean climbable(BlockPos pos) {
-        return this.state(pos).is(net.minecraft.tags.BlockTags.CLIMBABLE);
+        return this.state(pos).is(BlockTags.CLIMBABLE);
     }
 
     private boolean dangerous(BlockPos pos) {

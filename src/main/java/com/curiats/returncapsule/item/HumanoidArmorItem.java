@@ -1,9 +1,12 @@
 package com.curiats.returncapsule.item;
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.event.DownedState;
+import com.curiats.returncapsule.event.ProtectionSetMarker;
 import com.curiats.returncapsule.registry.ModArmorMaterials;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
@@ -11,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
-public class HumanoidArmorItem extends ArmorItem implements com.curiats.returncapsule.event.ProtectionSetMarker {
+public class HumanoidArmorItem extends ArmorItem implements ProtectionSetMarker {
     public HumanoidArmorItem(ArmorItem.Type type, Item.Properties properties) {
         super(ModArmorMaterials.BASE_HUMANOID, type, properties);
     }
@@ -20,8 +23,8 @@ public class HumanoidArmorItem extends ArmorItem implements com.curiats.returnca
     @Nullable
     public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
         int layer = slot == EquipmentSlot.LEGS ? 2 : 1;
-        boolean downed = entity instanceof net.minecraft.world.entity.LivingEntity living
-                && com.curiats.returncapsule.event.DownedState.isDowned(living);
+        boolean downed = entity instanceof LivingEntity living
+                && DownedState.isDowned(living);
         return ReturnCapsuleMod.MODID + ":textures/models/armor/base_humanoid_layer_" + layer
                 + (downed ? "_downed" : "") + ".png";
     }

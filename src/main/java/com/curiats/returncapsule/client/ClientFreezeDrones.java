@@ -1,7 +1,13 @@
 package com.curiats.returncapsule.client;
 
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.registry.ModEffects;
+import com.curiats.returncapsule.registry.ModParticles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -13,11 +19,6 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, value = Dist.CLIENT,
         bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -43,7 +44,7 @@ public final class ClientFreezeDrones {
             return;
         }
         if (ClientParticles.spikeSprites == null && minecraft.player != null) {
-            level.addParticle(com.curiats.returncapsule.registry.ModParticles.SPIKE.get(),
+            level.addParticle(ModParticles.SPIKE.get(),
                     minecraft.player.getX(), minecraft.player.getY() + 1.0D, minecraft.player.getZ(),
                     0.0D, 0.0D, 0.0D);
         }

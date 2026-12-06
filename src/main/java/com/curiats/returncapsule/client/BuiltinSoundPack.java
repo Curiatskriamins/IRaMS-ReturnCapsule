@@ -1,5 +1,7 @@
 package com.curiats.returncapsule.client;
 
+import java.nio.file.Path;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackType;
@@ -12,8 +14,6 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.forgespi.language.IModFileInfo;
-
-import java.nio.file.Path;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class BuiltinSoundPack {

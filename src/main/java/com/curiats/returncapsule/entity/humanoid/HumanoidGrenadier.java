@@ -1,12 +1,17 @@
 package com.curiats.returncapsule.entity.humanoid;
 
-import com.curiats.returncapsule.compat.lrt.Throwables;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
-
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
+import com.curiats.returncapsule.compat.lrt.Throwables;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 public final class HumanoidGrenadier {
     private static final int COOLDOWN_TICKS = 30 * 20;
@@ -14,6 +19,20 @@ public final class HumanoidGrenadier {
     private static final int CALM_THRESHOLD = 40;
     private static final double MIN_RANGE = 5.0D;
     private static final double MAX_RANGE = 22.0D;
+
+    private static final double PLAYER_SEARCH_RADIUS = 32.0D;
+
+    private static final double STEP_SIDE_OFFSET = 3.5D;
+
+    private static final double SAFE_RADIUS_PADDING = 2.5D;
+
+    private static final double SAFE_AREA_PADDING = 12.0D;
+
+    private static final double TICKS_PER_SECOND = 20.0D;
+
+    private static final double JUMP_RISE_FRACTION = 0.7D;
+
+    private static final double HORIZONTAL_DAMPING = 0.99D;
     private static final Map<Integer, Integer> COOLDOWN = new ConcurrentHashMap<>();
 
     private static final Map<Integer, Vec3> PENDING = new ConcurrentHashMap<>();
@@ -60,7 +79,7 @@ public final class HumanoidGrenadier {
                 PENDING.remove(humanoid.getId());
                 return false;
             }
-            if (humanoid.getY() - start < JUMP_APEX * 0.7D) {
+            if (humanoid.getY() - start < JUMP_APEX * JUMP_RISE_FRACTION) {
                 return false;
             }
             PENDING.remove(humanoid.getId());
@@ -160,14 +179,14 @@ public final class HumanoidGrenadier {
         double px = -dz / length;
         double pz = dx / length;
         double sign = 1.0D;
-        net.minecraft.world.entity.player.Player player = humanoid.level().getNearestPlayer(humanoid, 32.0D);
+        Player player = humanoid.level().getNearestPlayer(humanoid, PLAYER_SEARCH_RADIUS);
         if (player != null) {
             double dotPlayer = (player.getX() - humanoid.getX()) * px + (player.getZ() - humanoid.getZ()) * pz;
             sign = dotPlayer > 0.0D ? -1.0D : 1.0D;
         }
-        double stepX = humanoid.getX() + px * sign * 3.5D;
-        double stepZ = humanoid.getZ() + pz * sign * 3.5D;
-        net.minecraft.core.BlockPos spot = net.minecraft.core.BlockPos.containing(stepX, humanoid.getY(), stepZ);
+        double stepX = humanoid.getX() + px * sign * STEP_SIDE_OFFSET;
+        double stepZ = humanoid.getZ() + pz * sign * STEP_SIDE_OFFSET;
+        BlockPos spot = BlockPos.containing(stepX, humanoid.getY(), stepZ);
         if (HumanoidTraversal.canStandOn(humanoid.level(), spot)) {
             humanoid.requestMove(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D, 1.3D, 2);
         }
@@ -175,19 +194,19 @@ public final class HumanoidGrenadier {
 
     private static boolean safeBlast(NeutralHumanoid humanoid, Vec3 impact,
             Throwables.ThrowableInfo info) {
-        double radius = info.radius() + 2.5D;
+        double radius = info.radius() + SAFE_RADIUS_PADDING;
         if (humanoid.position().distanceTo(impact) < radius) {
             return false;
         }
-        for (net.minecraft.world.entity.player.Player player : humanoid.level().getEntitiesOfClass(
-                net.minecraft.world.entity.player.Player.class,
-                humanoid.getBoundingBox().inflate(radius + 12.0D))) {
+        for (Player player : humanoid.level().getEntitiesOfClass(
+                Player.class,
+                humanoid.getBoundingBox().inflate(radius + SAFE_AREA_PADDING))) {
             if (player.position().distanceTo(impact) < radius) {
                 return false;
             }
         }
         for (NeutralHumanoid other : humanoid.level().getEntitiesOfClass(NeutralHumanoid.class,
-                humanoid.getBoundingBox().inflate(radius + 12.0D))) {
+                humanoid.getBoundingBox().inflate(radius + SAFE_AREA_PADDING))) {
             if (other != humanoid && other.position().distanceTo(impact) < radius) {
                 return false;
             }
@@ -197,7 +216,7 @@ public final class HumanoidGrenadier {
 
     private static Vec3 impactPoint(NeutralHumanoid humanoid, LivingEntity target, Throwables.ThrowableInfo info) {
         double seconds = info.contact() ? 0.0D : info.lifeTime() / 20.0D;
-        Vec3 predicted = target.position().add(target.getDeltaMovement().scale(seconds * 20.0D));
+        Vec3 predicted = target.position().add(target.getDeltaMovement().scale(seconds * TICKS_PER_SECOND));
         if (info.contact()) {
             predicted = predicted.add(0.0D, target.getBbHeight() * 0.5D, 0.0D);
         } else {
@@ -225,7 +244,7 @@ public final class HumanoidGrenadier {
             for (int tick = 0; tick < 140; tick++) {
                 px += vx;
                 py += vy;
-                vx *= 0.99D;
+                vx *= HORIZONTAL_DAMPING;
                 vy = vy * 0.99D - info.gravity();
                 if (py <= height && vy < 0.0D) {
                     crossed = true;
@@ -262,8 +281,8 @@ public final class HumanoidGrenadier {
     }
 
     private static ItemStack chooseGrenade(NeutralHumanoid humanoid, LivingEntity target) {
-        java.util.List<ItemStack> pool = Throwables.available();
-        java.util.List<ItemStack> usable = new java.util.ArrayList<>();
+        List<ItemStack> pool = Throwables.available();
+        List<ItemStack> usable = new ArrayList<>();
         ItemStack molotov = ItemStack.EMPTY;
         boolean slow = target.getDeltaMovement().horizontalDistance() <= 0.15D;
         for (ItemStack candidate : pool) {
@@ -272,7 +291,7 @@ public final class HumanoidGrenadier {
                 continue;
             }
             usable.add(candidate);
-            String path = info.id().getPath().toLowerCase(java.util.Locale.ROOT);
+            String path = info.id().getPath().toLowerCase(Locale.ROOT);
             if (molotov.isEmpty() && (path.contains("molotov") || path.contains("incendiary")
                     || path.contains("fire"))) {
                 molotov = candidate;
@@ -288,7 +307,7 @@ public final class HumanoidGrenadier {
     }
 
     public static ItemStack randomGrenade(NeutralHumanoid humanoid) {
-        java.util.List<ItemStack> usable = new java.util.ArrayList<>();
+        List<ItemStack> usable = new ArrayList<>();
         for (ItemStack candidate : Throwables.available()) {
             Throwables.ThrowableInfo info = Throwables.describe(candidate);
             if (info != null && usable(info)) {
@@ -302,7 +321,7 @@ public final class HumanoidGrenadier {
     }
 
     private static boolean usable(Throwables.ThrowableInfo info) {
-        String path = info.id().getPath().toLowerCase(java.util.Locale.ROOT);
+        String path = info.id().getPath().toLowerCase(Locale.ROOT);
         if (path.contains("smoke") || path.contains("flash") || path.contains("stun")
                 || path.contains("tear") || path.contains("gas")) {
             return false;

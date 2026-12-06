@@ -1,31 +1,36 @@
 package com.curiats.returncapsule.entity;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import javax.annotation.Nullable;
+
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.compat.ShockManager;
 import com.curiats.returncapsule.entity.fall.CapsuleKind;
 import com.curiats.returncapsule.entity.fall.ShakeBurst;
 import com.curiats.returncapsule.registry.ModSounds;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.Set;
-import java.util.UUID;
 
 public abstract class AbstractCapsuleEntity extends FallingCapsuleEntity {
     private static final TicketType<BlockPos> FALL_TICKET = TicketType.create("returncapsule_fall", BlockPos::compareTo);
 
     protected final CapsuleInventory inventory;
 
-    @javax.annotation.Nullable
+    @Nullable
     private BlockPos fallTarget;
 
     protected AbstractCapsuleEntity(EntityType<?> type, Level level) {
@@ -73,7 +78,7 @@ public abstract class AbstractCapsuleEntity extends FallingCapsuleEntity {
         int maxX = (landing.getX() + radius) >> 4;
         int minZ = (landing.getZ() - radius) >> 4;
         int maxZ = (landing.getZ() + radius) >> 4;
-        java.util.List<ChunkPos> chunks = new java.util.ArrayList<>(4);
+        List<ChunkPos> chunks = new ArrayList<>(4);
         for (int cx = minX; cx <= maxX; cx++) {
             for (int cz = minZ; cz <= maxZ; cz++) {
                 ChunkPos chunk = new ChunkPos(cx, cz);
@@ -144,7 +149,7 @@ public abstract class AbstractCapsuleEntity extends FallingCapsuleEntity {
     }
 
     @Override
-    public void remove(net.minecraft.world.entity.Entity.RemovalReason reason) {
+    public void remove(Entity.RemovalReason reason) {
         if (this.level() instanceof ServerLevel server) {
             this.releaseFallTarget(server);
         }

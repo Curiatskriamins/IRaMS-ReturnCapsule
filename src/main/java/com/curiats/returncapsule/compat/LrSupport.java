@@ -1,5 +1,12 @@
 package com.curiats.returncapsule.compat;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.util.ItemInserter;
 import net.minecraft.resources.ResourceLocation;
@@ -8,13 +15,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.fml.ModList;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import net.minecraftforge.registries.ForgeRegistries;
 
 public final class LrSupport {
@@ -84,7 +84,6 @@ public final class LrSupport {
         }
         List<Item> frozen = List.copyOf(built);
         POOLS.put(marker, frozen);
-        ReturnCapsuleMod.LOGGER.debug("Cached {} lrtactical items for {}", frozen.size(), marker);
         return frozen;
     }
 

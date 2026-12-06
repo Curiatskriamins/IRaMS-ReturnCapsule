@@ -1,15 +1,16 @@
 package com.curiats.returncapsule.compat.vehicle;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
-
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 public final class HullTerrain {
     private static final int RADIUS = 12;
@@ -194,7 +195,7 @@ public final class HullTerrain {
                 if (layer == LAYERS - 1) {
                     return TALL;
                 }
-                return (short) Math.round(((y + shape.max(net.minecraft.core.Direction.Axis.Y)) - footY) * UNITS);
+                return (short) Math.round(((y + shape.max(Direction.Axis.Y)) - footY) * UNITS);
             }
         }
         return NO_TOP;

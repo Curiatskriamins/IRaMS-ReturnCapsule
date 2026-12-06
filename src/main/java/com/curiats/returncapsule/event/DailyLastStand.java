@@ -1,6 +1,11 @@
 package com.curiats.returncapsule.event;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.mixin.LivingEntityHealthAccessor;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
@@ -11,14 +16,10 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class DailyLastStand {
@@ -54,8 +55,6 @@ public final class DailyLastStand {
                         : "message.returncapsule.last_stand_triggered")
                 .withStyle(hardcore ? ChatFormatting.DARK_RED : ChatFormatting.RED));
         sendSecond(player, DURATION_TICKS / 20);
-        ReturnCapsuleMod.LOGGER.info("[equipment] daily last stand triggered player={} hardcore={}",
-                player.getName().getString(), hardcore);
         return true;
     }
 
@@ -77,7 +76,7 @@ public final class DailyLastStand {
 
     public static void lockHealth(ServerPlayer player, float health) {
         player.getEntityData().set(
-                com.curiats.returncapsule.mixin.LivingEntityHealthAccessor.returncapsule$healthData(), health);
+                LivingEntityHealthAccessor.returncapsule$healthData(), health);
     }
 
     public static void cancel(ServerPlayer player) {

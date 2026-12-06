@@ -1,5 +1,9 @@
 package com.curiats.returncapsule.item;
 
+import java.util.List;
+
+import javax.annotation.Nullable;
+
 import com.curiats.returncapsule.block.CapsuleStructure;
 import com.curiats.returncapsule.client.ClientTooltip;
 import com.curiats.returncapsule.entity.SupplyCapsuleEntity;
@@ -8,6 +12,7 @@ import com.curiats.returncapsule.progress.TierResolver;
 import com.curiats.returncapsule.util.NetherStars;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -25,9 +30,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
-
-import javax.annotation.Nullable;
-import java.util.List;
 
 public class CapsuleCallerItem extends Item {
     private static final String TAG_NETHER = "NetherEntered";
@@ -135,7 +137,7 @@ public class CapsuleCallerItem extends Item {
     }
 
     @Nullable
-    private static BlockPos findAnchor(Level level, BlockPos clicked, net.minecraft.core.Direction face) {
+    private static BlockPos findAnchor(Level level, BlockPos clicked, Direction face) {
         BlockPos pos = clicked.relative(face);
         int maxY = level.getMaxBuildHeight() - 3;
         for (int i = 0; i < 8; i++) {

@@ -69,10 +69,10 @@ repositories {
 dependencies {
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-    // MoBends and Ragdollified are optional integrations and are never shipped. They are reached through
-    // reflection, java.lang.reflect.Proxy addons and string-targeted @Pseudo mixins only (see compat/mobends
-    // and compat/ragdoll), so neither jar is required to compile this project. The compatStub source set only
-    // provides the empty type shells that Mixin needs in the @Inject descriptors; it is not packaged.
+    // GeckoLib is an optional integration reached only when the mod is present: the
+    // Order Mark render layer is attached from EntityRenderersEvent.AddLayers behind a
+    // ModList check, so the jar is compile-only and never shipped or required.
+    compileOnly files('libs/geckolib-forge-1.20.1-4.8.6.jar')
     compileOnly sourceSets.compatStub.output
 }
 

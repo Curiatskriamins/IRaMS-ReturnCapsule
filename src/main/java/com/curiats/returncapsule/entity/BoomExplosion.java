@@ -1,5 +1,9 @@
 package com.curiats.returncapsule.entity;
 
+import java.util.UUID;
+
+import javax.annotation.Nullable;
+
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.compat.ShockManager;
 import com.curiats.returncapsule.entity.fall.CapsuleParticles;
@@ -13,6 +17,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -20,8 +26,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-
-import javax.annotation.Nullable;
 
 public final class BoomExplosion {
     public enum Mode {
@@ -60,14 +64,14 @@ public final class BoomExplosion {
             if (!Config.BOOM_HURT_OWNER.get() && owner != null && target.getUUID().equals(owner.getUUID())) {
                 continue;
             }
-            if (target instanceof net.minecraft.world.entity.TamableAnimal pet && pet.isTame()) {
+            if (target instanceof TamableAnimal pet && pet.isTame()) {
                 continue;
             }
-            java.util.UUID locked = bomb == null ? null : bomb.lockedEntity();
+            UUID locked = bomb == null ? null : bomb.lockedEntity();
             if (locked != null && locked.equals(target.getUUID())) {
                 int hits = target.getPersistentData().getInt("returncapsule_bomb_hits") + 1;
                 target.getPersistentData().putInt("returncapsule_bomb_hits", hits);
-                if (hits > 5 && target instanceof net.minecraft.world.entity.monster.Enemy) {
+                if (hits > 5 && target instanceof Enemy) {
                     applyDamage(target, TrueDamage.boom(level, bomb, owner), 500.0F);
                     TrueDot.apply(level, target, bomb, owner, 10, 10.0F);
                     continue;

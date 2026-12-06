@@ -1,5 +1,11 @@
 package com.curiats.returncapsule.entity;
 
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
+import javax.annotation.Nullable;
+
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.entity.fall.SuperBigCup;
 import com.curiats.returncapsule.registry.ModEntities;
@@ -13,15 +19,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-
-import javax.annotation.Nullable;
-import java.util.UUID;
 
 @SuppressWarnings({"this-escape"})
 public class BoomEntity extends Entity {
@@ -70,7 +74,7 @@ public class BoomEntity extends Entity {
     private float lerpToPitch;
     private int lerpTotal;
     private int lerpTick;
-    private final java.util.Set<net.minecraft.world.level.ChunkPos> forcedChunks = new java.util.HashSet<>();
+    private final Set<ChunkPos> forcedChunks = new HashSet<>();
 
     public void hold() {
         this.held = true;
@@ -391,17 +395,17 @@ public class BoomEntity extends Entity {
             return;
         }
 
-        this.forceChunk(server, new net.minecraft.world.level.ChunkPos(this.blockPosition()));
+        this.forceChunk(server, new ChunkPos(this.blockPosition()));
     }
 
-    private void forceChunk(ServerLevel server, net.minecraft.world.level.ChunkPos chunk) {
+    private void forceChunk(ServerLevel server, ChunkPos chunk) {
         if (this.forcedChunks.add(chunk) && !BombChunkLoader.force(server, chunk)) {
             this.forcedChunks.remove(chunk);
         }
     }
 
     private void releaseForcedChunk(ServerLevel server) {
-        for (net.minecraft.world.level.ChunkPos chunk : this.forcedChunks) {
+        for (ChunkPos chunk : this.forcedChunks) {
             BombChunkLoader.release(server, chunk);
         }
         this.forcedChunks.clear();
@@ -420,7 +424,7 @@ public class BoomEntity extends Entity {
     }
 
     @Nullable
-    public java.util.UUID lockedEntity() {
+    public UUID lockedEntity() {
         return this.controller == null ? null : this.controller.lockedEntity();
     }
 

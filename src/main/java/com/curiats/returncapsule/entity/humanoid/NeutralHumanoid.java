@@ -1,40 +1,70 @@
 package com.curiats.returncapsule.entity.humanoid;
-import com.curiats.returncapsule.guard.damage.DamageLock;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+import javax.annotation.Nullable;
 
 import com.curiats.returncapsule.Config;
-
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.compat.tacz.TaczRifles;
 import com.curiats.returncapsule.compat.tacz.TaczShooter;
+import com.curiats.returncapsule.compat.vehicle.VehicleDriverCompat;
+import com.curiats.returncapsule.compat.vehicle.VehicleGunner;
+import com.curiats.returncapsule.compat.vehicle.VehicleRider;
+import com.curiats.returncapsule.guard.damage.DamageLock;
+import com.curiats.returncapsule.registry.ModEffects;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-
-import javax.annotation.Nullable;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.pathfinder.Node;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.registries.ForgeRegistries;
 
 @SuppressWarnings({"deprecation", "this-escape"})
@@ -45,6 +75,30 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     }
 
     private static final int REGEN_INTERVAL = 20;
+
+    private static final double OWNER_SEARCH_RADIUS = 256.0D;
+
+    private static final double NEAREST_PLAYER_RADIUS = 32.0D;
+
+    private static final double TARGET_SEARCH_RADIUS = 64.0D;
+
+    private static final double ENGAGE_RADIUS = 48.0D;
+
+    private static final double ASSIST_RADIUS = 96.0D;
+
+    private static final int DESCENT_COOLDOWN_TICKS = 60;
+
+    private static final int DESCENT_RETRY_COOLDOWN_TICKS = 40;
+
+    private static final int LEAP_COOLDOWN_TICKS = 10;
+
+    private static final int LEAP_RETRY_COOLDOWN_TICKS = 12;
+
+    private static final float LOOK_AT_RANGE = 8.0F;
+
+    private static final float AIM_TOLERANCE_YAW = 3.0F;
+
+    private static final float AIM_TOLERANCE_PITCH = 4.0F;
 
     private static final float MIN_MEANINGFUL_HIT = 6.0F;
 
@@ -96,11 +150,11 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
 
     private double jumpSpeed;
 
-    private net.minecraft.core.BlockPos jumpTarget;
+    private BlockPos jumpTarget;
 
     private double lastFallSpeed;
 
-    private net.minecraft.world.phys.Vec3 lastPosition;
+    private Vec3 lastPosition;
 
     private static final double DOWNED_PUSH_DISTANCE = 0.7D;
 
@@ -187,21 +241,21 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
 
     private static final int BLADE_SKILL_INTERVAL = 200;
 
-    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_GRACE =
-    net.minecraft.network.syncher.SynchedEntityData.defineId(NeutralHumanoid.class,
-    net.minecraft.network.syncher.EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_GRACE =
+    SynchedEntityData.defineId(NeutralHumanoid.class,
+    EntityDataSerializers.INT);
 
-    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> DATA_LEAP =
-    net.minecraft.network.syncher.SynchedEntityData.defineId(NeutralHumanoid.class,
-    net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_LEAP =
+    SynchedEntityData.defineId(NeutralHumanoid.class,
+    EntityDataSerializers.BOOLEAN);
 
-    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> DATA_DOWNED =
-    net.minecraft.network.syncher.SynchedEntityData.defineId(NeutralHumanoid.class,
-    net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_DOWNED =
+    SynchedEntityData.defineId(NeutralHumanoid.class,
+    EntityDataSerializers.BOOLEAN);
 
-    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_ATTACK_SEQ =
-    net.minecraft.network.syncher.SynchedEntityData.defineId(NeutralHumanoid.class,
-    net.minecraft.network.syncher.EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_ATTACK_SEQ =
+    SynchedEntityData.defineId(NeutralHumanoid.class,
+    EntityDataSerializers.INT);
 
     private static final double GUN_DRAW_DISTANCE = 3.0D;
     private static final float EYE_HEIGHT = 1.62F;
@@ -237,25 +291,25 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
 
     private boolean followEnabled = true;
 
-    @javax.annotation.Nullable
-    private java.util.UUID ownerUUID;
+    @Nullable
+    private UUID ownerUUID;
 
-    @javax.annotation.Nullable
-    public java.util.UUID getOwnerUUID() {
+    @Nullable
+    public UUID getOwnerUUID() {
         return this.ownerUUID;
     }
 
-    public void setOwnerUUID(@javax.annotation.Nullable java.util.UUID owner) {
+    public void setOwnerUUID(@Nullable UUID owner) {
         this.ownerUUID = owner;
     }
 
-    public boolean isOwnedBy(net.minecraft.world.entity.player.Player player) {
+    public boolean isOwnedBy(Player player) {
         return this.ownerUUID != null && player != null && this.ownerUUID.equals(player.getUUID());
     }
 
-    @javax.annotation.Nullable
-    private net.minecraft.world.entity.player.Player ownerPlayer() {
-        if (this.ownerUUID == null || !(this.level() instanceof net.minecraft.server.level.ServerLevel server)) {
+    @Nullable
+    private Player ownerPlayer() {
+        if (this.ownerUUID == null || !(this.level() instanceof ServerLevel server)) {
             return null;
         }
         return server.getPlayerByUUID(this.ownerUUID);
@@ -295,12 +349,12 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         this.setMaxUpStep(1.0F);}
 
     @Override
-    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
-    net.minecraft.world.DifficultyInstance difficulty,
-    net.minecraft.world.entity.MobSpawnType spawnType,
-    @Nullable net.minecraft.world.entity.SpawnGroupData spawnGroupData,
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,
+    DifficultyInstance difficulty,
+    MobSpawnType spawnType,
+    @Nullable SpawnGroupData spawnGroupData,
     @Nullable CompoundTag tag) {
-        net.minecraft.world.entity.SpawnGroupData data =
+        SpawnGroupData data =
         super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData, tag);
         this.refreshLoadout();
         return data;
@@ -311,10 +365,10 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             return false;
         }
         int blocked = 0;
-        net.minecraft.core.BlockPos head = this.blockPosition().above();
-        for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+        BlockPos head = this.blockPosition().above();
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
             for (int step = 1; step <= 3; step++) {
-                net.minecraft.core.BlockPos probe = head.relative(direction, step);
+                BlockPos probe = head.relative(direction, step);
                 if (!this.level().getBlockState(probe).getCollisionShape(this.level(), probe).isEmpty()) {
                     blocked++;
                     break;
@@ -340,12 +394,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
 
             this.gunsIssued = true;
 
-            ReturnCapsuleMod.LOGGER.debug("[humanoid] issued guns: rifle={} ({}) long={} ({})",
-            com.curiats.returncapsule.compat.tacz.TaczRifles.gunId(this.rangedWeapon),
-            fireModeOf(this.rangedWeapon),
-            com.curiats.returncapsule.compat.tacz.TaczRifles.gunId(this.longRangedWeapon),
-            fireModeOf(this.longRangedWeapon));
-        }
+            }
         if (!blades) {
             this.meleeWeapon = ItemStack.EMPTY;
         } else if (this.meleeWeapon.isEmpty()) {
@@ -368,21 +417,13 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             return;
         }
         this.lastOffhand = now;
-        ReturnCapsuleMod.LOGGER.debug("[humanoid] offhand -> {} (stance={}, shieldSlot={})",
-        now, this.stance, describe(this.shield));
-    }
+        }
 
     private void logLoadout() {
         if (this.loadoutLogged) {
             return;
         }
         this.loadoutLogged = true;
-        ReturnCapsuleMod.LOGGER.debug("[humanoid] spawned {}: ranged={} gun={} long={} melee={} shield={}",
-        this.profile.id(),
-        describe(this.rangedWeapon),
-        com.curiats.returncapsule.compat.tacz.TaczRifles.gunId(this.rangedWeapon),
-        describe(this.longRangedWeapon),
-        describe(this.meleeWeapon), describe(this.getOffhandItem()));
         if (this.rangedWeapon.isEmpty() && this.profile.weapons().allowsGun()) {
             ReturnCapsuleMod.LOGGER.warn("[humanoid] no usable TaCZ gun was available for {}; it will fight in melee",
             this.profile.id());
@@ -393,7 +434,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (stack.isEmpty()) {
             return "none";
         }
-        net.minecraft.resources.ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
         return id == null ? stack.getItem().toString() : id.toString();
     }
 
@@ -422,7 +463,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     }
 
     @Override
-    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
+    protected PathNavigation createNavigation(Level level) {
         if (Boolean.getBoolean("returncapsule.vanillaNavigation")) {
             return super.createNavigation(level);
         }
@@ -436,7 +477,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         this.goalSelector.addGoal(2, new HumanoidCombatGoal(this));
         this.goalSelector.addGoal(3, new ShieldGoal(this));
 
-        this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, LOOK_AT_RANGE));
         this.goalSelector.addGoal(9, new RandomLookAroundGoal(this));
 
         this.goalSelector.addGoal(6, new HumanoidIdleGoal(this));
@@ -479,7 +520,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     private double distanceToNearestPlayerSqr() {
         Player player = this.ownerPlayer();
         if (player == null) {
-            player = this.ownerUUID != null ? null : this.level().getNearestPlayer(this, 256.0D);
+            player = this.ownerUUID != null ? null : this.level().getNearestPlayer(this, OWNER_SEARCH_RADIUS);
         }
         return player == null ? Double.MAX_VALUE : this.distanceToSqr(player);
     }
@@ -502,9 +543,9 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     }
 
     private int descentCooldown;
-    private net.minecraft.core.BlockPos descentEdge;
+    private BlockPos descentEdge;
 
-    private void descendToward(net.minecraft.core.BlockPos toward) {
+    private void descendToward(BlockPos toward) {
         if (this.level().isClientSide) {
             return;
         }
@@ -512,9 +553,9 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             this.descentCooldown--;
         }
         if (this.descentEdge != null) {
-            double distance = this.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(this.descentEdge));
+            double distance = this.position().distanceTo(Vec3.atCenterOf(this.descentEdge));
             if (distance < 1.6D) {
-                net.minecraft.core.BlockPos landing = this.descentEdge.below(2);
+                BlockPos landing = this.descentEdge.below(2);
                 double dx = landing.getX() + 0.5D - this.getX();
                 double dz = landing.getZ() + 0.5D - this.getZ();
                 double length = Math.sqrt(dx * dx + dz * dz);
@@ -522,7 +563,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
                     this.setDeltaMovement(dx / length * 0.28D, 0.0D, dz / length * 0.28D);
                 }
                 this.descentEdge = null;
-                this.descentCooldown = 60;
+                this.descentCooldown = DESCENT_COOLDOWN_TICKS;
                 return;
             }
             this.getNavigation().moveTo(this.descentEdge.getX() + 0.5D, this.descentEdge.getY(),
@@ -535,11 +576,11 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (toward.getY() > this.blockPosition().getY() - 4) {
             return;
         }
-        net.minecraft.core.BlockPos spot = HumanoidTraversal.findDescentSpot(this.level(), this.blockPosition(), toward);
+        BlockPos spot = HumanoidTraversal.findDescentSpot(this.level(), this.blockPosition(), toward);
         if (spot != null) {
             this.descentEdge = spot;
         } else {
-            this.descentCooldown = 40;
+            this.descentCooldown = DESCENT_RETRY_COOLDOWN_TICKS;
         }
     }
 
@@ -570,7 +611,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         this.applyStance();
     }
 
-    public boolean aimAtPoint(net.minecraft.world.phys.Vec3 point, float tolerance) {
+    public boolean aimAtPoint(Vec3 point, float tolerance) {
         double dx = point.x - this.getX();
         double dz = point.z - this.getZ();
         double horizontal = Math.sqrt(dx * dx + dz * dz);
@@ -579,17 +620,17 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         }
         float desiredYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
         float desiredPitch = (float) -Math.toDegrees(Math.atan2(point.y - this.getEyeY(), horizontal));
-        float yawDelta = net.minecraft.util.Mth.wrapDegrees(desiredYaw - this.getYRot());
-        float pitchDelta = net.minecraft.util.Mth.wrapDegrees(desiredPitch - this.getXRot());
-        this.setYRot(this.getYRot() + net.minecraft.util.Mth.clamp(yawDelta, -14.0F, 14.0F));
-        this.setXRot(this.getXRot() + net.minecraft.util.Mth.clamp(pitchDelta, -12.0F, 12.0F));
+        float yawDelta = Mth.wrapDegrees(desiredYaw - this.getYRot());
+        float pitchDelta = Mth.wrapDegrees(desiredPitch - this.getXRot());
+        this.setYRot(this.getYRot() + Mth.clamp(yawDelta, -14.0F, 14.0F));
+        this.setXRot(this.getXRot() + Mth.clamp(pitchDelta, -12.0F, 12.0F));
         this.yBodyRot = this.getYRot();
         this.setYHeadRot(this.getYRot());
         return Math.abs(yawDelta) < tolerance && Math.abs(pitchDelta) < tolerance * 1.4F;
     }
 
     public boolean precisionWeapon() {
-        String type = com.curiats.returncapsule.compat.tacz.TaczRifles.gunType(this.getMainHandItem());
+        String type = TaczRifles.gunType(this.getMainHandItem());
         return "sniper".equalsIgnoreCase(type) || "dmr".equalsIgnoreCase(type);
     }
 
@@ -602,13 +643,13 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         }
         float desiredYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
         float desiredPitch = (float) -Math.toDegrees(Math.atan2(target.getEyeY() - this.getEyeY(), horizontal));
-        float yawDelta = net.minecraft.util.Mth.wrapDegrees(desiredYaw - this.getYRot());
-        float pitchDelta = net.minecraft.util.Mth.wrapDegrees(desiredPitch - this.getXRot());
-        this.setYRot(this.getYRot() + net.minecraft.util.Mth.clamp(yawDelta, -10.0F, 10.0F));
-        this.setXRot(this.getXRot() + net.minecraft.util.Mth.clamp(pitchDelta, -8.0F, 8.0F));
+        float yawDelta = Mth.wrapDegrees(desiredYaw - this.getYRot());
+        float pitchDelta = Mth.wrapDegrees(desiredPitch - this.getXRot());
+        this.setYRot(this.getYRot() + Mth.clamp(yawDelta, -10.0F, 10.0F));
+        this.setXRot(this.getXRot() + Mth.clamp(pitchDelta, -8.0F, 8.0F));
         this.yBodyRot = this.getYRot();
         this.setYHeadRot(this.getYRot());
-        return Math.abs(yawDelta) < 3.0F && Math.abs(pitchDelta) < 4.0F;
+        return Math.abs(yawDelta) < AIM_TOLERANCE_YAW && Math.abs(pitchDelta) < AIM_TOLERANCE_PITCH;
     }
 
     public boolean fireGun(LivingEntity target) {
@@ -635,15 +676,15 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     }
 
     private boolean friendlyOnLine(LivingEntity target) {
-        net.minecraft.world.phys.Vec3 from = this.getEyePosition();
-        net.minecraft.world.phys.Vec3 to = target.getEyePosition();
-        net.minecraft.world.phys.Vec3 segment = to.subtract(from);
+        Vec3 from = this.getEyePosition();
+        Vec3 to = target.getEyePosition();
+        Vec3 segment = to.subtract(from);
         double length = segment.length();
         if (length < 1.0E-3D) {
             return false;
         }
-        for (net.minecraft.world.entity.player.Player player : this.level().getEntitiesOfClass(
-        net.minecraft.world.entity.player.Player.class,
+        for (Player player : this.level().getEntitiesOfClass(
+        Player.class,
         this.getBoundingBox().inflate(length + 4.0D))) {
             if (player.isSpectator()) {
                 continue;
@@ -666,14 +707,14 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         return false;
     }
 
-    private static double distanceToSegment(net.minecraft.world.phys.Vec3 from,
-    net.minecraft.world.phys.Vec3 to, net.minecraft.world.phys.Vec3 point) {
-        net.minecraft.world.phys.Vec3 segment = to.subtract(from);
+    private static double distanceToSegment(Vec3 from,
+    Vec3 to, Vec3 point) {
+        Vec3 segment = to.subtract(from);
         double lengthSqr = segment.lengthSqr();
         if (lengthSqr < 1.0E-6D) {
             return point.distanceTo(from);
         }
-        double t = net.minecraft.util.Mth.clamp(point.subtract(from).dot(segment) / lengthSqr, 0.0D, 1.0D);
+        double t = Mth.clamp(point.subtract(from).dot(segment) / lengthSqr, 0.0D, 1.0D);
         return point.distanceTo(from.add(segment.scale(t)));
     }
 
@@ -775,10 +816,10 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         }
         this.tickStuckRecovery();
         this.tickReturnToPlayer();
-        com.curiats.returncapsule.compat.vehicle.VehicleRider.tick(this);
-        com.curiats.returncapsule.compat.vehicle.VehicleGunner.tick(this);
-        com.curiats.returncapsule.entity.humanoid.HumanoidSkills.tick(this);
-        com.curiats.returncapsule.compat.vehicle.VehicleDriverCompat.tick(this);
+        VehicleRider.tick(this);
+        VehicleGunner.tick(this);
+        HumanoidSkills.tick(this);
+        VehicleDriverCompat.tick(this);
         if (!this.level().isClientSide && this.entityData.get(DATA_GRACE) > 0) {
             this.entityData.set(DATA_GRACE, this.entityData.get(DATA_GRACE) - 1);
         }
@@ -804,13 +845,12 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (this.shieldBreakTicks > 0) {
             this.shieldBreakTicks--;
             if (this.shieldBreakTicks == 0) {
-                ReturnCapsuleMod.LOGGER.debug("[humanoid] shield is back up");
-            }
+                }
         }
         this.auditOffhand();
-        net.minecraft.world.entity.LivingEntity descentGoal = this.getTarget();
+        LivingEntity descentGoal = this.getTarget();
         if (descentGoal == null) {
-            net.minecraft.world.entity.player.Player nearest = this.level().getNearestPlayer(this, 32.0D);
+            Player nearest = this.level().getNearestPlayer(this, NEAREST_PLAYER_RADIUS);
             if (nearest != null) {
                 descentGoal = nearest;
             }
@@ -875,17 +915,12 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     public void setItemSlot(EquipmentSlot slot, ItemStack stack) {
         if (slot == EquipmentSlot.MAINHAND) {
             if (this.tickCount > 0 && !this.level().isClientSide) {
-                net.minecraft.resources.ResourceLocation before =
-                com.curiats.returncapsule.compat.tacz.TaczRifles.gunId(this.getMainHandItem());
-                net.minecraft.resources.ResourceLocation after =
-                com.curiats.returncapsule.compat.tacz.TaczRifles.gunId(stack);
+                ResourceLocation before =
+                TaczRifles.gunId(this.getMainHandItem());
+                ResourceLocation after =
+                TaczRifles.gunId(stack);
                 if (before != null && after != null && !before.equals(after)) {
-                    ReturnCapsuleMod.LOGGER.debug("[humanoid] main hand gun {} -> {} from {}", before, after,
-                    StackWalker.getInstance().walk(frames -> frames
-                    .skip(1).limit(1)
-                    .map(frame -> frame.getClassName() + "." + frame.getMethodName())
-                    .findFirst().orElse("?")));
-                }
+                    }
             }
             WeaponKind kind = HumanoidWeapons.kindOf(stack);
             this.gunDrawn = false;
@@ -906,8 +941,8 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (this.isDowned()) {
             return false;
         }
-        if (source.is(net.minecraft.world.damagesource.DamageTypes.EXPLOSION)
-        || source.is(net.minecraft.world.damagesource.DamageTypes.PLAYER_EXPLOSION)) {
+        if (source.is(DamageTypes.EXPLOSION)
+        || source.is(DamageTypes.PLAYER_EXPLOSION)) {
             this.knockDown(DOWNED_TICKS);
         }
         if (this.tickCount < this.lastStandUntil) {
@@ -937,16 +972,16 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             }
             this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
             breaking ? SoundEvents.SHIELD_BREAK : SoundEvents.SHIELD_BLOCK,
-            net.minecraft.sounds.SoundSource.HOSTILE, 0.8F, 1.0F);
+            SoundSource.HOSTILE, 0.8F, 1.0F);
             return false;
         }
 
         if (amount < MIN_MEANINGFUL_HIT && !this.convertedHit
-        && !source.is(net.minecraft.world.damagesource.DamageTypes.MAGIC)) {
+        && !source.is(DamageTypes.MAGIC)) {
             return false;
         }
 
-        if (!source.is(net.minecraft.world.damagesource.DamageTypes.MAGIC)) {
+        if (!source.is(DamageTypes.MAGIC)) {
             int now = this.tickCount;
             if (now - this.lastAcceptedHit < HIT_GATE_TICKS) {
                 return false;
@@ -955,7 +990,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         }
         float reduced = amount * (1.0F - (float) this.profile.damageReduction());
 
-        if (!source.is(net.minecraft.world.damagesource.DamageTypes.MAGIC)) {
+        if (!source.is(DamageTypes.MAGIC)) {
             reduced = Math.min(reduced, this.getMaxHealth() * Config.HUMANOID_HIT_CAP_FRACTION.get().floatValue());
 
             long second = this.tickCount / 20L;
@@ -981,7 +1016,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             this.setHealth(1.0F);
             this.lastStandUntil = this.tickCount + LAST_STAND_GRACE;
             this.lastStandReadyAt = this.tickCount + LAST_STAND_COOLDOWN;
-            ReturnCapsuleMod.LOGGER.debug("[humanoid] last stand triggered");
             return true;
         }
         this.applyingHit = true;
@@ -1042,14 +1076,14 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         }
     }
 
-    private void applyReactions(net.minecraft.world.damagesource.DamageSource source, float amount) {
+    private void applyReactions(DamageSource source, float amount) {
         if (this.level().isClientSide || !this.isDownedCandidate(amount)) {
             return;
         }
         boolean heavy = amount >= DOWNED_MIN_DAMAGE
-        || source.is(net.minecraft.world.damagesource.DamageTypes.LIGHTNING_BOLT)
-        || source.is(net.minecraft.world.damagesource.DamageTypes.FALLING_BLOCK)
-        || source.is(net.minecraft.world.damagesource.DamageTypes.EXPLOSION);
+        || source.is(DamageTypes.LIGHTNING_BOLT)
+        || source.is(DamageTypes.FALLING_BLOCK)
+        || source.is(DamageTypes.EXPLOSION);
         if (heavy) {
             this.knockDown(DOWNED_TICKS);
         }
@@ -1067,7 +1101,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         return this.entityData.get(DATA_LEAP);
     }
 
-    public boolean gapToward(net.minecraft.world.entity.LivingEntity entity) {
+    public boolean gapToward(LivingEntity entity) {
         double dx = entity.getX() - this.getX();
         double dz = entity.getZ() - this.getZ();
         return HumanoidTraversal.planJump(this.level(), this.blockPosition(), dx, dz, 7) != null;
@@ -1077,28 +1111,28 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         return this.entityData.get(DATA_DOWNED);
     }
 
-    private net.minecraft.core.BlockPos intendedStep() {
-        if (!(this.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation ground)) {
+    private BlockPos intendedStep() {
+        if (!(this.getNavigation() instanceof GroundPathNavigation ground)) {
             return null;
         }
-        net.minecraft.world.level.pathfinder.Path path = ground.getPath();
+        Path path = ground.getPath();
         if (path == null || path.isDone()) {
             return null;
         }
         return path.getNextNodePos();
     }
 
-    private net.minecraft.world.phys.Vec3 intendedDirection() {
-        net.minecraft.world.entity.LivingEntity goal = this.getTarget();
+    private Vec3 intendedDirection() {
+        LivingEntity goal = this.getTarget();
         if (goal == null) {
-            goal = this.level().getNearestPlayer(this, 64.0D);
+            goal = this.level().getNearestPlayer(this, TARGET_SEARCH_RADIUS);
         }
         if (goal == null) {
-            net.minecraft.world.phys.Vec3 motion = this.getDeltaMovement();
+            Vec3 motion = this.getDeltaMovement();
             if (motion.horizontalDistanceSqr() < 1.0E-4D) {
                 return null;
             }
-            return new net.minecraft.world.phys.Vec3(motion.x, 0.0D, motion.z).normalize();
+            return new Vec3(motion.x, 0.0D, motion.z).normalize();
         }
         double dx = goal.getX() - this.getX();
         double dz = goal.getZ() - this.getZ();
@@ -1106,7 +1140,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (length < 0.5D) {
             return null;
         }
-        return new net.minecraft.world.phys.Vec3(dx / length, 0.0D, dz / length);
+        return new Vec3(dx / length, 0.0D, dz / length);
     }
 
     public boolean onHighPlatform() {
@@ -1121,11 +1155,11 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         return this.cluster;
     }
 
-    public net.minecraft.world.phys.Vec3 aimPointFor(LivingEntity target) {
+    public Vec3 aimPointFor(LivingEntity target) {
         if (this.cluster != null && this.cluster.contains(target)) {
             return this.cluster.center();
         }
-        return new net.minecraft.world.phys.Vec3(target.getX(), target.getEyeY(), target.getZ());
+        return new Vec3(target.getX(), target.getEyeY(), target.getZ());
     }
 
     private void tickClusters() {
@@ -1158,12 +1192,12 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     }
 
     public String debugState() {
-        net.minecraft.world.level.pathfinder.Path path = this.getNavigation().getPath();
+        Path path = this.getNavigation().getPath();
         String node = "none";
         if (path != null && !path.isDone()) {
             int index = path.getNextNodeIndex();
             if (index >= 0 && index < path.getNodeCount()) {
-                net.minecraft.world.level.pathfinder.Node next = path.getNode(index);
+                Node next = path.getNode(index);
                 node = next.x + "," + next.y + "," + next.z;
             }
         }
@@ -1176,8 +1210,8 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         + " parkour=" + this.parkourReason + "/" + Math.round(this.parkourGap)
         + " platform=" + this.platformY
         + " combat=" + this.vehicleCombat
-        + " | " + com.curiats.returncapsule.compat.vehicle.VehicleGunner.describe(this)
-        + " | " + com.curiats.returncapsule.compat.vehicle.VehicleDriverCompat.describeDriver(this);
+        + " | " + VehicleGunner.describe(this)
+        + " | " + VehicleDriverCompat.describeDriver(this);
     }
 
     public boolean walkDirect(double x, double y, double z, double speed) {
@@ -1200,7 +1234,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
 
     private boolean clearStraightPath(double dirX, double dirZ, double distance) {
         for (double step = 1.2D; step <= distance; step += 1.2D) {
-            net.minecraft.core.BlockPos feet = net.minecraft.core.BlockPos.containing(
+            BlockPos feet = BlockPos.containing(
             this.getX() + dirX * step, this.getY(), this.getZ() + dirZ * step);
             if (HumanoidTraversal.isHazard(this.level(), feet)
             || HumanoidTraversal.isHazard(this.level(), feet.above())) {
@@ -1234,7 +1268,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         return this.getNavigation().moveTo(x, y, z, speed);
     }
 
-    public boolean requestMove(net.minecraft.world.entity.Entity target, double speed, int priority) {
+    public boolean requestMove(Entity target, double speed, int priority) {
         if (this.stillHeadingTo(target.getX(), target.getY(), target.getZ())) {
             return true;
         }
@@ -1268,25 +1302,25 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (this.onHighPlatform()
         && HumanoidTraversal.platformDrop(this.level(), this.blockPosition()) > 1) {
             this.crawling = false;
-            this.setPose(net.minecraft.world.entity.Pose.STANDING);
+            this.setPose(Pose.STANDING);
             return;
         }
-        net.minecraft.core.BlockPos here = this.blockPosition();
+        BlockPos here = this.blockPosition();
         boolean headHere = HumanoidTraversal.headBlocked(this.level(), here);
         float yaw = (float) Math.toRadians(this.getYRot());
         double dirX = -Math.sin(yaw);
         double dirZ = Math.cos(yaw);
-        boolean headAhead = HumanoidTraversal.headBlocked(this.level(), net.minecraft.core.BlockPos.containing(
+        boolean headAhead = HumanoidTraversal.headBlocked(this.level(), BlockPos.containing(
         this.getX() + dirX, this.getY(), this.getZ() + dirZ));
         boolean needCrawl = headHere || headAhead;
         if (needCrawl && !this.crawling) {
             this.crawling = true;
-            this.setPose(net.minecraft.world.entity.Pose.SWIMMING);
+            this.setPose(Pose.SWIMMING);
             return;
         }
         if (this.crawling && !needCrawl) {
             this.crawling = false;
-            this.setPose(net.minecraft.world.entity.Pose.STANDING);
+            this.setPose(Pose.STANDING);
             return;
         }
         if (this.crawling && this.onGround()
@@ -1310,7 +1344,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         this.jumpSpeed *= 0.91D;
         double dx = this.jumpDirX;
         double dz = this.jumpDirZ;
-        net.minecraft.core.BlockPos target = this.jumpTarget;
+        BlockPos target = this.jumpTarget;
         if (target != null) {
             double tx = target.getX() + 0.5D - this.getX();
             double tz = target.getZ() + 0.5D - this.getZ();
@@ -1324,10 +1358,10 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     }
 
     private boolean stepUpAhead(double dirX, double dirZ) {
-        net.minecraft.core.BlockPos ahead = net.minecraft.core.BlockPos.containing(
+        BlockPos ahead = BlockPos.containing(
         this.getX() + dirX, this.getY(), this.getZ() + dirZ);
-        net.minecraft.core.BlockPos feet = ahead;
-        net.minecraft.core.BlockPos head = ahead.above();
+        BlockPos feet = ahead;
+        BlockPos head = ahead.above();
         boolean feetSolid = !this.level().getBlockState(feet).getCollisionShape(this.level(), feet).isEmpty();
         boolean headFree = this.level().getBlockState(head).getCollisionShape(this.level(), head).isEmpty();
         return feetSolid && headFree;
@@ -1340,7 +1374,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (this.tickCount % 3 != 0) {
             return;
         }
-        net.minecraft.world.phys.Vec3 delta = this.getDeltaMovement();
+        Vec3 delta = this.getDeltaMovement();
         double speed = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
         if (speed < 0.06D) {
             return;
@@ -1350,7 +1384,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (Math.abs(offset) < 0.5D) {
             return;
         }
-        offset = net.minecraft.util.Mth.clamp(offset, -2.0D, 2.0D);
+        offset = Mth.clamp(offset, -2.0D, 2.0D);
         double dirX = delta.x / speed;
         double dirZ = delta.z / speed;
         double push = offset * 0.02D;
@@ -1390,12 +1424,12 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (!this.getNavigation().isDone()) {
             return;
         }
-        net.minecraft.world.entity.LivingEntity target = this.getTarget();
+        LivingEntity target = this.getTarget();
         if (target != null) {
             this.requestMove(target, 1.1D, 2);
             return;
         }
-        net.minecraft.world.entity.player.Player player = this.level().getNearestPlayer(this, 48.0D);
+        Player player = this.level().getNearestPlayer(this, ENGAGE_RADIUS);
         if (player != null) {
             this.requestMove(player, 1.1D, 1);
         }
@@ -1413,7 +1447,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             }
             return;
         }
-        net.minecraft.world.level.pathfinder.Path path = this.getNavigation().getPath();
+        Path path = this.getNavigation().getPath();
         if (path == null || path.isDone()) {
             return;
         }
@@ -1421,7 +1455,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (index < 0 || index >= path.getNodeCount()) {
             return;
         }
-        net.minecraft.world.level.pathfinder.Node node = path.getNode(index);
+        Node node = path.getNode(index);
         if (node == null) {
             return;
         }
@@ -1443,7 +1477,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         double dirX = -Math.sin(yaw);
         double dirZ = Math.cos(yaw);
         for (double step = 0.6D; step <= 1.6D; step += 0.5D) {
-            net.minecraft.core.BlockPos probe = net.minecraft.core.BlockPos.containing(
+            BlockPos probe = BlockPos.containing(
             this.getX() + dirX * step, this.getY(), this.getZ() + dirZ * step);
             if (!HumanoidTraversal.isClimbable(this.level(), probe.above())) {
                 continue;
@@ -1454,7 +1488,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             this.setDeltaMovement(this.getDeltaMovement().x + dirX * 0.12D, 0.42D,
             this.getDeltaMovement().z + dirZ * 0.12D);
             this.hasImpulse = true;
-            this.leapCooldown = 10;
+            this.leapCooldown = LEAP_COOLDOWN_TICKS;
             return true;
         }
         return false;
@@ -1474,7 +1508,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (!this.onGround() || this.leapCooldown > 0) {
             return;
         }
-        net.minecraft.world.entity.LivingEntity chase = this.getTarget();
+        LivingEntity chase = this.getTarget();
         if (chase != null && chase.getY() < this.getY() - 5.0D) {
             return;
         }
@@ -1498,7 +1532,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             this.parkourReason = "no-landing";
             return;
         }
-        net.minecraft.core.BlockPos landing = plan.landing();
+        BlockPos landing = plan.landing();
         double dy = landing.getY() - this.getY();
         if (dy < -0.6D) {
             this.parkourReason = "drop";
@@ -1510,9 +1544,9 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (this.onHighPlatform() && Math.abs(landing.getY() - this.platformY) > 1) {
             return;
         }
-        net.minecraft.core.BlockPos goalPos = chase != null
+        BlockPos goalPos = chase != null
         ? chase.blockPosition()
-        : net.minecraft.core.BlockPos.containing(this.getX() + dx * 8.0D, this.getY(),
+        : BlockPos.containing(this.getX() + dx * 8.0D, this.getY(),
         this.getZ() + dz * 8.0D);
         if (landing.distSqr(goalPos) > this.blockPosition().distSqr(goalPos) - 0.25D) {
             return;
@@ -1543,13 +1577,13 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         this.suppressReactions(LEAP_REACTION_GRACE);
         this.setDeltaMovement(dx * forward, JUMP_UP, dz * forward);
         this.hasImpulse = true;
-        this.leapCooldown = 12;
+        this.leapCooldown = LEAP_RETRY_COOLDOWN_TICKS;
         this.parkourReason = "jumped";
     }
 
     private double[] jumpDirection() {
-        java.util.List<double[]> candidates = new java.util.ArrayList<>(2);
-        net.minecraft.core.BlockPos next = this.intendedStep();
+        List<double[]> candidates = new ArrayList<>(2);
+        BlockPos next = this.intendedStep();
         if (next != null) {
             double dx = next.getX() + 0.5D - this.getX();
             double dz = next.getZ() + 0.5D - this.getZ();
@@ -1558,7 +1592,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
                 candidates.add(new double[]{dx / length, dz / length});
             }
         }
-        net.minecraft.world.phys.Vec3 intent = this.intendedDirection();
+        Vec3 intent = this.intendedDirection();
         if (intent != null) {
             boolean duplicate = false;
             for (double[] candidate : candidates) {
@@ -1584,7 +1618,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (this.level().isClientSide) {
             return;
         }
-        net.minecraft.world.entity.player.Player player = this.level().getNearestPlayer(this, 96.0D);
+        Player player = this.level().getNearestPlayer(this, ASSIST_RADIUS);
         if (player == null || this.distanceToSqr(player) > 48.0D * 48.0D) {
             this.stuckBelowTicks = 0;
             return;
@@ -1600,13 +1634,13 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             return;
         }
         this.stuckBelowTicks = 0;
-        net.minecraft.core.BlockPos landing = HumanoidTraversal.findLandingSpot(this.level(),
+        BlockPos landing = HumanoidTraversal.findLandingSpot(this.level(),
         player.blockPosition(), 5);
-        net.minecraft.core.BlockPos spot = landing != null ? landing : player.blockPosition();
+        BlockPos spot = landing != null ? landing : player.blockPosition();
         this.getNavigation().stop();
         this.suppressReactions(80);
         this.moveTo(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D, this.getYRot(), this.getXRot());
-        this.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        this.setDeltaMovement(Vec3.ZERO);
         this.hasImpulse = false;
     }
 
@@ -1614,7 +1648,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (this.level().isClientSide) {
             return;
         }
-        net.minecraft.world.entity.player.Player player = this.ownerPlayer();
+        Player player = this.ownerPlayer();
         if (player == null || player.level() != this.level()
                 || this.distanceToSqr(player) < LEASH_DISTANCE * LEASH_DISTANCE) {
             this.farFromPlayerTicks = 0;
@@ -1624,13 +1658,13 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             return;
         }
         this.farFromPlayerTicks = 0;
-        net.minecraft.core.BlockPos landing = HumanoidTraversal.findLandingSpot(this.level(),
+        BlockPos landing = HumanoidTraversal.findLandingSpot(this.level(),
         player.blockPosition(), 4);
-        net.minecraft.core.BlockPos spot = landing != null ? landing : player.blockPosition();
+        BlockPos spot = landing != null ? landing : player.blockPosition();
         this.getNavigation().stop();
         this.suppressReactions(80);
         this.moveTo(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D, this.getYRot(), this.getXRot());
-        this.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        this.setDeltaMovement(Vec3.ZERO);
         this.hasImpulse = false;
     }
 
@@ -1685,8 +1719,8 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     }
 
     private void clearAggro() {
-        for (net.minecraft.world.entity.Mob mob : this.level().getEntitiesOfClass(
-        net.minecraft.world.entity.Mob.class, this.getBoundingBox().inflate(48.0D))) {
+        for (Mob mob : this.level().getEntitiesOfClass(
+        Mob.class, this.getBoundingBox().inflate(ENGAGE_RADIUS))) {
             if (mob.getTarget() == this) {
                 mob.setTarget(null);
             }
@@ -1704,8 +1738,8 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         }
         if (this.downedTicks == 0) {
             this.entityData.set(DATA_DOWNED, false);
-            this.setPose(net.minecraft.world.entity.Pose.STANDING);
-            this.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            this.setPose(Pose.STANDING);
+            this.setDeltaMovement(Vec3.ZERO);
             this.hasImpulse = false;
         }
     }
@@ -1718,7 +1752,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         return this.applyingHit;
     }
 
-    public void dieFromDirectHealthWrite(net.minecraft.world.damagesource.DamageSource source) {
+    public void dieFromDirectHealthWrite(DamageSource source) {
         if (this.level().isClientSide || this.isDeadOrDying()) {
             return;
         }
@@ -1726,11 +1760,8 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             this.lastStandUntil = this.tickCount + LAST_STAND_GRACE;
             this.lastStandReadyAt = this.tickCount + LAST_STAND_COOLDOWN;
             this.setHealth(1.0F);
-            ReturnCapsuleMod.LOGGER.debug("[humanoid] last stand saved it from a direct health write to zero");
             return;
         }
-        ReturnCapsuleMod.LOGGER.debug("[humanoid] direct health write to zero -> vanilla death (attacker={})",
-                source.getEntity() == null ? "none" : source.getEntity().getName().getString());
         this.bypassProtections = true;
         try {
             this.setHealth(0.0F);
@@ -1777,15 +1808,15 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     }
 
     @Override
-    public net.minecraft.world.entity.HumanoidArm getMainArm() {
-        return net.minecraft.world.entity.HumanoidArm.RIGHT;
+    public HumanoidArm getMainArm() {
+        return HumanoidArm.RIGHT;
     }
 
     private static boolean isFriendlyCreature(LivingEntity entity) {
-        if (entity instanceof net.minecraft.world.entity.OwnableEntity own && own.getOwnerUUID() != null) {
+        if (entity instanceof OwnableEntity own && own.getOwnerUUID() != null) {
             return true;
         }
-        return !(entity instanceof net.minecraft.world.entity.monster.Enemy);
+        return !(entity instanceof Enemy);
     }
 
     private static boolean isFriendlySource(DamageSource source) {
@@ -1809,24 +1840,21 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             return false;
         }
 
-        return !source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD)
-        && !source.is(net.minecraft.world.damagesource.DamageTypes.MAGIC)
-        && !source.is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL);
+        return !source.is(DamageTypes.FELL_OUT_OF_WORLD)
+        && !source.is(DamageTypes.MAGIC)
+        && !source.is(DamageTypes.GENERIC_KILL);
     }
 
     private void breakShield() {
         this.shieldBreakTicks = SHIELD_BREAK_TICKS;
         this.shieldBreaks++;
         if (this.shieldBreaks < SHIELD_BREAK_LIMIT) {
-            ReturnCapsuleMod.LOGGER.debug("[humanoid] shield broken ({}/{}), down for {} ticks",
-            this.shieldBreaks, SHIELD_BREAK_LIMIT, SHIELD_BREAK_TICKS);
             return;
         }
         this.shield = ItemStack.EMPTY;
         this.shieldBreaks = 0;
         this.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
-        ReturnCapsuleMod.LOGGER.debug("[humanoid] shield destroyed permanently");
-    }
+        }
 
     private static final int SHIELD_BREAK_TICKS = 100;
 
@@ -1852,7 +1880,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
 
         double threshold = this.usingLongGun ? LONG_RANGE_SWITCH - LONG_RANGE_HYSTERESIS : LONG_RANGE_SWITCH;
         boolean indoorBlock = this.isIndoors()
-        && "rpg".equalsIgnoreCase(com.curiats.returncapsule.compat.tacz.TaczRifles.gunType(this.longRangedWeapon));
+        && "rpg".equalsIgnoreCase(TaczRifles.gunType(this.longRangedWeapon));
         boolean wantLong = distance > threshold && !this.longRangedWeapon.isEmpty() && !indoorBlock;
         ItemStack wanted = wantLong ? this.longRangedWeapon : this.rangedWeapon;
         if (wanted.isEmpty()) {
@@ -1864,11 +1892,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         }
         this.usingLongGun = wantLong;
         this.setItemSlot(EquipmentSlot.MAINHAND, wanted.copy());
-        ReturnCapsuleMod.LOGGER.debug("[humanoid] gun switch at {} blocks: {} -> {}",
-        Math.round(distance),
-        com.curiats.returncapsule.compat.tacz.TaczRifles.gunId(this.getMainHandItem()),
-        com.curiats.returncapsule.compat.tacz.TaczRifles.gunId(wanted));
-    }
+        }
 
     private static final double LONG_RANGE_SWITCH = 64.0D;
 
@@ -1903,13 +1927,9 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     @Override
     public void die(DamageSource source) {
         if (this.getHealth() > 0.0F && !this.bypassProtections) {
-            ReturnCapsuleMod.LOGGER.debug("[humanoid] refused a forced death event (health {})", this.getHealth());
             return;
         }
-        ReturnCapsuleMod.LOGGER.debug("[humanoid] died from {} (state: downed={}, health={})",
-                source.getMsgId(), this.isDowned(), this.getHealth());
-
-        com.curiats.returncapsule.guard.damage.DamageLock.release(this.getUUID());
+        DamageLock.release(this.getUUID());
         super.die(source);
         if (this.level().isClientSide) {
             return;
@@ -1923,29 +1943,28 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
             nearby.invulnerableTime = 0;
             nearby.hurt(this.damageSources().magic(), nearby.getMaxHealth() * DEATH_BLAST_FRACTION);
             if (!(nearby instanceof Player) && !isFriendlyCreature(nearby)) {
-                com.curiats.returncapsule.guard.damage.DamageLock.lockFraction(nearby, this.level().getGameTime(),
+                DamageLock.lockFraction(nearby, this.level().getGameTime(),
                 DEATH_BLAST_FRACTION, DEATH_BLAST_LOCK_TICKS, this.getUUID());
             }
         }
 
-        for (Player nearby : this.level().getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(32.0D))) {
+        for (Player nearby : this.level().getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(NEAREST_PLAYER_RADIUS))) {
             double distance = nearby.distanceTo(this);
             int amplifier = distance < 8.0D ? 2 : distance < 16.0D ? 1 : 0;
             nearby.addEffect(new MobEffectInstance(
-            com.curiats.returncapsule.registry.ModEffects.SHAKE.get(), 30, amplifier, false, false, false));
+            ModEffects.SHAKE.get(), 30, amplifier, false, false, false));
         }
-        if (this.level() instanceof net.minecraft.server.level.ServerLevel server) {
-            server.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER,
+        if (this.level() instanceof ServerLevel server) {
+            server.sendParticles(ParticleTypes.EXPLOSION_EMITTER,
             this.getX(), this.getY() + 0.8D, this.getZ(), 3, 1.2D, 0.8D, 1.2D, 0.0D);
-            server.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE,
+            server.sendParticles(ParticleTypes.LARGE_SMOKE,
             this.getX(), this.getY() + 0.6D, this.getZ(), 60, 2.2D, 1.4D, 2.2D, 0.03D);
-            server.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION,
+            server.sendParticles(ParticleTypes.EXPLOSION,
             this.getX(), this.getY() + 0.6D, this.getZ(), 12, 2.0D, 1.0D, 2.0D, 0.0D);
         }
         this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-        SoundEvents.GENERIC_EXPLODE, net.minecraft.sounds.SoundSource.HOSTILE, 4.0F, 0.8F);
-        ReturnCapsuleMod.LOGGER.debug("[humanoid] death blast fired");
-    }
+        SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4.0F, 0.8F);
+        }
 
     private static final double DEATH_BLAST_RADIUS = 8.0D;
 
@@ -1973,8 +1992,8 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     }
 
     @Override
-    public void setTarget(@javax.annotation.Nullable LivingEntity target) {
-        if (target instanceof net.minecraft.world.entity.player.Player
+    public void setTarget(@Nullable LivingEntity target) {
+        if (target instanceof Player
         || target instanceof NeutralHumanoid) {
             super.setTarget(null);
             return;
@@ -1983,7 +2002,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     }
 
     public boolean doHurtTarget(Entity target) {
-        if (target instanceof net.minecraft.world.entity.player.Player
+        if (target instanceof Player
         || target instanceof NeutralHumanoid) {
             return false;
         }
@@ -2078,7 +2097,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     private void installRanged(ItemStack offered) {
         ItemStack candidate = single(offered);
         TaczRifles.prepareForMob(candidate);
-        String type = TaczRifles.gunType(candidate).toLowerCase(java.util.Locale.ROOT);
+        String type = TaczRifles.gunType(candidate).toLowerCase(Locale.ROOT);
         boolean longRange = "sniper".equals(type) || "dmr".equals(type);
 
         ItemStack previous = longRange ? this.longRangedWeapon : this.rangedWeapon;

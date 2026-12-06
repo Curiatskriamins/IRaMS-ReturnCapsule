@@ -1,6 +1,7 @@
 package com.curiats.returncapsule.util;
 
 import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
+import com.curiats.returncapsule.item.StandardIssueSwordItem;
 import com.curiats.returncapsule.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -82,7 +83,7 @@ public final class HumanoidStorage {
         humanoid.setPersistenceRequired();
 
         humanoid.setItemInHand(InteractionHand.MAIN_HAND,
-                com.curiats.returncapsule.item.StandardIssueSwordItem.createStack());
+                StandardIssueSwordItem.createStack());
         CompoundTag data = player.getPersistentData();
         ListTag guns = data.getList(GUNS, Tag.TAG_COMPOUND);
         if (!guns.isEmpty()) {

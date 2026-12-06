@@ -1,6 +1,4 @@
 package com.curiats.returncapsule.mixin.guard;
-import com.curiats.returncapsule.guard.context.ServerHurtContext;
-
 
 import com.curiats.returncapsule.guard.context.ServerHurtContext;
 import net.minecraft.world.damagesource.DamageSource;

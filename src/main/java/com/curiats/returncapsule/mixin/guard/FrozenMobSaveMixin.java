@@ -1,6 +1,4 @@
 package com.curiats.returncapsule.mixin.guard;
-import com.curiats.returncapsule.event.InhibitorRemains;
-
 
 import com.curiats.returncapsule.event.InhibitorRemains;
 import net.minecraft.nbt.CompoundTag;

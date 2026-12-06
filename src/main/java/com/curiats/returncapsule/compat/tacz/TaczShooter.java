@@ -1,12 +1,14 @@
 package com.curiats.returncapsule.compat.tacz;
 
+import java.lang.reflect.Method;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-
-import java.lang.reflect.Method;
-import java.util.function.Supplier;
 
 public final class TaczShooter {
     private static final String OPERATOR_CLASS = "com.tacz.guns.api.entity.IGunOperator";
@@ -18,9 +20,9 @@ public final class TaczShooter {
     private static volatile boolean broken;
 
     private static volatile long retryAt;
-    private static final java.util.Set<String> reportedOutcomes = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<String> reportedOutcomes = ConcurrentHashMap.newKeySet();
 
-    private static final java.util.Set<Integer> shotsLogged = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<Integer> shotsLogged = ConcurrentHashMap.newKeySet();
     private static Method fromLivingEntity;
     private static Method draw;
     private static Method aim;
@@ -135,7 +137,7 @@ public final class TaczShooter {
         if (!reportedOutcomes.add(outcome)) {
             return;
         }
-        ReturnCapsuleMod.LOGGER.info("[gun] TaCZ refused a shot: {} (target {})", outcome, target.getName().getString());
+        ReturnCapsuleMod.LOGGER.warn("[gun] TaCZ refused a shot: {} (target {})", outcome, target.getName().getString());
     }
 
     private static Object operator(NeutralHumanoid mob) throws ReflectiveOperationException {
@@ -173,14 +175,11 @@ public final class TaczShooter {
                 bolt = operator.getMethod("bolt");
                 synShootCoolDown = operator.getMethod("getSynShootCoolDown");
                 bolting = operator.getMethod("getSynIsBolting");
-                ReturnCapsuleMod.LOGGER.debug("[humanoid] TaCZ firing bridge ready");
-            } catch (ReflectiveOperationException | RuntimeException exception) {
+                } catch (ReflectiveOperationException | RuntimeException exception) {
                 fromLivingEntity = null;
                 resolved = false;
                 retryAt = System.currentTimeMillis() + 5000L;
-                ReturnCapsuleMod.LOGGER.debug("TaCZ is not available for humanoid gunfire, retrying later: {}",
-                        exception.toString());
-            }
+                }
             return fromLivingEntity != null;
         }
     }

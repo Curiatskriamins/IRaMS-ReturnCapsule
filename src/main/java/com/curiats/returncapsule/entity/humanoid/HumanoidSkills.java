@@ -1,22 +1,28 @@
 package com.curiats.returncapsule.entity.humanoid;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.entity.BoomEntity;
 import com.curiats.returncapsule.entity.fall.SuperBigCup;
 import com.curiats.returncapsule.registry.ModSounds;
+import com.curiats.returncapsule.util.TrueDamage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 public final class HumanoidSkills {
     private static final int GRENADE_COOLDOWN_TICKS = 20 * 20;
@@ -45,7 +51,7 @@ public final class HumanoidSkills {
 
     private static final Map<Integer, Integer> CRUISE_COOLDOWN = new ConcurrentHashMap<>();
 
-    private static final Map<java.util.UUID, Long> INCOMING = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> INCOMING = new ConcurrentHashMap<>();
 
     private static final int STRIKE_RESERVE_TICKS = 300;
 
@@ -96,10 +102,9 @@ public final class HumanoidSkills {
             for (Vec3 point : points) {
                 HumanoidGrenadier.throwAtPoint(humanoid, point);
             }
-            level.playSound(null, humanoid.blockPosition(), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE,
-                    net.minecraft.sounds.SoundSource.HOSTILE, 1.2F, 1.4F);
+            level.playSound(null, humanoid.blockPosition(), SoundEvents.GENERIC_EXPLODE,
+                    SoundSource.HOSTILE, 1.2F, 1.4F);
             BURST_FUSE.put(humanoid.getId(), BURST_FUSE_TICKS);
-            ReturnCapsuleMod.LOGGER.info("[skill] grenade burst {} x{}", humanoid.getName().getString(), points.size());
             return;
         }
         int fuse = BURST_FUSE.getOrDefault(humanoid.getId(), 0) - 1;
@@ -123,11 +128,11 @@ public final class HumanoidSkills {
         if (!(humanoid.level() instanceof ServerLevel level)) {
             return;
         }
-        level.explode(null, point.x, point.y, point.z, (float) BLAST_RADIUS, net.minecraft.world.level.Level.ExplosionInteraction.NONE);
-        net.minecraft.world.damagesource.DamageSource source = com.curiats.returncapsule.util.TrueDamage
+        level.explode(null, point.x, point.y, point.z, (float) BLAST_RADIUS, Level.ExplosionInteraction.NONE);
+        DamageSource source = TrueDamage
                 .boom(level, humanoid, humanoid);
         for (LivingEntity other : level.getEntitiesOfClass(LivingEntity.class,
-                new net.minecraft.world.phys.AABB(point, point).inflate(BLAST_RADIUS))) {
+                new AABB(point, point).inflate(BLAST_RADIUS))) {
             if (!other.isAlive()) {
                 continue;
             }
@@ -234,8 +239,6 @@ public final class HumanoidSkills {
             mark.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0, false, false));
             INCOMING.put(mark.getUUID(), level.getGameTime() + STRIKE_RESERVE_TICKS);
             level.playSound(null, humanoid.blockPosition(), ModSounds.MISSILE_LOCK.get(), SoundSource.PLAYERS, 1.4F, 1.0F);
-            ReturnCapsuleMod.LOGGER.info("[skill] cruise strike {} -> {} ({})",
-                    humanoid.getName().getString(), mark.getName().getString(), mark.getMaxHealth());
             return true;
         } catch (RuntimeException exception) {
             ReturnCapsuleMod.LOGGER.warn("[skill] cruise strike failed", exception);

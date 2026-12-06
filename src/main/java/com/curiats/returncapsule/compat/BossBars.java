@@ -1,13 +1,17 @@
 package com.curiats.returncapsule.compat;
 
-import net.minecraft.world.BossEvent;
-import net.minecraft.world.entity.Entity;
-
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
 
 public final class BossBars {
-    private static final java.util.Map<Class<?>, Boolean> CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Class<?>, Boolean> CACHE = new ConcurrentHashMap<>();
 
     private BossBars() {
     }
@@ -25,8 +29,8 @@ public final class BossBars {
 
     private static boolean scan(Entity entity) {
         Class<?> entityClass = entity.getClass();
-        if (net.minecraft.world.entity.boss.wither.WitherBoss.class.isAssignableFrom(entityClass)
-                || net.minecraft.world.entity.boss.enderdragon.EnderDragon.class.isAssignableFrom(entityClass)) {
+        if (WitherBoss.class.isAssignableFrom(entityClass)
+                || EnderDragon.class.isAssignableFrom(entityClass)) {
             return true;
         }
         Class<?> type = entityClass;

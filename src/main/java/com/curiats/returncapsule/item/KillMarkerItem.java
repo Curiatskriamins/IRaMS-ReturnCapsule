@@ -1,10 +1,23 @@
 package com.curiats.returncapsule.item;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import javax.annotation.Nullable;
+
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.entity.BoomEntity;
 import com.curiats.returncapsule.entity.fall.SuperBigCup;
 import com.curiats.returncapsule.registry.ModSounds;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -32,15 +45,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-
-import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
 
 public class KillMarkerItem extends Item {
     private static final int USE_DURATION = 72000;
@@ -97,11 +101,11 @@ public class KillMarkerItem extends Item {
 
     private static void fireInstant(ServerPlayer player, int count) {
         Level level = player.serverLevel();
-        Set<Double> reserved = new java.util.HashSet<>();
-        Set<UUID> excluded = new java.util.HashSet<>();
+        Set<Double> reserved = new HashSet<>();
+        Set<UUID> excluded = new HashSet<>();
         player.playNotifySound(ModSounds.MISSILE_LOCK.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         for (int i = 0; i < count; i++) {
-            Shot shot = resolveShot(player, level, java.util.Set.of());
+            Shot shot = resolveShot(player, level, Set.of());
             if (shot == null) {
                 break;
             }
@@ -159,7 +163,7 @@ public class KillMarkerItem extends Item {
             return;
         }
 
-        Shot shot = resolveShot(player, level, java.util.Set.of());
+        Shot shot = resolveShot(player, level, Set.of());
         if (shot == null) {
             return;
         }
@@ -198,7 +202,7 @@ public class KillMarkerItem extends Item {
     }
 
     private static Set<UUID> queued(Volley volley) {
-        Set<UUID> excluded = new java.util.HashSet<>();
+        Set<UUID> excluded = new HashSet<>();
         for (QueuedShot shot : volley.shots) {
             if (shot.entity() != null) {
                 excluded.add(shot.entity());
@@ -257,7 +261,7 @@ public class KillMarkerItem extends Item {
     private static int fireInterval(ServerPlayer player) {
         int interval = Math.max(1, Config.KILL_MARKER_INTERVAL_TICKS.get());
         int minimum = Math.max(1, Config.KILL_MARKER_MIN_SIMULATION_CHUNKS.get());
-        net.minecraft.server.MinecraftServer server = player.getServer();
+        MinecraftServer server = player.getServer();
         if (server == null) {
             return interval;
         }
@@ -281,7 +285,7 @@ public class KillMarkerItem extends Item {
             double playerDistance = Math.sqrt(player.distanceToSqr(point));
             controller = SuperBigCup.create(server, point, entity, angle, playerDistance,
                     player.position(), reservedAngles, server.random);
-            server.getChunkAt(net.minecraft.core.BlockPos.containing(controller.launchPoint()));
+            server.getChunkAt(BlockPos.containing(controller.launchPoint()));
             bomb = new BoomEntity(server, controller, player);
         } catch (RuntimeException exception) {
             ReturnCapsuleMod.LOGGER.warn("Failed to build a cruise bomb", exception);
@@ -356,7 +360,7 @@ public class KillMarkerItem extends Item {
 
     @Nullable
     private static Shot resolveShot(ServerPlayer player, Level level, Set<UUID> excluded) {
-        net.minecraft.server.MinecraftServer server = player.getServer();
+        MinecraftServer server = player.getServer();
         if (server == null) {
             return null;
         }
@@ -407,7 +411,7 @@ public class KillMarkerItem extends Item {
                 e -> e != player && e.isAlive() && !e.isSpectator() && e.isPickable()
                         && !excluded.contains(e.getUUID()))) {
             AABB box = entity.getBoundingBox();
-            java.util.Optional<Vec3> clip = box.clip(eye, rayEnd);
+            Optional<Vec3> clip = box.clip(eye, rayEnd);
             Vec3 point = clip.orElseGet(box::getCenter);
             Vec3 delta = point.subtract(eye);
             double distance = delta.length();

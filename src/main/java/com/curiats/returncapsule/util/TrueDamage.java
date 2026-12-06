@@ -1,5 +1,7 @@
 package com.curiats.returncapsule.util;
 
+import javax.annotation.Nullable;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -8,8 +10,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
-
-import javax.annotation.Nullable;
 
 public final class TrueDamage {
     public static final ResourceKey<DamageType> CAPSULE_IMPACT =
@@ -22,6 +22,8 @@ public final class TrueDamage {
             ResourceKey.create(Registries.DAMAGE_TYPE, ReturnCapsuleMod.id("standard_lock"));
     public static final ResourceKey<DamageType> STANDARD_REFLECT =
             ResourceKey.create(Registries.DAMAGE_TYPE, ReturnCapsuleMod.id("standard_reflect"));
+    public static final ResourceKey<DamageType> IRAMS =
+            ResourceKey.create(Registries.DAMAGE_TYPE, ReturnCapsuleMod.id("irms"));
     public static final ResourceKey<DamageType> STRUCTURAL_CORROSION =
             ResourceKey.create(Registries.DAMAGE_TYPE, ReturnCapsuleMod.id("structural_corrosion"));
 
@@ -43,6 +45,17 @@ public final class TrueDamage {
 
     public static DamageSource reflect(ServerLevel level, Entity direct, @Nullable Entity owner) {
         return source(level, STANDARD_REFLECT, direct, owner);
+    }
+
+    public static DamageSource irms(ServerLevel level, @Nullable Entity direct, @Nullable Entity owner) {
+        return source(level, IRAMS, direct, owner);
+    }
+
+    public static DamageSource neutralIrms(ServerLevel level) {
+        Holder<DamageType> holder = level.registryAccess()
+                .registryOrThrow(Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(IRAMS);
+        return new DamageSource(holder, null, null);
     }
 
     public static DamageSource corrosion(ServerLevel level, @Nullable Entity direct, @Nullable Entity owner) {

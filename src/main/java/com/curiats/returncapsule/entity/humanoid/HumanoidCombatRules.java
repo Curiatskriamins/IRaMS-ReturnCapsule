@@ -58,10 +58,10 @@ public final class HumanoidCombatRules {
     }
 
     private static boolean defendingPlayer(LivingEntity target) {
-        if (!(target instanceof net.minecraft.world.entity.Mob mob)) {
+        if (!(target instanceof Mob mob)) {
             return false;
         }
-        return mob.getTarget() instanceof net.minecraft.world.entity.player.Player;
+        return mob.getTarget() instanceof Player;
     }
 
     public static int tier(LivingEntity target) {

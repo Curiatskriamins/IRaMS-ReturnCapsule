@@ -1,6 +1,10 @@
 package com.curiats.returncapsule.client;
 
+import java.util.Locale;
+
+import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.event.InhibitorRemains;
+import com.curiats.returncapsule.item.AdvancedDaggerItem;
 import com.curiats.returncapsule.registry.ModItems;
 import com.curiats.returncapsule.util.Pets;
 import net.minecraft.client.Minecraft;
@@ -11,6 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -20,7 +25,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-@Mod.EventBusSubscriber(modid = com.curiats.returncapsule.ReturnCapsuleMod.MODID,
+@Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID,
         value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class InhibitorAimAssist {
     private static final float SWORD_YAW_STEP = 40.0F;
@@ -57,7 +62,7 @@ public final class InhibitorAimAssist {
         }
         ItemStack main = player.getMainHandItem();
         boolean usingBow = player.isUsingItem()
-                && (main.is(net.minecraft.world.item.Items.BOW) || main.is(net.minecraft.world.item.Items.CROSSBOW));
+                && (main.is(Items.BOW) || main.is(Items.CROSSBOW));
         if (usingBow) {
             LivingEntity target = findTarget(player, BOW_RANGE, true);
             if (target != null) {
@@ -67,8 +72,8 @@ public final class InhibitorAimAssist {
         }
         boolean sword = main.is(ModItems.STANDARD_ISSUE_SWORD.get());
         boolean gun = isGun(main);
-        boolean corrosionDagger = main.getItem() instanceof com.curiats.returncapsule.item.AdvancedDaggerItem
-                && com.curiats.returncapsule.item.AdvancedDaggerItem.corrosionMode(main);
+        boolean corrosionDagger = main.getItem() instanceof AdvancedDaggerItem
+                && AdvancedDaggerItem.corrosionMode(main);
         if (!sword && !gun && !corrosionDagger) {
             return;
         }
@@ -91,7 +96,7 @@ public final class InhibitorAimAssist {
             return false;
         }
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        return id != null && id.getNamespace().toLowerCase(java.util.Locale.ROOT).contains("tacz");
+        return id != null && id.getNamespace().toLowerCase(Locale.ROOT).contains("tacz");
     }
 
     private static Vec3 headPoint(LivingEntity target) {

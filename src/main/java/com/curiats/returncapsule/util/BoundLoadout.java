@@ -1,5 +1,10 @@
 package com.curiats.returncapsule.util;
 
+import java.util.UUID;
+
+import javax.annotation.Nullable;
+
+import com.curiats.returncapsule.block.SupplyCapsuleBlockEntity;
 import com.curiats.returncapsule.item.StandardIssueSwordItem;
 import com.curiats.returncapsule.registry.ModItems;
 import net.minecraft.nbt.CompoundTag;
@@ -7,10 +12,8 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-
-import javax.annotation.Nullable;
-import java.util.UUID;
 
 public final class BoundLoadout {
     public static final int SIZE = 5;
@@ -39,12 +42,12 @@ public final class BoundLoadout {
     }
 
     @Nullable
-    public static boolean isGranted(net.minecraft.world.entity.player.Player player) {
+    public static boolean isGranted(Player player) {
         return player.getPersistentData().getBoolean(TAG_GRANTED);
     }
 
-    public static boolean fillCapsule(com.curiats.returncapsule.block.SupplyCapsuleBlockEntity capsule,
-                                      net.minecraft.server.level.ServerPlayer player) {
+    public static boolean fillCapsule(SupplyCapsuleBlockEntity capsule,
+                                      ServerPlayer player) {
         ItemStack[] set = grant(player);
         if (set == null) {
             return false;
@@ -53,7 +56,7 @@ public final class BoundLoadout {
             capsule.setItem(slot, set[slot]);
         }
         capsule.setItem(set.length,
-                new ItemStack(com.curiats.returncapsule.registry.ModItems.STANDARD_STORAGE_ANCHOR.get()));
+                new ItemStack(ModItems.STANDARD_STORAGE_ANCHOR.get()));
         return true;
     }
 
@@ -144,7 +147,7 @@ public final class BoundLoadout {
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             if (isBoundTo(player.getInventory().getItem(slot), player)) {
                 ItemStack held = player.getInventory().getItem(slot);
-                if (held.is(com.curiats.returncapsule.registry.ModItems.STANDARD_ISSUE_SWORD.get())) {
+                if (held.is(ModItems.STANDARD_ISSUE_SWORD.get())) {
                     return;
                 }
             }

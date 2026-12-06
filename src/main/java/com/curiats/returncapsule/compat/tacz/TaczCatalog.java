@@ -1,13 +1,13 @@
 package com.curiats.returncapsule.compat.tacz;
 
-import com.curiats.returncapsule.ReturnCapsuleMod;
-import net.minecraft.resources.ResourceLocation;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import com.curiats.returncapsule.ReturnCapsuleMod;
+import net.minecraft.resources.ResourceLocation;
 
 public final class TaczCatalog {
     private static volatile Snapshot snapshot;
@@ -71,8 +71,6 @@ public final class TaczCatalog {
                 Collections.unmodifiableList(guns),
                 freeze(gunsByPack),
                 freeze(attachmentsByPack));
-        ReturnCapsuleMod.LOGGER.info("Indexed {} TaCZ guns across {} packs and {} attachment packs",
-                built.guns().size(), built.gunsByPack().size(), built.attachmentsByPack().size());
         return built;
     }
 

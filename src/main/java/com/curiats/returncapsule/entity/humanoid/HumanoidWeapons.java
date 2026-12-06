@@ -1,8 +1,12 @@
 package com.curiats.returncapsule.entity.humanoid;
 
-import com.curiats.returncapsule.Config;
+import java.util.Locale;
+import java.util.Map;
 
+import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.compat.tacz.TaczRifles;
+import com.curiats.returncapsule.item.StandardIssueSwordItem;
+import com.curiats.returncapsule.registry.ModItems;
 import com.google.common.collect.Multimap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
@@ -14,13 +18,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
-
-import java.util.Locale;
-import java.util.Map;
 import net.minecraftforge.registries.ForgeRegistries;
 
 public final class HumanoidWeapons {
@@ -47,7 +49,7 @@ public final class HumanoidWeapons {
         if (stack.isEmpty()) {
             return false;
         }
-        if (stack.getItem() instanceof net.minecraft.world.item.SwordItem) {
+        if (stack.getItem() instanceof SwordItem) {
             return true;
         }
         if (!stack.isDamageableItem()) {
@@ -58,11 +60,11 @@ public final class HumanoidWeapons {
     }
 
     public static ItemStack builtinSword() {
-        return com.curiats.returncapsule.item.StandardIssueSwordItem.createStack();
+        return StandardIssueSwordItem.createStack();
     }
 
     public static boolean isBuiltinSword(ItemStack stack) {
-        return stack.is(com.curiats.returncapsule.registry.ModItems.STANDARD_ISSUE_SWORD.get());
+        return stack.is(ModItems.STANDARD_ISSUE_SWORD.get());
     }
 
     public static boolean isShield(ItemStack stack) {

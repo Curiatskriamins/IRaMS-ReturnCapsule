@@ -1,10 +1,12 @@
 package com.curiats.returncapsule.compat.vehicle;
 
-import net.minecraft.world.phys.Vec3;
-
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+
+import net.minecraft.world.phys.Vec3;
 
 public final class VehicleAim {
     private static boolean resolved;
@@ -31,7 +33,7 @@ public final class VehicleAim {
             try {
                 Object value = worldRot.invoke(unit);
                 if (value != null) {
-                    java.lang.reflect.Field yField = value.getClass().getField("y");
+                    Field yField = value.getClass().getField("y");
                     return yField.getFloat(value);
                 }
             } catch (ReflectiveOperationException | RuntimeException ignored) {
@@ -61,7 +63,7 @@ public final class VehicleAim {
         }
         try {
             Object optional = getCurrentWeapon.invoke(unit);
-            if (!(optional instanceof java.util.Optional<?> present) || present.isEmpty()) {
+            if (!(optional instanceof Optional<?> present) || present.isEmpty()) {
                 return fallback;
             }
             Object weapon = present.get();
@@ -124,7 +126,7 @@ public final class VehicleAim {
             if (!(seats instanceof List<?> list)) {
                 return List.of();
             }
-            List<Object> units = new java.util.ArrayList<>();
+            List<Object> units = new ArrayList<>();
             for (Object seat : list) {
                 Object unit = partUnitField.get(seat);
                 if (unit != null) {

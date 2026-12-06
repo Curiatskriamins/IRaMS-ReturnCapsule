@@ -1,17 +1,19 @@
 package com.curiats.returncapsule.compat.ragdoll;
 
-import com.curiats.returncapsule.ReturnCapsuleMod;
-import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
-import com.curiats.returncapsule.network.ModNetwork;
-import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.fml.ModList;
-
-import javax.annotation.Nullable;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+
+import javax.annotation.Nullable;
+
+import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.client.HumanoidImpactDetector;
+import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
+import com.curiats.returncapsule.network.ModNetwork;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.fml.ModList;
 
 public final class RagdollReactions {
     public static final String MOD_ID = "ragdollified";
@@ -117,12 +119,11 @@ public final class RagdollReactions {
                     ModNetwork.sendRagdollEnd(humanoid.getId(), torso);
                 }
                 api.remove().invoke(null, api.entityId().invoke(handle));
-                com.curiats.returncapsule.client.HumanoidImpactDetector.reset(humanoid.getId());
+                HumanoidImpactDetector.reset(humanoid.getId());
             }
             api.setHidden().invoke(null, humanoid.getId(), false);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
-            ReturnCapsuleMod.LOGGER.debug("ragdoll end failed: {}", exception.toString());
-        }
+            }
     }
 
     private static boolean exists(Api api, Object handle) {
@@ -156,8 +157,7 @@ public final class RagdollReactions {
                 resolved = true;
                 try {
                     api = Api.resolve();
-                    ReturnCapsuleMod.LOGGER.info("[humanoid] Ragdollified API bound={}", api != null);
-                } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
+                    } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
                     api = null;
                     ReturnCapsuleMod.LOGGER.warn(
                             "Ragdollified is installed but its API could not be bound; humanoids keep their death animation: {}",

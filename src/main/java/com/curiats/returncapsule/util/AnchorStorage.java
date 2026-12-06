@@ -1,9 +1,11 @@
 package com.curiats.returncapsule.util;
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.entity.humanoid.HumanoidWeapons;
 import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
 import com.curiats.returncapsule.item.StandardIssueSwordItem;
 import com.curiats.returncapsule.registry.ModEntities;
+import com.curiats.returncapsule.registry.ModItems;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -33,12 +35,12 @@ public final class AnchorStorage {
     public static int storedTotal(ServerPlayer player) {
         int total = 0;
         for (ItemStack stack : player.getInventory().items) {
-            if (stack.is(com.curiats.returncapsule.registry.ModItems.STANDARD_STORAGE_ANCHOR.get())) {
+            if (stack.is(ModItems.STANDARD_STORAGE_ANCHOR.get())) {
                 total += count(stack);
             }
         }
         ItemStack offhand = player.getOffhandItem();
-        if (offhand.is(com.curiats.returncapsule.registry.ModItems.STANDARD_STORAGE_ANCHOR.get())) {
+        if (offhand.is(ModItems.STANDARD_STORAGE_ANCHOR.get())) {
             total += count(offhand);
         }
         return total;
@@ -47,7 +49,7 @@ public final class AnchorStorage {
     public static boolean store(ServerPlayer player, ItemStack anchor, NeutralHumanoid humanoid) {
         CompoundTag data = anchor.getOrCreateTag();
         if (data.getInt(TAG_COUNT) >= CAPACITY || humanoid.isRemoved() || humanoid.isPassenger()) {
-            ReturnCapsuleMod.LOGGER.info("[anchor] store refused: count={} removed={} passenger={}",
+            ReturnCapsuleMod.LOGGER.warn("[anchor] store refused: count={} removed={} passenger={}",
                     data.getInt(TAG_COUNT), humanoid.isRemoved(), humanoid.isPassenger());
             return false;
         }
@@ -60,10 +62,9 @@ public final class AnchorStorage {
         data.put(TAG_HUMANOIDS, humanoids);
         if (!humanoid.removeForStorage()) {
             data.putInt(TAG_COUNT, before);
-            ReturnCapsuleMod.LOGGER.info("[anchor] store refused: humanoid removal was blocked");
+            ReturnCapsuleMod.LOGGER.warn("[anchor] store refused: humanoid removal was blocked");
             return false;
         }
-        ReturnCapsuleMod.LOGGER.info("[anchor] stored humanoid, count={}", data.getInt(TAG_COUNT));
         resync(player);
         return true;
     }
@@ -98,7 +99,7 @@ public final class AnchorStorage {
         humanoid.setOwnerUUID(player.getUUID());
         humanoid.setItemInHand(InteractionHand.MAIN_HAND, StandardIssueSwordItem.createStack());
         humanoid.setItemInHand(InteractionHand.OFF_HAND,
-                com.curiats.returncapsule.entity.humanoid.HumanoidWeapons.builtinShield());
+                HumanoidWeapons.builtinShield());
         data.putInt(TAG_COUNT, Math.max(0, data.getInt(TAG_COUNT) - 1));
         data.putLong(TAG_READY, gameTime + RELEASE_COOLDOWN_TICKS);
         level.addFreshEntity(humanoid);

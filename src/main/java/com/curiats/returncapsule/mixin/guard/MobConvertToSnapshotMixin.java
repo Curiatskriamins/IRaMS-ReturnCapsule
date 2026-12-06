@@ -1,6 +1,4 @@
 package com.curiats.returncapsule.mixin.guard;
-import com.curiats.returncapsule.guard.conversion.ConversionGuard;
-
 
 import com.curiats.returncapsule.guard.conversion.ConversionGuard;
 import net.minecraft.world.entity.EntityType;

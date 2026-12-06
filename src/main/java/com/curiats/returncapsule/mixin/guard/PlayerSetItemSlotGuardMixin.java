@@ -1,7 +1,4 @@
 package com.curiats.returncapsule.mixin.guard;
-import com.curiats.returncapsule.guard.context.TickingContext;
-import com.curiats.returncapsule.guard.position.ForcedDisplacementGuard;
-
 
 import com.curiats.returncapsule.compat.PlayerEquipment;
 import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;

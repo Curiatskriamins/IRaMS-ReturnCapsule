@@ -2,6 +2,7 @@ package com.curiats.returncapsule.client;
 
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.entity.MannedCapsuleEntity;
 import com.curiats.returncapsule.registry.ModEffects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -43,7 +44,7 @@ public final class ClientShake {
                 ? soundAmplitude * (soundTicks / (float) SHAKE_TICKS)
                 : 0.0F;
         float amplitude = Math.max(effectAmplitude, soundAmplitudeNow);
-        if (player.getVehicle() instanceof com.curiats.returncapsule.entity.MannedCapsuleEntity capsule) {
+        if (player.getVehicle() instanceof MannedCapsuleEntity capsule) {
             double remaining = capsule.getY() - capsule.landingY();
             if (remaining > 10_800.0D && remaining < 120_000.0D) {
                 amplitude = Math.max(amplitude, 0.22F);

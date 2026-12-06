@@ -3,6 +3,7 @@ package com.curiats.returncapsule.registry;
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.block.SupplyCapsuleBlock;
 import com.curiats.returncapsule.block.CapsulePartBlock;
+import com.curiats.returncapsule.block.ControlConsoleBlock;
 import com.curiats.returncapsule.block.MannedCapsuleBlock;
 import com.curiats.returncapsule.block.TransportMarkerBlock;
 import net.minecraft.world.level.block.Block;
@@ -63,6 +64,15 @@ public final class ModBlocks {
                     .isSuffocating((state, level, pos) -> false)
                     .isViewBlocking((state, level, pos) -> false)
                     .pushReaction(PushReaction.BLOCK)));
+
+    public static final RegistryObject<ControlConsoleBlock> CONTROL_CONSOLE =
+            BLOCKS.register("control_console", () -> new ControlConsoleBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.METAL)
+                            .strength(5.0F, 6.0F)
+                            .requiresCorrectToolForDrops()
+                            .sound(SoundType.METAL)
+                            .noOcclusion()));
 
     private ModBlocks() {
     }

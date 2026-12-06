@@ -1,8 +1,11 @@
 package com.curiats.returncapsule.registry;
 
+import java.util.UUID;
+
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
@@ -12,8 +15,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
-
-import java.util.UUID;
 
 public final class ModEffects {
     public static final DeferredRegister<MobEffect> EFFECTS =
@@ -78,7 +79,7 @@ public final class ModEffects {
                     float damage = PURSUIT_TICK_DAMAGE;
                     entity.invulnerableTime = 0;
                     float before = entity.getHealth();
-                    net.minecraft.world.damagesource.DamageSource source = entity.damageSources().magic();
+                    DamageSource source = entity.damageSources().magic();
                     entity.hurt(source, damage);
                     if (entity.getHealth() >= before) {
                         entity.setHealth(Math.max(0.0F, before - damage));

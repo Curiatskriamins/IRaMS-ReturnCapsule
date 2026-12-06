@@ -1,6 +1,4 @@
 package com.curiats.returncapsule.guard.context;
-import com.curiats.returncapsule.guard.context.EffectTickContext;
-
 
 import net.minecraft.world.entity.LivingEntity;
 

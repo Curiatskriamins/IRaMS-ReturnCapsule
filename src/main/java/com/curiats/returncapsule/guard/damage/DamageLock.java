@@ -1,14 +1,12 @@
 package com.curiats.returncapsule.guard.damage;
-import com.curiats.returncapsule.guard.damage.DamageLock;
-import com.curiats.returncapsule.guard.damage.HealthAccess;
-
-
-import net.minecraft.world.entity.LivingEntity;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+
+import com.curiats.returncapsule.Config;
+import net.minecraft.world.entity.LivingEntity;
 
 public final class DamageLock {
     private static final float DECAY_PER_SECOND = 0.0F;
@@ -109,7 +107,7 @@ public final class DamageLock {
 
     public static float share() {
         try {
-            return com.curiats.returncapsule.Config.HUMANOID_SEAL_SHARE.get().floatValue();
+            return Config.HUMANOID_SEAL_SHARE.get().floatValue();
         } catch (RuntimeException exception) {
             return 0.03F;
         }

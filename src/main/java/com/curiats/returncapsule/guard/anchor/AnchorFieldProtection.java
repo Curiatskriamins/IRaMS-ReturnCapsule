@@ -1,5 +1,4 @@
 package com.curiats.returncapsule.guard.anchor;
-import com.curiats.returncapsule.guard.anchor.AnchorFieldProtection;
 import com.curiats.returncapsule.guard.context.TickingContext;
 
 
@@ -7,6 +6,7 @@ import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.util.AnchorField;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -16,6 +16,7 @@ import net.minecraftforge.event.entity.EntityMobGriefingEvent;
 import net.minecraftforge.event.entity.living.LivingDestroyBlockEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.ExplosionEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -39,7 +40,7 @@ public final class AnchorFieldProtection {
             return;
         }
         if (AnchorField.covers(level, entity.position())) {
-            event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+            event.setResult(Event.Result.DENY);
         }
     }
 
@@ -72,7 +73,7 @@ public final class AnchorFieldProtection {
             return;
         }
         Entity source = event.getExplosion().getDirectSourceEntity();
-        if (source instanceof net.minecraft.server.level.ServerPlayer player) {
+        if (source instanceof ServerPlayer player) {
             AABB own = AnchorField.heldArea(player);
             event.getAffectedBlocks().removeIf(pos -> AnchorField.covers(level, pos.getCenter())
                     && (own == null || !own.contains(pos.getCenter())));
@@ -90,7 +91,7 @@ public final class AnchorFieldProtection {
             return false;
         }
         if (breaker == null) {
-            breaker = com.curiats.returncapsule.guard.context.TickingContext.current();
+            breaker = TickingContext.current();
         }
         return breaker instanceof LivingEntity living && !isPlayerDriven(living);
     }
@@ -99,7 +100,7 @@ public final class AnchorFieldProtection {
         if (!(level instanceof ServerLevel server) || !AnchorField.covers(server, pos.getCenter())) {
             return false;
         }
-        Entity actor = com.curiats.returncapsule.guard.context.TickingContext.current();
+        Entity actor = TickingContext.current();
         return actor instanceof LivingEntity living && !isPlayerDriven(living);
     }
 

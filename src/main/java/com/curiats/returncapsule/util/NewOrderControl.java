@@ -1,7 +1,10 @@
 package com.curiats.returncapsule.util;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.curiats.returncapsule.registry.ModEffects;
-import com.curiats.returncapsule.registry.ModItems;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -9,10 +12,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 public final class NewOrderControl {
     private static final Map<UUID, Input> INPUTS = new ConcurrentHashMap<>();
@@ -35,8 +34,7 @@ public final class NewOrderControl {
     }
 
     public static boolean canControl(Player player, Mob mob) {
-        return mob.hasEffect(ModEffects.ORDER_MARK.get())
-                && player.getMainHandItem().is(ModItems.NEW_ORDER.get());
+        return mob.hasEffect(ModEffects.ORDER_MARK.get());
     }
 
     public static boolean isControlling(Player player, Mob mob) {
@@ -86,6 +84,7 @@ public final class NewOrderControl {
         }
         mob.getNavigation().stop();
         mob.setTarget(aimTarget(rider, mob));
+        NewOrderStorage.guardBrainTarget(mob);
 
         Input input = INPUTS.get(rider.getUUID());
         if (input == null || mob.tickCount - input.tick() > 5) {
@@ -98,35 +97,48 @@ public final class NewOrderControl {
 
         double forward = input.forward();
         double strafe = input.strafe();
-        if (Math.abs(forward) < 0.01D && Math.abs(strafe) < 0.01D) {
-            mob.getMoveControl().setWantedPosition(mob.getX(), mob.getY(), mob.getZ(), 0.0D);
-            return;
-        }
         double yaw = Math.toRadians(rider.getYRot());
         double dx = -Math.sin(yaw) * forward + Math.cos(yaw) * strafe;
         double dz = Math.cos(yaw) * forward + Math.sin(yaw) * strafe;
         double length = Math.sqrt(dx * dx + dz * dz);
         if (length > 1.0E-4D) {
-            dx = dx / length * 3.0D;
-            dz = dz / length * 3.0D;
+            dx /= length;
+            dz /= length;
+        }
+        boolean idle = Math.abs(forward) < 0.01D && Math.abs(strafe) < 0.01D;
+        boolean airborne = !mob.onGround() || mob.isNoGravity() || mob.isInWaterOrBubble();
+
+        if (idle) {
+            mob.getMoveControl().setWantedPosition(mob.getX(), mob.getY(), mob.getZ(), 0.0D);
+            if (airborne) {
+                mob.setDeltaMovement(mob.getDeltaMovement().scale(0.55D));
+                mob.hasImpulse = true;
+            }
+            return;
+        }
+        if (airborne) {
+            double speed = Math.max(0.14D, mob.getAttributeValue(Attributes.MOVEMENT_SPEED) * 2.2D);
+            double lift = -Math.sin(Math.toRadians(rider.getXRot()));
+            double vy = input.jump() ? 0.20D : lift * speed;
+            mob.setDeltaMovement(dx * speed, vy, dz * speed);
+            mob.hasImpulse = true;
+            mob.fallDistance = 0.0F;
+            return;
         }
         double speed = Math.max(0.6D, mob.getAttributeValue(Attributes.MOVEMENT_SPEED) * 8.0D);
-        mob.getMoveControl().setWantedPosition(mob.getX() + dx, mob.getY(), mob.getZ() + dz, speed);
+        mob.getMoveControl().setWantedPosition(mob.getX() + dx * 3.0D, mob.getY(), mob.getZ() + dz * 3.0D, speed);
 
         MoveState state = MOVE_STATE.get(mob.getUUID());
         boolean moved = state == null
                 || mob.distanceToSqr(state.x, mob.getY(), state.z) > 4.0E-4D;
-        int idle = moved || state == null ? 0 : state.idle() + 1;
-        MOVE_STATE.put(mob.getUUID(), new MoveState(mob.getX(), mob.getY(), mob.getZ(), idle));
-        if (idle > 8) {
+        int idleTicks = moved || state == null ? 0 : state.idle() + 1;
+        MOVE_STATE.put(mob.getUUID(), new MoveState(mob.getX(), mob.getY(), mob.getZ(), idleTicks));
+        if (idleTicks > 8) {
             double push = Math.max(0.08D, mob.getAttributeValue(Attributes.MOVEMENT_SPEED) * 1.6D);
-            double length2 = Math.sqrt(dx * dx + dz * dz);
-            if (length2 > 1.0E-4D) {
-                mob.setDeltaMovement(mob.getDeltaMovement().x + dx / length2 * push,
-                        mob.getDeltaMovement().y,
-                        mob.getDeltaMovement().z + dz / length2 * push);
-                mob.hasImpulse = true;
-            }
+            mob.setDeltaMovement(mob.getDeltaMovement().x + dx * push,
+                    mob.getDeltaMovement().y,
+                    mob.getDeltaMovement().z + dz * push);
+            mob.hasImpulse = true;
         }
         if (input.jump() && mob.onGround()) {
             mob.getJumpControl().jump();
@@ -145,7 +157,7 @@ public final class NewOrderControl {
                 rider.getBoundingBox().inflate(AIM_RADIUS))) {
             if (candidate == rider || candidate == mob || candidate instanceof Player
                     || NewOrderStorage.isSummon(candidate)
-                    || com.curiats.returncapsule.util.Pets.isPet(candidate)) {
+                    || Pets.isPet(candidate)) {
                 continue;
             }
             Vec3 relative = candidate.getEyePosition().subtract(eye);

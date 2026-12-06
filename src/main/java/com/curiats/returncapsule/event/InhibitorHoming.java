@@ -1,7 +1,9 @@
 package com.curiats.returncapsule.event;
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.util.Pets;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -50,7 +52,7 @@ public final class InhibitorHoming {
         double bestDistance = Double.MAX_VALUE;
         for (LivingEntity candidate : player.level().getEntitiesOfClass(LivingEntity.class, box)) {
             if (candidate == player || candidate.isDeadOrDying() || !(candidate instanceof Enemy)
-                    || com.curiats.returncapsule.util.Pets.isPet(candidate)
+                    || Pets.isPet(candidate)
                     || !player.hasLineOfSight(candidate)) {
                 continue;
             }
@@ -71,7 +73,7 @@ public final class InhibitorHoming {
         if (!data.hasUUID(TAG_TARGET) || arrow.level().isClientSide) {
             return;
         }
-        if (!(arrow.level() instanceof net.minecraft.server.level.ServerLevel level)) {
+        if (!(arrow.level() instanceof ServerLevel level)) {
             return;
         }
         Entity entity = level.getEntity(data.getUUID(TAG_TARGET));

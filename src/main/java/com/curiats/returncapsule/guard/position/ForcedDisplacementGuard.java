@@ -1,21 +1,29 @@
 package com.curiats.returncapsule.guard.position;
-import com.curiats.returncapsule.guard.context.TickingContext;
-import com.curiats.returncapsule.guard.position.ForcedDisplacementGuard;
 
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.compat.BossBars;
+import com.curiats.returncapsule.event.InhibitorRemains;
+import com.curiats.returncapsule.guard.context.TickingContext;
 import com.curiats.returncapsule.item.StandardStorageAnchorItem;
 import com.curiats.returncapsule.registry.ModEffects;
 import com.curiats.returncapsule.registry.ModItems;
-import com.curiats.returncapsule.guard.context.TickingContext;
+import com.curiats.returncapsule.util.Pets;
+import com.curiats.returncapsule.util.TrueDamage;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
@@ -23,6 +31,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityTeleportEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -32,12 +41,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
+import net.minecraftforge.registries.ForgeRegistries;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ForcedDisplacementGuard {
@@ -117,8 +121,7 @@ public final class ForcedDisplacementGuard {
 
     public static void debug(String message, Object... args) {
         if (Config.anchorGuardDebug()) {
-            ReturnCapsuleMod.LOGGER.info("[guard] " + message, args);
-        }
+            }
     }
 
     public static int report(CommandSourceStack source, ServerPlayer player) {
@@ -178,12 +181,12 @@ public final class ForcedDisplacementGuard {
     }
 
     public static void reflectDirect(LivingEntity victim, float loss) {
-        if (loss <= 0.0F || !(victim instanceof net.minecraft.world.entity.player.Player player)
-                || !com.curiats.returncapsule.event.InhibitorRemains.isActive(player)) {
+        if (loss <= 0.0F || !(victim instanceof Player player)
+                || !InhibitorRemains.isActive(player)) {
             return;
         }
         LivingEntity attacker = LAST_ATTACKER.get(victim.getUUID());
-        if (attacker instanceof net.minecraft.world.entity.player.Player) {
+        if (attacker instanceof Player) {
             return;
         }
         if (attacker == null || !attacker.isAlive() || attacker == victim) {
@@ -192,7 +195,7 @@ public final class ForcedDisplacementGuard {
         reflect(victim, attacker, attacker.damageSources().mobAttack(attacker), loss);
     }
 
-    private static void reflect(LivingEntity victim, LivingEntity attacker, net.minecraft.world.damagesource.DamageSource source,
+    private static void reflect(LivingEntity victim, LivingEntity attacker, DamageSource source,
                                 float amount) {
         if (!victim.isAlive() || !attacker.isAlive()) {
             return;
@@ -200,7 +203,7 @@ public final class ForcedDisplacementGuard {
 
         attacker.invulnerableTime = 0;
         if (victim.level() instanceof ServerLevel level) {
-            attacker.hurt(com.curiats.returncapsule.util.TrueDamage.neutralReflect(level),
+            attacker.hurt(TrueDamage.neutralReflect(level),
                     Math.max(amount, 0.1F));
         }
         if (attacker.isAlive() && attacker.getHealth() > attacker.getMaxHealth()) {
@@ -265,7 +268,7 @@ public final class ForcedDisplacementGuard {
             releaseFreeze(source);
             source.die(source.damageSources().generic());
             if (!source.isRemoved()) {
-                source.remove(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+                source.remove(Entity.RemovalReason.KILLED);
             }
         }
     }
@@ -277,14 +280,14 @@ public final class ForcedDisplacementGuard {
     }
 
     @SubscribeEvent
-    public static void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
-        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END
                 || event.getServer().getTickCount() % 20 != 0) {
             return;
         }
-        java.util.Iterator<java.util.Map.Entry<UUID, Long>> iterator = CONTROL_DEADLINE.entrySet().iterator();
+        Iterator<Map.Entry<UUID, Long>> iterator = CONTROL_DEADLINE.entrySet().iterator();
         while (iterator.hasNext()) {
-            java.util.Map.Entry<UUID, Long> entry = iterator.next();
+            Map.Entry<UUID, Long> entry = iterator.next();
             LivingEntity source = SOURCES.get(entry.getKey());
             if (source == null) {
                 iterator.remove();
@@ -314,7 +317,7 @@ public final class ForcedDisplacementGuard {
         LAST_ATTACKER.remove(id);
         GUARD_TICK.remove(id);
         GUARD_VALUE.remove(id);
-        com.curiats.returncapsule.util.Pets.forget(id);
+        Pets.forget(id);
         releaseFreeze(entity);
     }
 
@@ -330,7 +333,7 @@ public final class ForcedDisplacementGuard {
         FROZEN.remove(id);
         GUARD_TICK.remove(id);
         GUARD_VALUE.remove(id);
-        com.curiats.returncapsule.util.Pets.forget(id);
+        Pets.forget(id);
     }
 
     @SubscribeEvent
@@ -339,7 +342,7 @@ public final class ForcedDisplacementGuard {
         if (player.level().isClientSide) {
             return;
         }
-        var id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(event.getItemStack().getItem());
+        var id = ForgeRegistries.ITEMS.getKey(event.getItemStack().getItem());
         if (id != null && Config.anchorGuardWhitelisted(id.toString())) {
             WHITELIST_UNTIL.put(player.getUUID(), player.level().getGameTime() + 40L);
         }

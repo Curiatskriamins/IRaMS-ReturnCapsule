@@ -1,5 +1,11 @@
 package com.curiats.returncapsule.client.geo;
 
+import java.io.Reader;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -14,12 +20,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.slf4j.Logger;
-
-import java.io.Reader;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 public final class GeoModelLoader {
     private static final Logger LOGGER = ReturnCapsuleMod.LOGGER;
@@ -206,7 +206,7 @@ public final class GeoModelLoader {
         private final List<GeoFace> staticFaces = new ArrayList<>();
         private final List<GeoFace> lidFaces = new ArrayList<>();
         private final Vector3f lidShift = new Vector3f();
-        private final java.util.List<Float> markers = new java.util.ArrayList<>();
+        private final List<Float> markers = new ArrayList<>();
         private final Vector4f point = new Vector4f();
         private final Vector3f normal = new Vector3f();
         private float minX = Float.MAX_VALUE;
@@ -290,7 +290,7 @@ public final class GeoModelLoader {
             this.maxZ = Math.max(this.maxZ, z);
         }
 
-        private static float[] toArray(java.util.List<Float> values) {
+        private static float[] toArray(List<Float> values) {
             float[] out = new float[values.size()];
             for (int i = 0; i < out.length; i++) {
                 out[i] = values.get(i);
@@ -311,8 +311,6 @@ public final class GeoModelLoader {
                     (this.minZ + this.maxZ) * 0.5F,
                     this.lidShift.x, this.lidShift.y, this.lidShift.z,
                     toArray(this.markers), this.glow);
-            LOGGER.info("Loaded capsule geometry {}: {} root bone(s), {} face(s), height {} units",
-                    geo, rootCount, model.faceCount(), this.maxY - this.minY);
             return model;
         }
     }

@@ -1,18 +1,21 @@
 package com.curiats.returncapsule.compat;
 
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.Map;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.event.InhibitorRemains;
 import com.curiats.returncapsule.registry.ModItems;
 import com.curiats.returncapsule.util.PolycrystallineMatrixCore;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 
 public final class CuriosBridge {
     private static boolean initialized;
@@ -37,8 +40,7 @@ public final class CuriosBridge {
                 register.invoke(null, item, proxy);
             }
             initialized = true;
-            ReturnCapsuleMod.LOGGER.info("[curios] integration registered");
-        } catch (Throwable throwable) {
+            } catch (Throwable throwable) {
             ReturnCapsuleMod.LOGGER.warn("[inhibitor] Curios integration unavailable: {}", throwable.toString());
         }
     }
@@ -103,7 +105,7 @@ public final class CuriosBridge {
                 return;
             }
             for (Object arg : args) {
-                if (arg instanceof net.minecraft.world.entity.player.Player player) {
+                if (arg instanceof Player player) {
                     note(player);
                     return;
                 }
@@ -112,7 +114,7 @@ public final class CuriosBridge {
                 try {
                     Method entity = args[0].getClass().getMethod("entity");
                     Object value = entity.invoke(args[0]);
-                    if (value instanceof net.minecraft.world.entity.player.Player player) {
+                    if (value instanceof Player player) {
                         note(player);
                     }
                 } catch (ReflectiveOperationException ignored) {
@@ -120,7 +122,7 @@ public final class CuriosBridge {
             }
         }
 
-        private void note(net.minecraft.world.entity.player.Player player) {
+        private void note(Player player) {
             if (core) {
                 PolycrystallineMatrixCore.noteCurio(player);
             } else {
@@ -129,7 +131,7 @@ public final class CuriosBridge {
         }
     }
 
-    public static ItemStack findEquipped(net.minecraft.world.entity.player.Player player, Item item) {
+    public static ItemStack findEquipped(Player player, Item item) {
         if (player == null || !ModList.get().isLoaded("curios")) {
             return ItemStack.EMPTY;
         }
@@ -145,12 +147,12 @@ public final class CuriosBridge {
                 return ItemStack.EMPTY;
             }
             Class<?> inventory = Class.forName("top.theillusivec4.curios.api.type.capability.ICuriosItemHandler");
-            java.util.Map<?, ?> curios = (java.util.Map<?, ?>) inventory.getMethod("getCurios").invoke(handler);
+            Map<?, ?> curios = (Map<?, ?>) inventory.getMethod("getCurios").invoke(handler);
             Class<?> stacksHandler = Class.forName("top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler");
             Class<?> dynamic = Class.forName("top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler");
-            java.lang.reflect.Method getStacks = stacksHandler.getMethod("getStacks");
-            java.lang.reflect.Method getSlots = dynamic.getMethod("getSlots");
-            java.lang.reflect.Method getStack = dynamic.getMethod("getStackInSlot", int.class);
+            Method getStacks = stacksHandler.getMethod("getStacks");
+            Method getSlots = dynamic.getMethod("getSlots");
+            Method getStack = dynamic.getMethod("getStackInSlot", int.class);
             for (Object stacksHandlerValue : curios.values()) {
                 Object stacks = getStacks.invoke(stacksHandlerValue);
                 int slots = (Integer) getSlots.invoke(stacks);

@@ -1,5 +1,7 @@
 package com.curiats.returncapsule.block;
 
+import javax.annotation.Nullable;
+
 import com.curiats.returncapsule.entity.fall.CapsuleKind;
 import com.curiats.returncapsule.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
@@ -8,8 +10,6 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-
-import javax.annotation.Nullable;
 
 public final class CapsuleStructure {
     public static final int RADIUS = CapsuleKind.SUPPLY.radius();

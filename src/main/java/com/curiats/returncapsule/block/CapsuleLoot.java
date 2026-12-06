@@ -7,6 +7,8 @@ import com.curiats.returncapsule.loot.BulkCargo;
 import com.curiats.returncapsule.loot.Supplies;
 import com.curiats.returncapsule.loot.TieredLoot;
 import com.curiats.returncapsule.progress.SummonTier;
+import com.curiats.returncapsule.util.ItemInserter;
+import com.curiats.returncapsule.util.LootLimits;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -70,9 +72,9 @@ final class CapsuleLoot {
             if (TieredLoot.allowsGunLoot(this.owner.getTier()) && TaCZIntegration.isLoaded()) {
                 this.taczItems = TaCZIntegration.fill(this.owner, player.getRandom(), this.owner.getTier());
             }
-            com.curiats.returncapsule.util.ItemInserter.compact(this.owner);
+            ItemInserter.compact(this.owner);
             LootLayout.spread(this.owner, player.getRandom());
-            com.curiats.returncapsule.util.LootLimits.trimMusicDiscs(this.owner, 3);
+            LootLimits.trimMusicDiscs(this.owner, 3);
             this.owner.clearLootTable();
             this.phase = Phase.READY;
             this.owner.setChanged();

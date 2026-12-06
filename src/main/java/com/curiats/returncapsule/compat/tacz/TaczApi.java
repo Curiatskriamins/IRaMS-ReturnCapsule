@@ -1,12 +1,14 @@
 package com.curiats.returncapsule.compat.tacz;
 
-import com.curiats.returncapsule.ReturnCapsuleMod;
-import net.minecraft.resources.ResourceLocation;
-
 import java.lang.reflect.Method;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+
+import com.curiats.returncapsule.ReturnCapsuleMod;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 
 final class TaczApi {
     private static final String API_CLASS = "com.tacz.guns.api.TimelessAPI";
@@ -79,16 +81,16 @@ final class TaczApi {
     private static volatile Method installAttachment;
     private static volatile Method attachmentTypeOf;
 
-    static Object gunOrNull(net.minecraft.world.item.ItemStack stack) throws ReflectiveOperationException {
+    static Object gunOrNull(ItemStack stack) throws ReflectiveOperationException {
         if (gunOrNull == null) {
             Class<?> type = Class.forName(IGUN_CLASS);
-            gunOrNull = type.getMethod("getIGunOrNull", net.minecraft.world.item.ItemStack.class);
+            gunOrNull = type.getMethod("getIGunOrNull", ItemStack.class);
             allowAttachmentType = type.getMethod("allowAttachmentType",
-                    net.minecraft.world.item.ItemStack.class, Class.forName(ATTACHMENT_TYPE_CLASS));
+                    ItemStack.class, Class.forName(ATTACHMENT_TYPE_CLASS));
             allowAttachment = type.getMethod("allowAttachment",
-                    net.minecraft.world.item.ItemStack.class, net.minecraft.world.item.ItemStack.class);
+                    ItemStack.class, ItemStack.class);
             installAttachment = type.getMethod("installAttachment",
-                    net.minecraft.world.item.ItemStack.class, net.minecraft.world.item.ItemStack.class);
+                    ItemStack.class, ItemStack.class);
         }
         return gunOrNull.invoke(null, stack);
     }
@@ -102,7 +104,7 @@ final class TaczApi {
         }
     }
 
-    static boolean allowAttachment(Object gunHandle, net.minecraft.world.item.ItemStack attachment) {
+    static boolean allowAttachment(Object gunHandle, ItemStack attachment) {
         try {
             return allowAttachment != null && Boolean.TRUE.equals(allowAttachment.invoke(gunHandle, attachment));
         } catch (ReflectiveOperationException | RuntimeException exception) {
@@ -110,22 +112,21 @@ final class TaczApi {
         }
     }
 
-    static void installAttachment(Object gunHandle, net.minecraft.world.item.ItemStack gun,
-                                  net.minecraft.world.item.ItemStack attachment) {
+    static void installAttachment(Object gunHandle, ItemStack gun,
+                                  ItemStack attachment) {
         try {
             if (installAttachment != null) {
                 installAttachment.invoke(gunHandle, gun, attachment);
             }
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            ReturnCapsuleMod.LOGGER.debug("TaCZ refused an attachment: {}", exception.toString());
-        }
+            }
     }
 
-    static ResourceLocation attachedId(Object gunHandle, net.minecraft.world.item.ItemStack gun, Object type) {
+    static ResourceLocation attachedId(Object gunHandle, ItemStack gun, Object type) {
         try {
             if (getAttachmentId == null) {
                 getAttachmentId = Class.forName(IGUN_CLASS)
-                        .getMethod("getAttachmentId", net.minecraft.world.item.ItemStack.class,
+                        .getMethod("getAttachmentId", ItemStack.class,
                                 Class.forName(ATTACHMENT_TYPE_CLASS));
             }
             Object value = getAttachmentId.invoke(gunHandle, gun, type);
@@ -137,13 +138,13 @@ final class TaczApi {
 
     private static volatile Method getAttachmentId;
 
-    static Object attachmentType(net.minecraft.world.item.ItemStack attachment) {
+    static Object attachmentType(ItemStack attachment) {
         try {
             if (attachmentTypeOf == null) {
                 Class<?> type = Class.forName(IATTACHMENT_CLASS);
                 Class<?> instance = Class.forName("com.tacz.guns.api.item.IAttachment");
-                Method orNull = instance.getMethod("getIAttachmentOrNull", net.minecraft.world.item.ItemStack.class);
-                attachmentTypeOf = instance.getMethod("getType", net.minecraft.world.item.ItemStack.class);
+                Method orNull = instance.getMethod("getIAttachmentOrNull", ItemStack.class);
+                attachmentTypeOf = instance.getMethod("getType", ItemStack.class);
                 handleLookup = orNull;
             }
             Object handle = handleLookup.invoke(null, attachment);
@@ -191,7 +192,7 @@ final class TaczApi {
             return "";
         }
         try {
-            return String.valueOf(accessors.type().invoke(index)).toLowerCase(java.util.Locale.ROOT);
+            return String.valueOf(accessors.type().invoke(index)).toLowerCase(Locale.ROOT);
         } catch (ReflectiveOperationException | RuntimeException exception) {
             return "";
         }
@@ -228,7 +229,7 @@ final class TaczApi {
         }
         try {
             Object bullet = null;
-            for (java.lang.reflect.Method method : gunData.getClass().getMethods()) {
+            for (Method method : gunData.getClass().getMethods()) {
                 if (method.getName().equals("getBulletData") && method.getParameterCount() == 0) {
                     try {
                         bullet = method.invoke(gunData);
@@ -250,7 +251,7 @@ final class TaczApi {
     }
 
     private static double number(Object owner, String name, double fallback) {
-        for (java.lang.reflect.Method method : owner.getClass().getMethods()) {
+        for (Method method : owner.getClass().getMethods()) {
             if (method.getName().equals(name) && method.getParameterCount() == 0) {
                 try {
                     Object value = method.invoke(owner);

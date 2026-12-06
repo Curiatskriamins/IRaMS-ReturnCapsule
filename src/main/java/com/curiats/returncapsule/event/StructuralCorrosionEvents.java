@@ -1,24 +1,35 @@
 package com.curiats.returncapsule.event;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.compat.BossBars;
 import com.curiats.returncapsule.registry.ModEffects;
+import com.curiats.returncapsule.util.Pets;
 import com.curiats.returncapsule.util.TrueDamage;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import net.minecraftforge.registries.ForgeRegistries;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class StructuralCorrosionEvents {
@@ -26,7 +37,7 @@ public final class StructuralCorrosionEvents {
 
     private static final String TAG_DRAINED = "returncapsule_corrosion_drained";
 
-    private static final java.util.UUID DRAIN_ID = java.util.UUID.fromString("c1a2e3f4-5b67-489a-9bcd-ef0123456789");
+    private static final UUID DRAIN_ID = UUID.fromString("c1a2e3f4-5b67-489a-9bcd-ef0123456789");
 
     private static final Map<UUID, Float> DRAINED = new ConcurrentHashMap<>();
 
@@ -41,7 +52,7 @@ public final class StructuralCorrosionEvents {
     }
 
     public static void applyCorrosionHit(ServerPlayer player, LivingEntity target) {
-        if (com.curiats.returncapsule.util.Pets.isPet(target)) {
+        if (Pets.isPet(target)) {
             return;
         }
         target.addEffect(new MobEffectInstance(ModEffects.STRUCTURAL_CORROSION.get(), DURATION_TICKS, 0, false, true, true));
@@ -63,17 +74,17 @@ public final class StructuralCorrosionEvents {
     }
 
     public static boolean canPin(LivingEntity entity) {
-        if (entity instanceof net.minecraft.world.entity.player.Player
-                || com.curiats.returncapsule.util.Pets.isPet(entity) || !corroded(entity)) {
+        if (entity instanceof Player
+                || Pets.isPet(entity) || !corroded(entity)) {
             return false;
         }
-        var id = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
-        return !com.curiats.returncapsule.compat.BossBars.hasBar(entity)
-                && (id == null || !com.curiats.returncapsule.Config.anchorGuardBoss(id.toString()));
+        var id = ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
+        return !BossBars.hasBar(entity)
+                && (id == null || !Config.anchorGuardBoss(id.toString()));
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onLivingTick(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event) {
+    public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         LivingEntity living = event.getEntity();
         if (living.level().isClientSide) {
             return;
@@ -96,9 +107,9 @@ public final class StructuralCorrosionEvents {
             living.setPos(anchor[0], anchor[1], anchor[2]);
         }
         if (living.getDeltaMovement().lengthSqr() > 1.0E-6D) {
-            living.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            living.setDeltaMovement(Vec3.ZERO);
         }
-        if (living instanceof net.minecraft.world.entity.Mob mob) {
+        if (living instanceof Mob mob) {
             mob.getNavigation().stop();
         }
     }
@@ -117,9 +128,9 @@ public final class StructuralCorrosionEvents {
         DRAINED.put(target.getUUID(), total);
         data.putFloat(TAG_DRAINED, total);
         attribute.removeModifier(DRAIN_ID);
-        attribute.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+        attribute.addPermanentModifier(new AttributeModifier(
                 DRAIN_ID, "returncapsule:corrosion_drain", -total,
-                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+                AttributeModifier.Operation.ADDITION));
         if (target.getHealth() > target.getMaxHealth()) {
             target.setHealth(target.getMaxHealth());
         }
@@ -129,14 +140,14 @@ public final class StructuralCorrosionEvents {
     public static void onHurt(LivingHurtEvent event) {
         LivingEntity target = event.getEntity();
         if (target.level().isClientSide || REPLAYING.get() || DIRECT_STRIKE.get()
-                || !(target instanceof Enemy) || com.curiats.returncapsule.util.Pets.isPet(target)
+                || !(target instanceof Enemy) || Pets.isPet(target)
                 || !corroded(target)) {
             return;
         }
         if (event.getSource().is(TrueDamage.STRUCTURAL_CORROSION)) {
             return;
         }
-        if (com.curiats.returncapsule.util.Pets.isPet(target)) {
+        if (Pets.isPet(target)) {
             return;
         }
         float amount = event.getAmount();
@@ -162,8 +173,8 @@ public final class StructuralCorrosionEvents {
     @SubscribeEvent
     public static void onHeal(LivingHealEvent event) {
         LivingEntity entity = event.getEntity();
-        if (entity instanceof Enemy && !(entity instanceof net.minecraft.world.entity.player.Player)
-                && !com.curiats.returncapsule.util.Pets.isPet(entity) && corroded(entity)) {
+        if (entity instanceof Enemy && !(entity instanceof Player)
+                && !Pets.isPet(entity) && corroded(entity)) {
             event.setAmount(0.0F);
         }
     }
@@ -174,14 +185,14 @@ public final class StructuralCorrosionEvents {
     }
 
     @SubscribeEvent
-    public static void onDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+    public static void onDeath(LivingDeathEvent event) {
         LivingEntity living = event.getEntity();
         forget(living.getUUID());
         living.getPersistentData().remove(TAG_DRAINED);
     }
 
     @SubscribeEvent
-    public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         forget(event.getEntity().getUUID());
     }
 

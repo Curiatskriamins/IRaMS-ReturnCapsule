@@ -1,6 +1,10 @@
 package com.curiats.returncapsule.client;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
+import com.curiats.returncapsule.network.ModNetwork;
 import net.minecraft.world.phys.Vec3;
 
 public final class HumanoidImpactDetector {
@@ -10,9 +14,9 @@ public final class HumanoidImpactDetector {
     private static final double TELEPORT_GUARD = 3.0D;
     private static final int COOLDOWN_TICKS = 40;
 
-    private static final java.util.Map<Integer, Vec3> LAST_POSITION = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.Map<Integer, Vec3> LAST_VELOCITY = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.Map<Integer, Integer> COOLDOWN = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Integer, Vec3> LAST_POSITION = new ConcurrentHashMap<>();
+    private static final Map<Integer, Vec3> LAST_VELOCITY = new ConcurrentHashMap<>();
+    private static final Map<Integer, Integer> COOLDOWN = new ConcurrentHashMap<>();
 
     private HumanoidImpactDetector() {
     }
@@ -55,7 +59,7 @@ public final class HumanoidImpactDetector {
                 || (humanoid.fallDistance > 1.5F && positionJump > POSITION_JUMP);
         if (impact) {
             COOLDOWN.put(id, COOLDOWN_TICKS);
-            com.curiats.returncapsule.network.ModNetwork.sendRagdollStart(id);
+            ModNetwork.sendRagdollStart(id);
         }
     }
 }

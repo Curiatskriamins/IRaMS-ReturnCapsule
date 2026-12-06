@@ -1,6 +1,4 @@
 package com.curiats.returncapsule.guard.context;
-import com.curiats.returncapsule.guard.context.MobDespawnContext;
-
 
 public final class MobDespawnContext {
     private static int depth;

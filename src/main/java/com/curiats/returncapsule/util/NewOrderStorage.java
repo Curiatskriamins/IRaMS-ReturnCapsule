@@ -1,26 +1,47 @@
 package com.curiats.returncapsule.util;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.curiats.returncapsule.Config;
+import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.event.PolycrystallineMatrixCoreEvents;
 import com.curiats.returncapsule.guard.conversion.ConversionGuard;
+import com.curiats.returncapsule.guard.motion.FrozenDisplay;
+import com.curiats.returncapsule.registry.ModEffects;
 import com.curiats.returncapsule.registry.ModItems;
+import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.NeutralMob;
+import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 public final class NewOrderStorage {
 
@@ -46,34 +67,68 @@ public final class NewOrderStorage {
     private record OwnerTarget(UUID target, long tick) {
     }
 
-    private static final java.util.Set<String> RANDOM_EXCLUDED = java.util.Set.of(
+    private static final Set<String> RANDOM_EXCLUDED = Set.of(
             "minecraft:ender_dragon");
 
     private static final int MAX_SERIALIZED_CHARS = 65536;
 
     public static boolean isArchivable(LivingEntity entity) {
-        if (!(entity instanceof Mob)) {
+        if (!(entity instanceof Mob mob) || !isUsefulArchivedMob(mob)) {
+            return false;
+        }
+        if (entity instanceof NeutralHumanoid) {
             return false;
         }
         if (matchesArchivableWhitelist(entity.getType())) {
             return true;
         }
-        if (entity instanceof net.minecraft.world.entity.monster.Enemy) {
+        if (entity instanceof Enemy) {
             return true;
         }
-        if (entity.getType().getCategory() == net.minecraft.world.entity.MobCategory.MONSTER) {
+        if (entity.getType().getCategory() == MobCategory.MONSTER) {
             return true;
         }
-        return entity instanceof net.minecraft.world.entity.NeutralMob;
+        return entity instanceof NeutralMob;
     }
 
-    private static boolean matchesArchivableWhitelist(net.minecraft.world.entity.EntityType<?> type) {
+    /**
+     * An archived mob is meant to be released again and to fight for its owner, so
+     * creatures that cannot move or have no way to deal damage are rejected: they
+     * would only waste an archive slot and a summon.
+     */
+    public static boolean isUsefulArchivedMob(Mob mob) {
+        return canMove(mob) && canFight(mob);
+    }
+
+    private static boolean canMove(Mob mob) {
+        if (mob.isNoAi()) {
+            return false;
+        }
+        AttributeInstance speed = mob.getAttribute(Attributes.MOVEMENT_SPEED);
+        return speed != null && speed.getValue() > 0.0D;
+    }
+
+    private static boolean canFight(Mob mob) {
+        if (mob instanceof RangedAttackMob) {
+            return true;
+        }
+        AttributeInstance damage = mob.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (damage != null && damage.getValue() > 0.0D) {
+            return true;
+        }
+        if (mob instanceof Enemy || mob instanceof NeutralMob) {
+            return true;
+        }
+        return mob.getType().getCategory() == MobCategory.MONSTER;
+    }
+
+    private static boolean matchesArchivableWhitelist(EntityType<?> type) {
         ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(type);
         if (id == null) {
             return false;
         }
         try {
-            for (Object raw : com.curiats.returncapsule.Config.ARCHIVABLE_WHITELIST.get()) {
+            for (Object raw : Config.ARCHIVABLE_WHITELIST.get()) {
                 String entry = String.valueOf(raw).trim();
                 if (entry.isEmpty()) {
                     continue;
@@ -98,7 +153,7 @@ public final class NewOrderStorage {
         if (target == null || !(target instanceof Mob)
                 || !isArchivable(target)
                 || isExcluded(target.getType())
-                || com.curiats.returncapsule.guard.motion.FrozenDisplay.isDisplay(target)) {
+                || FrozenDisplay.isDisplay(target)) {
             return ItemStack.EMPTY;
         }
         ItemStack crystal = new ItemStack(ModItems.STORAGE_CRYSTAL.get());
@@ -112,7 +167,7 @@ public final class NewOrderStorage {
         try {
             full = target.saveWithoutId(new CompoundTag());
         } catch (Throwable throwable) {
-            com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info(
+            ReturnCapsuleMod.LOGGER.warn(
                     "[new_order] capture save threw for {}: {}", target.getType(), throwable.toString());
         }
         if (full != null) {
@@ -123,12 +178,12 @@ public final class NewOrderStorage {
             CompoundTag forge = full.getCompound("ForgeData");
             forge.remove(TAG_OWNER);
             forge.remove(TAG_SUMMON);
-            forge.remove(com.curiats.returncapsule.guard.motion.FrozenDisplay.TAG_DISPLAY);
+            forge.remove(FrozenDisplay.TAG_DISPLAY);
             full.put("ForgeData", forge);
             if (full.toString().length() <= MAX_SERIALIZED_CHARS) {
                 stored = full;
             } else {
-                com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info(
+                ReturnCapsuleMod.LOGGER.warn(
                         "[new_order] capture nbt too large for {} ({} chars), storing id only",
                         target.getType(), full.toString().length());
             }
@@ -136,8 +191,6 @@ public final class NewOrderStorage {
         data.put(TAG_ENTITY, stored);
         data.putString(TAG_NAME, target.getName().getString());
         data.putString(TAG_TYPE, type == null ? "" : type.toString());
-        com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info("[new_order] capture {} detailed={}",
-                target.getType(), stored.contains("Attributes") || stored.contains("HandItems"));
         return crystal;
     }
 
@@ -165,8 +218,134 @@ public final class NewOrderStorage {
     }
 
     public static boolean hasStored(ItemStack stack) {
+        if (!hasStoredData(stack)) {
+            return false;
+        }
+        return hasResolvableType(entityNbt(stack.getTag().getCompound(TAG_ENTITY)));
+    }
+
+    private static boolean hasResolvableType(CompoundTag entity) {
+        if (entity == null || entity.isEmpty()) {
+            return false;
+        }
+        ResourceLocation id = ResourceLocation.tryParse(entity.getString("id"));
+        return id != null && BuiltInRegistries.ENTITY_TYPE.containsKey(id);
+    }
+
+    public static boolean hasStoredData(ItemStack stack) {
         return stack.is(ModItems.STORAGE_CRYSTAL.get()) && stack.hasTag()
                 && stack.getTag().contains(TAG_ENTITY, CompoundTag.TAG_COMPOUND);
+    }
+
+    private static CompoundTag entityNbt(CompoundTag holder) {
+        if (holder == null || holder.isEmpty()) {
+            return new CompoundTag();
+        }
+        if (holder.contains(TAG_ENTITY, CompoundTag.TAG_COMPOUND)) {
+            return entityNbt(holder.getCompound(TAG_ENTITY));
+        }
+        if (holder.contains("nbt", CompoundTag.TAG_COMPOUND)) {
+            return holder.getCompound("nbt").copy();
+        }
+        return holder.copy();
+    }
+
+    private static CompoundTag wrapRecord(CompoundTag record) {
+        CompoundTag entity = entityNbt(record);
+        if (entity.isEmpty()) {
+            return null;
+        }
+        String type = record.getString("type");
+        if (type.isEmpty()) {
+            type = entity.getString("id");
+        }
+        if (type.isEmpty()) {
+            return null;
+        }
+        entity.putString("id", type);
+        CompoundTag wrapped = new CompoundTag();
+        wrapped.putString("type", type);
+        wrapped.put("nbt", entity);
+        return wrapped;
+    }
+
+    private static String displayName(String typeId) {
+        if (typeId == null || typeId.isEmpty()) {
+            return "";
+        }
+        ResourceLocation id = ResourceLocation.tryParse(typeId);
+        if (id == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {
+            return typeId;
+        }
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(id);
+        return type == null ? typeId : type.getDescription().getString();
+    }
+
+    public static Component storedDisplayName(ItemStack stack) {
+        if (!hasStoredData(stack)) {
+            return null;
+        }
+        CompoundTag entity = entityNbt(stack.getTag().getCompound(TAG_ENTITY));
+        return describe(entity, stack.getTag().getString(TAG_NAME));
+    }
+
+    public static Component recordDisplayName(CompoundTag record) {
+        if (record == null || record.isEmpty()) {
+            return null;
+        }
+        CompoundTag entity = entityNbt(record);
+        return describe(entity, record.getString(TAG_NAME));
+    }
+
+    private static Component describe(CompoundTag entity, String fallback) {
+        String custom = entity.getString("CustomName");
+        if (!custom.isEmpty()) {
+            return Component.literal(custom);
+        }
+        ResourceLocation id = ResourceLocation.tryParse(entity.getString("id"));
+        EntityType<?> type = id != null && BuiltInRegistries.ENTITY_TYPE.containsKey(id)
+                ? BuiltInRegistries.ENTITY_TYPE.get(id) : null;
+        if (type != null) {
+            Component description = type.getDescription();
+            if (!isKey(description.getString(), description)) {
+                return description;
+            }
+        }
+        String stored = fallback == null ? "" : fallback.trim();
+        if (!stored.isEmpty() && !looksLikeKey(stored)) {
+            return Component.literal(stored);
+        }
+        if (id != null) {
+            return Component.literal(humanize(id.getPath()));
+        }
+        return stored.isEmpty() ? null : Component.literal(stored);
+    }
+
+    private static boolean isKey(String text, Component source) {
+        if (source.getContents() instanceof TranslatableContents translatable
+                && translatable.getKey().equals(text)) {
+            return true;
+        }
+        return looksLikeKey(text);
+    }
+
+    private static boolean looksLikeKey(String text) {
+        return text.indexOf('.') >= 0 && text.indexOf(' ') < 0;
+    }
+
+    private static String humanize(String path) {
+        String[] parts = path.split("_");
+        StringBuilder builder = new StringBuilder();
+        for (String part : parts) {
+            if (part.isEmpty()) {
+                continue;
+            }
+            if (builder.length() > 0) {
+                builder.append(' ');
+            }
+            builder.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+        }
+        return builder.toString();
     }
 
     public static boolean canUse(ItemStack stack) {
@@ -183,36 +362,86 @@ public final class NewOrderStorage {
         return entity != null && entity.getPersistentData().getBoolean(TAG_SPECIAL);
     }
 
-    public static void addSpecialRecord(ServerPlayer player, CompoundTag record) {
-        if (player == null || record == null) {
-            return;
+    public static ItemStack crystalFromRecord(CompoundTag record) {
+        if (record == null || record.isEmpty()) {
+            return ItemStack.EMPTY;
         }
-        CompoundTag data = player.getPersistentData();
-        net.minecraft.nbt.ListTag list = data.getList(TAG_SPECIAL_ARCHIVE, net.minecraft.nbt.Tag.TAG_COMPOUND);
-        list.add(record.copy());
-        while (list.size() > MAX_SPECIAL_RECORDS) {
-            list.remove(0);
+        CompoundTag entity = entityNbt(record);
+        if (entity.isEmpty()) {
+            return ItemStack.EMPTY;
         }
-        data.put(TAG_SPECIAL_ARCHIVE, list);
+        String type = record.getString("type");
+        if (!entity.contains("id") && !type.isEmpty()) {
+            entity.putString("id", type);
+        }
+        String id = entity.getString("id");
+        if (id.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack crystal =
+                new ItemStack(ModItems.STORAGE_CRYSTAL.get());
+        CompoundTag tag = crystal.getOrCreateTag();
+        tag.put(TAG_ENTITY, entity);
+        tag.putString(TAG_TYPE, id);
+        tag.putString(TAG_NAME, "");
+        return crystal;
     }
 
-    public static CompoundTag takeSpecialRecord(ServerPlayer player) {
+    public static String specialRecordName(CompoundTag record) {
+        if (record == null || record.isEmpty()) {
+            return "";
+        }
+        return displayName(entityNbt(record).getString("id"));
+    }
+
+    public static ItemStack findNewOrderStack(Player player) {
         if (player == null) {
+            return ItemStack.EMPTY;
+        }
+        for (ItemStack stack : player.getInventory().items) {
+            if (stack.is(ModItems.NEW_ORDER.get())) {
+                return stack;
+            }
+        }
+        ItemStack offhand = player.getOffhandItem();
+        return offhand.is(ModItems.NEW_ORDER.get()) ? offhand : ItemStack.EMPTY;
+    }
+
+    public static boolean addSpecialRecord(ItemStack holder, CompoundTag record) {
+        if (holder == null || holder.isEmpty() || record == null) {
+            return false;
+        }
+        CompoundTag wrapped = wrapRecord(record);
+        if (wrapped == null) {
+            return false;
+        }
+        CompoundTag data = holder.getOrCreateTag();
+        if (data.contains(TAG_SPECIAL_ARCHIVE, Tag.TAG_COMPOUND)) {
+            return false;
+        }
+        data.put(TAG_SPECIAL_ARCHIVE, wrapped);
+        return true;
+    }
+
+    public static CompoundTag specialRecord(ItemStack holder) {
+        if (holder == null || !holder.hasTag()) {
             return null;
         }
-        CompoundTag data = player.getPersistentData();
-        net.minecraft.nbt.ListTag list = data.getList(TAG_SPECIAL_ARCHIVE, net.minecraft.nbt.Tag.TAG_COMPOUND);
-        if (list.isEmpty()) {
+        CompoundTag data = holder.getTag();
+        if (!data.contains(TAG_SPECIAL_ARCHIVE, Tag.TAG_COMPOUND)) {
             return null;
         }
-        CompoundTag record = list.getCompound(0).copy();
-        list.remove(0);
-        data.put(TAG_SPECIAL_ARCHIVE, list);
-        return record;
+        return data.getCompound(TAG_SPECIAL_ARCHIVE).copy();
+    }
+
+    public static void clearSpecialRecord(ItemStack holder) {
+        if (holder != null && holder.hasTag()) {
+            holder.getTag().remove(TAG_SPECIAL_ARCHIVE);
+        }
     }
 
     public static String storedName(ItemStack stack) {
-        if (!hasStored(stack)) {
+        if (!hasStoredData(stack)) {
             return "";
         }
         return stack.getTag().getString(TAG_NAME);
@@ -269,7 +498,7 @@ public final class NewOrderStorage {
         for (ServerLevel level : server.getServer().getAllLevels()) {
             for (Entity entity : level.getAllEntities()) {
                 if (!entity.isAlive() || entity.isRemoved()
-                        || com.curiats.returncapsule.guard.motion.FrozenDisplay.isDisplay(entity)) {
+                        || FrozenDisplay.isDisplay(entity)) {
                     continue;
                 }
                 if (isSummon(entity) && !isTemporary(entity) && player.getUUID().equals(ownerOf(entity))) {
@@ -302,9 +531,12 @@ public final class NewOrderStorage {
         if (findActive(player) != null) {
             return null;
         }
-        CompoundTag saved = record.getCompound("nbt").copy();
+        CompoundTag saved = entityNbt(record);
         if (!saved.contains("id") && !record.getString("type").isEmpty()) {
             saved.putString("id", record.getString("type"));
+        }
+        if (saved.getString("id").isEmpty()) {
+            return null;
         }
         sanitize(saved);
         Entity entity = loadSaved(saved, level);
@@ -322,17 +554,17 @@ public final class NewOrderStorage {
         if (current != null) {
             return null;
         }
-        List<net.minecraft.world.entity.EntityType<?>> types = new ArrayList<>();
-        for (net.minecraft.world.entity.EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
+        List<EntityType<?>> types = new ArrayList<>();
+        for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
             if (type == null || type == EntityType.PLAYER
-                    || type.getCategory() == net.minecraft.world.entity.MobCategory.MISC
+                    || type.getCategory() == MobCategory.MISC
                     || isExcluded(type)) {
                 continue;
             }
             types.add(type);
         }
         for (int attempt = 0; attempt < 24 && !types.isEmpty(); attempt++) {
-            net.minecraft.world.entity.EntityType<?> type = types.remove(level.random.nextInt(types.size()));
+            EntityType<?> type = types.remove(level.random.nextInt(types.size()));
             Entity created;
             try {
                 created = type.create(level);
@@ -349,19 +581,13 @@ public final class NewOrderStorage {
             if (summoned != null) {
                 return summoned;
             }
-            if (Config.ANCHOR_GUARD_DEBUG.get()) {
-                com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info("[new_order] random summon failed for {}",
-                        BuiltInRegistries.ENTITY_TYPE.getKey(type));
-            }
-            com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info("[new_order] candidate failed {} attempt={}",
-                    BuiltInRegistries.ENTITY_TYPE.getKey(type), attempt);
         }
-        com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info("[new_order] summonRandom gave up, pool={}",
+        ReturnCapsuleMod.LOGGER.warn("[new_order] summonRandom gave up, pool={}",
                 types.size());
         return null;
     }
 
-    public static boolean isExcluded(net.minecraft.world.entity.EntityType<?> type) {
+    public static boolean isExcluded(EntityType<?> type) {
         ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(type);
         return id != null && RANDOM_EXCLUDED.contains(id.toString());
     }
@@ -387,7 +613,7 @@ public final class NewOrderStorage {
             added[0] = false;
         }
         if (!added[0] || mob.isRemoved()) {
-            com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info("[new_order] register {} added={} removed={}",
+            ReturnCapsuleMod.LOGGER.warn("[new_order] register {} added={} removed={}",
                     mob.getType(), added[0], mob.isRemoved());
             return null;
         }
@@ -408,36 +634,36 @@ public final class NewOrderStorage {
 
     public static void clearMark(ServerPlayer player) {
         if (player != null) {
-            player.removeEffect(com.curiats.returncapsule.registry.ModEffects.ORDER_MARK.get());
+            player.removeEffect(ModEffects.ORDER_MARK.get());
         }
     }
 
     private static void applyMark(LivingEntity entity) {
-        net.minecraft.world.effect.MobEffect effect =
-                com.curiats.returncapsule.registry.ModEffects.ORDER_MARK.get();
-        net.minecraft.world.effect.MobEffectInstance instance =
-                new net.minecraft.world.effect.MobEffectInstance(effect, -1, 0, false, false, false);
+        MobEffect effect =
+                ModEffects.ORDER_MARK.get();
+        MobEffectInstance instance =
+                new MobEffectInstance(effect, -1, 0, false, false, false);
         if (!entity.addEffect(instance)) {
-            entity.forceAddEffect(new net.minecraft.world.effect.MobEffectInstance(
+            entity.forceAddEffect(new MobEffectInstance(
                     effect, -1, 0, false, false, false), null);
         }
     }
 
     public static void syncMark(ServerLevel level, LivingEntity entity) {
-        net.minecraft.world.effect.MobEffectInstance instance =
-                entity.getEffect(com.curiats.returncapsule.registry.ModEffects.ORDER_MARK.get());
+        MobEffectInstance instance =
+                entity.getEffect(ModEffects.ORDER_MARK.get());
         if (instance != null) {
             syncMark(level, entity, instance);
         }
     }
 
     public static void syncMark(ServerLevel level, LivingEntity entity,
-                                net.minecraft.world.effect.MobEffectInstance instance) {
+                                MobEffectInstance instance) {
         if (instance == null) {
             return;
         }
-        net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket packet =
-                new net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket(
+        ClientboundUpdateMobEffectPacket packet =
+                new ClientboundUpdateMobEffectPacket(
                         entity.getId(), instance);
         for (ServerPlayer viewer : level.players()) {
             viewer.connection.send(packet);
@@ -445,26 +671,26 @@ public final class NewOrderStorage {
     }
 
     private static Entity loadSaved(CompoundTag saved, ServerLevel level) {
+        if (!hasResolvableType(saved)) {
+            return null;
+        }
         try {
             Entity loaded = EntityType.loadEntityRecursive(saved, level, created -> created);
             if (loaded != null) {
                 return loaded;
             }
-            com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info(
+            ReturnCapsuleMod.LOGGER.warn(
                     "[new_order] load returned null for {}", saved.getString("id"));
         } catch (Throwable throwable) {
-            com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info(
+            ReturnCapsuleMod.LOGGER.warn(
                     "[new_order] load threw for {}: {}", saved.getString("id"), throwable.toString());
         }
-        Entity fallback = createByType(saved, level);
-        com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info("[new_order] fallback for {} -> {}",
-                saved.getString("id"), fallback == null ? "null" : fallback.getType());
-        return fallback;
+        return createByType(saved, level);
     }
 
     private static Entity createByType(CompoundTag saved, ServerLevel level) {
         ResourceLocation id = ResourceLocation.tryParse(saved.getString("id"));
-        if (id == null) {
+        if (id == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {
             return null;
         }
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(id);
@@ -474,7 +700,7 @@ public final class NewOrderStorage {
         try {
             return type.create(level);
         } catch (Throwable throwable) {
-            com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info(
+            ReturnCapsuleMod.LOGGER.warn(
                     "[new_order] fallback create threw: {}", throwable.toString());
             return null;
         }
@@ -483,9 +709,6 @@ public final class NewOrderStorage {
     public static Entity summon(ServerPlayer player, ItemStack crystal, Vec3 pos) {
         boolean stored = hasStored(crystal);
         Entity active = findActive(player);
-        com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info(
-                "[new_order] summon stored={} serverLevel={} active={}",
-                stored, player.level() instanceof ServerLevel, active != null);
         if (!stored || !(player.level() instanceof ServerLevel level)) {
             return null;
         }
@@ -493,7 +716,7 @@ public final class NewOrderStorage {
             return null;
         }
         CompoundTag data = crystal.getTag();
-        CompoundTag saved = data.getCompound(TAG_ENTITY).copy();
+        CompoundTag saved = entityNbt(data.getCompound(TAG_ENTITY));
         Entity entity = spawnFromSaved(player, level, saved, pos);
         if (entity == null) {
             return null;
@@ -537,7 +760,7 @@ public final class NewOrderStorage {
             added[0] = false;
         }
         if (!added[0] || entity.isRemoved()) {
-            com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info(
+            ReturnCapsuleMod.LOGGER.warn(
                     "[new_order] summon add failed {} added={} removed={}",
                     entity.getType(), added[0], entity.isRemoved());
             return null;
@@ -545,6 +768,40 @@ public final class NewOrderStorage {
         return entity;
     }
 
+    public static void clearTarget(Mob mob) {
+        if (mob == null) {
+            return;
+        }
+        mob.setTarget(null);
+        try {
+            Brain<?> brain = mob.getBrain();
+            if (brain != null) {
+                brain.eraseMemory(MemoryModuleType.ATTACK_TARGET);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void guardBrainTarget(Mob mob) {
+        if (mob == null) {
+            return;
+        }
+        try {
+            Brain<?> brain = mob.getBrain();
+            if (brain == null) {
+                return;
+            }
+            LivingEntity target = brain.getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null);
+            if (target == null) {
+                return;
+            }
+            if (target instanceof Player || isSummon(target) || Pets.isPet(target)) {
+                brain.eraseMemory(MemoryModuleType.ATTACK_TARGET);
+                mob.setTarget(null);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
     public static void setDesiredTarget(Mob mob, LivingEntity target) {
         if (mob == null) {
             return;
@@ -585,7 +842,7 @@ public final class NewOrderStorage {
         if (!(owner.level() instanceof ServerLevel level) || crystal.isEmpty()) {
             return null;
         }
-        CompoundTag saved = crystal.getTag().getCompound(TAG_ENTITY).copy();
+        CompoundTag saved = entityNbt(crystal.getTag().getCompound(TAG_ENTITY));
         Entity entity = spawnFromSaved(owner, level, saved, pos);
         if (entity == null) {
             return null;
@@ -606,13 +863,31 @@ public final class NewOrderStorage {
         return entity == null ? 0L : entity.getPersistentData().getLong(TAG_TEMP_UNTIL);
     }
 
-    public static net.minecraft.nbt.CompoundTag takeRandomRecord(ServerPlayer player) {
-        net.minecraft.world.item.ItemStack core =
-                com.curiats.returncapsule.util.PolycrystallineMatrixCore.findActiveStack(player);
+    public static CompoundTag takeLastRecord(ServerPlayer player) {
+        if (player == null) {
+            return null;
+        }
+        ItemStack core =
+                PolycrystallineMatrixCore.findActiveStack(player);
         CompoundTag data = core.isEmpty() ? player.getPersistentData() : core.getOrCreateTag();
-        net.minecraft.nbt.ListTag list = data.getList(
-                com.curiats.returncapsule.event.PolycrystallineMatrixCoreEvents.TAG_RECORDS,
-                net.minecraft.nbt.Tag.TAG_COMPOUND);
+        ListTag list = data.getList(
+                PolycrystallineMatrixCoreEvents.TAG_RECORDS,
+                Tag.TAG_COMPOUND);
+        if (list.isEmpty()) {
+            return null;
+        }
+        CompoundTag record = list.getCompound(list.size() - 1).copy();
+        list.remove(list.size() - 1);
+        data.put(PolycrystallineMatrixCoreEvents.TAG_RECORDS, list);
+        return record;
+    }
+    public static CompoundTag takeRandomRecord(ServerPlayer player) {
+        ItemStack core =
+                PolycrystallineMatrixCore.findActiveStack(player);
+        CompoundTag data = core.isEmpty() ? player.getPersistentData() : core.getOrCreateTag();
+        ListTag list = data.getList(
+                PolycrystallineMatrixCoreEvents.TAG_RECORDS,
+                Tag.TAG_COMPOUND);
         if (list.isEmpty()) {
             return null;
         }
@@ -623,16 +898,16 @@ public final class NewOrderStorage {
         if (record == null) {
             return;
         }
-        net.minecraft.world.item.ItemStack core =
-                com.curiats.returncapsule.util.PolycrystallineMatrixCore.findActiveStack(player);
+        ItemStack core =
+                PolycrystallineMatrixCore.findActiveStack(player);
         CompoundTag data = core.isEmpty() ? player.getPersistentData() : core.getOrCreateTag();
-        net.minecraft.nbt.ListTag list = data.getList(
-                com.curiats.returncapsule.event.PolycrystallineMatrixCoreEvents.TAG_RECORDS,
-                net.minecraft.nbt.Tag.TAG_COMPOUND);
+        ListTag list = data.getList(
+                PolycrystallineMatrixCoreEvents.TAG_RECORDS,
+                Tag.TAG_COMPOUND);
         for (int index = 0; index < list.size(); index++) {
             if (list.getCompound(index).equals(record)) {
                 list.remove(index);
-                data.put(com.curiats.returncapsule.event.PolycrystallineMatrixCoreEvents.TAG_RECORDS, list);
+                data.put(PolycrystallineMatrixCoreEvents.TAG_RECORDS, list);
                 if (!core.isEmpty()) {
                     player.getInventory().setChanged();
                 }

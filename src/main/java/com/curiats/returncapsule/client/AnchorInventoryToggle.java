@@ -3,7 +3,10 @@ package com.curiats.returncapsule.client;
 import com.curiats.returncapsule.item.AdvancedDaggerItem;
 import com.curiats.returncapsule.item.StandardStorageAnchorItem;
 import com.curiats.returncapsule.network.ModNetwork;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
@@ -30,12 +33,12 @@ public final class AnchorInventoryToggle {
                 && !(stack.getItem() instanceof AdvancedDaggerItem)) {
             return;
         }
-        net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
+        Minecraft minecraft = Minecraft.getInstance();
         boolean dagger = stack.getItem() instanceof AdvancedDaggerItem;
-        boolean shift = net.minecraft.client.gui.screens.Screen.hasShiftDown();
+        boolean shift = Screen.hasShiftDown();
         if (dagger && shift && !(minecraft.player != null
                 && slot.container == minecraft.player.getInventory())) {
-            if (screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen) {
+            if (screen instanceof CreativeModeInventoryScreen) {
                 event.setCanceled(true);
                 return;
             }

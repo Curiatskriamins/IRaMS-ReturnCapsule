@@ -3,6 +3,7 @@ package com.curiats.returncapsule.loot;
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.progress.SummonTier;
 import com.curiats.returncapsule.util.ItemInserter;
+import com.curiats.returncapsule.util.LootLimits;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
@@ -24,8 +25,8 @@ public final class BulkCargo {
             }
             stack.setCount(Math.max(1, Math.min(1 + random.nextInt(tier.maxLootStack()),
                     stack.getMaxStackSize())));
-            if (com.curiats.returncapsule.util.LootLimits.isMusicDisc(stack)) {
-                int left = 3 - com.curiats.returncapsule.util.LootLimits.musicDiscCount(container);
+            if (LootLimits.isMusicDisc(stack)) {
+                int left = 3 - LootLimits.musicDiscCount(container);
                 if (left <= 0) {
                     continue;
                 }

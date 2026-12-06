@@ -1,18 +1,19 @@
 package com.curiats.returncapsule.compat.tacz;
 
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
-
-import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.LinkedHashSet;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.registries.ForgeRegistries;
 
 @SuppressWarnings({"removal"})
@@ -166,7 +167,7 @@ public final class TaczRifles {
     }
 
     private static Set<ResourceLocation> renderableGuns() {
-        if (!net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) {
+        if (!FMLEnvironment.dist.isClient()) {
             return Set.of();
         }
         try {
@@ -181,10 +182,8 @@ public final class TaczRifles {
                     ids.add(id);
                 }
             }
-            ReturnCapsuleMod.LOGGER.info("[humanoid] {} guns have client models", ids.size());
             return ids;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
-            ReturnCapsuleMod.LOGGER.debug("Client gun index unavailable: {}", exception.toString());
             return Set.of();
         }
     }
@@ -204,7 +203,7 @@ public final class TaczRifles {
     }
 
     public static ItemStack randomLongGun(RandomSource random) {
-        List<GunInfo> pool = new java.util.ArrayList<>();
+        List<GunInfo> pool = new ArrayList<>();
         for (GunInfo gun : serviceGuns()) {
             String type = gun.type().toLowerCase(Locale.ROOT);
             if (isLongSlot(type)) {
@@ -226,7 +225,7 @@ public final class TaczRifles {
             return ItemStack.EMPTY;
         }
 
-        List<GunInfo> rifles = new java.util.ArrayList<>();
+        List<GunInfo> rifles = new ArrayList<>();
         for (GunInfo gun : pool) {
             if (!isLongSlot(gun.type())) {
                 rifles.add(gun);
@@ -234,7 +233,7 @@ public final class TaczRifles {
         }
         List<GunInfo> byType = rifles.isEmpty() ? pool : rifles;
 
-        List<GunInfo> automatic = new java.util.ArrayList<>();
+        List<GunInfo> automatic = new ArrayList<>();
         for (GunInfo gun : byType) {
             if ("AUTO".equalsIgnoreCase(gun.fireMode())) {
                 automatic.add(gun);

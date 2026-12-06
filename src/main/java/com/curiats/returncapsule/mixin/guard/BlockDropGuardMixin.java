@@ -1,9 +1,8 @@
 package com.curiats.returncapsule.mixin.guard;
-import com.curiats.returncapsule.guard.anchor.AnchorFieldProtection;
-
 
 import com.curiats.returncapsule.guard.anchor.AnchorFieldProtection;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -25,7 +24,7 @@ public abstract class BlockDropGuardMixin {
     @Inject(method = "popResourceFromFace(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Lnet/minecraft/world/item/ItemStack;)V",
             at = @At("HEAD"), cancellable = true, require = 0)
     private static void returncapsule$guardPopResourceFromFace(Level level, BlockPos pos,
-                                                               net.minecraft.core.Direction direction, ItemStack stack,
+                                                               Direction direction, ItemStack stack,
                                                                CallbackInfo info) {
         if (AnchorFieldProtection.shouldSuppressDrop(level, pos)) {
             info.cancel();

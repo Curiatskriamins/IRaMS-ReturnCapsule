@@ -1,7 +1,16 @@
 package com.curiats.returncapsule.event;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.compat.BossBars;
+import com.curiats.returncapsule.util.NewOrderStorage;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -9,6 +18,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
@@ -23,13 +33,6 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SelfReplicationGuard {
@@ -51,22 +54,22 @@ public final class SelfReplicationGuard {
 
     private static final String TAG_LOADED_FROM_DISK = "returncapsule_replication_loaded";
 
-    private static final java.util.Set<net.minecraft.world.entity.MobSpawnType> LEGITIMATE_SPAWNS =
-            java.util.Set.of(
-                    net.minecraft.world.entity.MobSpawnType.NATURAL,
-                    net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION,
-                    net.minecraft.world.entity.MobSpawnType.SPAWNER,
-                    net.minecraft.world.entity.MobSpawnType.STRUCTURE,
-                    net.minecraft.world.entity.MobSpawnType.BREEDING,
-                    net.minecraft.world.entity.MobSpawnType.JOCKEY,
-                    net.minecraft.world.entity.MobSpawnType.EVENT,
-                    net.minecraft.world.entity.MobSpawnType.REINFORCEMENT,
-                    net.minecraft.world.entity.MobSpawnType.TRIGGERED,
-                    net.minecraft.world.entity.MobSpawnType.BUCKET,
-                    net.minecraft.world.entity.MobSpawnType.SPAWN_EGG,
-                    net.minecraft.world.entity.MobSpawnType.COMMAND,
-                    net.minecraft.world.entity.MobSpawnType.DISPENSER,
-                    net.minecraft.world.entity.MobSpawnType.PATROL);
+    private static final Set<MobSpawnType> LEGITIMATE_SPAWNS =
+            Set.of(
+                    MobSpawnType.NATURAL,
+                    MobSpawnType.CHUNK_GENERATION,
+                    MobSpawnType.SPAWNER,
+                    MobSpawnType.STRUCTURE,
+                    MobSpawnType.BREEDING,
+                    MobSpawnType.JOCKEY,
+                    MobSpawnType.EVENT,
+                    MobSpawnType.REINFORCEMENT,
+                    MobSpawnType.TRIGGERED,
+                    MobSpawnType.BUCKET,
+                    MobSpawnType.SPAWN_EGG,
+                    MobSpawnType.COMMAND,
+                    MobSpawnType.DISPENSER,
+                    MobSpawnType.PATROL);
 
     private record Point(ResourceKey<Level> dimension, Vec3 pos, EntityType<?> type, long tick) {
     }
@@ -85,7 +88,7 @@ public final class SelfReplicationGuard {
 
     private static final Map<Key, Long> SUPPRESSED = new ConcurrentHashMap<>();
 
-    private static final Map<UUID, net.minecraft.world.entity.MobSpawnType> SPAWN_TYPES = new ConcurrentHashMap<>();
+    private static final Map<UUID, MobSpawnType> SPAWN_TYPES = new ConcurrentHashMap<>();
 
     @SubscribeEvent
     public static void onFinalizeSpawn(MobSpawnEvent.FinalizeSpawn event) {
@@ -134,7 +137,7 @@ public final class SelfReplicationGuard {
             return;
         }
         UUID id = mob.getUUID();
-        net.minecraft.world.entity.MobSpawnType spawnType = SPAWN_TYPES.remove(id);
+        MobSpawnType spawnType = SPAWN_TYPES.remove(id);
         if (event.loadedFromDisk()) {
             mob.getPersistentData().putBoolean(TAG_LOADED_FROM_DISK, true);
             return;
@@ -173,7 +176,7 @@ public final class SelfReplicationGuard {
             combat.suspiciousAt.remove(mob.getType());
             SUPPRESSED.put(new Key(level.dimension(), mob.getType()), now + SUPPRESS_TICKS);
             event.setCanceled(true);
-            ReturnCapsuleMod.LOGGER.info("[replication] suppressed {} in {} (player={})",
+            ReturnCapsuleMod.LOGGER.warn("[replication] suppressed {} in {} (player={})",
                     mob.getType(), level.dimension().location(), owner.getName().getString());
         }
     }
@@ -230,7 +233,7 @@ public final class SelfReplicationGuard {
     }
 
     private static boolean isCandidate(Mob mob) {
-        if (com.curiats.returncapsule.util.NewOrderStorage.isSummon(mob)) {
+        if (NewOrderStorage.isSummon(mob)) {
             return false;
         }
         if (mob instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null) {

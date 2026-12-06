@@ -1,8 +1,13 @@
 package com.curiats.returncapsule.block;
 
+import javax.annotation.Nullable;
+
+import com.curiats.returncapsule.entity.fall.CapsuleKind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -33,8 +38,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import javax.annotation.Nullable;
-
 @SuppressWarnings({"this-escape",
         "deprecation"})
 public class SupplyCapsuleBlock extends BaseEntityBlock {
@@ -47,8 +50,8 @@ public class SupplyCapsuleBlock extends BaseEntityBlock {
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
-    protected com.curiats.returncapsule.entity.fall.CapsuleKind defaultKind() {
-        return com.curiats.returncapsule.entity.fall.CapsuleKind.SUPPLY;
+    protected CapsuleKind defaultKind() {
+        return CapsuleKind.SUPPLY;
     }
 
     @Override
@@ -74,8 +77,6 @@ public class SupplyCapsuleBlock extends BaseEntityBlock {
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
         super.onPlace(state, level, pos, oldState, isMoving);
         if (level instanceof ServerLevel server) {
-            com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info(
-                    "[capsule] placed {} at {} kind={}", state.getBlock(), pos, defaultKind());
             CapsuleStructure.placeParts(server, pos, defaultKind());
         }
     }
@@ -145,8 +146,8 @@ public class SupplyCapsuleBlock extends BaseEntityBlock {
     @Override
     public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (!level.isClientSide) {
-            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.METAL_BREAK,
-                    net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 0.8F);
+            level.playSound(null, pos, SoundEvents.METAL_BREAK,
+                    SoundSource.BLOCKS, 1.0F, 0.8F);
         }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof SupplyCapsuleBlockEntity capsule) {
             capsule.prepareLoot(player);

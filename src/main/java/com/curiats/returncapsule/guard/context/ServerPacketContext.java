@@ -1,6 +1,4 @@
 package com.curiats.returncapsule.guard.context;
-import com.curiats.returncapsule.guard.context.ServerPacketContext;
-
 
 public final class ServerPacketContext {
     private static int depth;

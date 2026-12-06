@@ -1,7 +1,10 @@
 package com.curiats.returncapsule.block;
 
+import javax.annotation.Nullable;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -15,12 +18,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-
-import javax.annotation.Nullable;
 
 @SuppressWarnings({"this-escape",
         "deprecation"})
@@ -120,7 +122,7 @@ public class CapsulePartBlock extends Block {
 
     @Override
     public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos,
-                                  net.minecraft.world.level.pathfinder.PathComputationType type) {
+                                  PathComputationType type) {
         return false;
     }
 
@@ -176,7 +178,7 @@ public class CapsulePartBlock extends Block {
             capsule.playerWillDestroy(level, main, mainState, player);
         } else if (blockEntity instanceof SupplyCapsuleBlockEntity container && level instanceof ServerLevel serverLevel) {
             container.ensureLootTable();
-            net.minecraft.world.Containers.dropContents(serverLevel, main, container);
+            Containers.dropContents(serverLevel, main, container);
             container.clearContent();
         }
         if (player != null && !player.isCreative() && level instanceof ServerLevel serverLevel) {

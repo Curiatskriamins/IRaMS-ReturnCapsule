@@ -1,9 +1,16 @@
 package com.curiats.returncapsule.guard.anchor;
-import com.curiats.returncapsule.guard.anchor.AnchorFieldEvents;
-import com.curiats.returncapsule.guard.effects.PlayerEquipmentEffects;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.guard.effects.PlayerEquipmentEffects;
 import com.curiats.returncapsule.util.AnchorField;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -21,14 +28,10 @@ import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingConversionEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.Iterator;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class AnchorFieldEvents {
@@ -61,7 +64,7 @@ public final class AnchorFieldEvents {
             return;
         }
         if (PlayerEquipmentEffects.isBlocked(instance)) {
-            event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+            event.setResult(Event.Result.DENY);
         }
     }
 
@@ -85,7 +88,7 @@ public final class AnchorFieldEvents {
 
         AnchorField.restoreLeftovers(server);
         for (ServerLevel level : server.getAllLevels()) {
-            java.util.List<ServerPlayer> anchors = new java.util.ArrayList<>();
+            List<ServerPlayer> anchors = new ArrayList<>();
             for (ServerPlayer player : level.players()) {
                 if (!player.isSpectator() && AnchorField.held(player)) {
                     anchors.add(player);
@@ -95,7 +98,7 @@ public final class AnchorFieldEvents {
                 continue;
             }
 
-            java.util.Set<Projectile> projectiles = new java.util.HashSet<>();
+            Set<Projectile> projectiles = new HashSet<>();
             for (ServerPlayer player : anchors) {
                 projectiles.addAll(level.getEntitiesOfClass(Projectile.class, AnchorField.area(player)));
             }

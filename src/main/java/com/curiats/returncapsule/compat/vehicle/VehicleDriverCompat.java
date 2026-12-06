@@ -1,5 +1,14 @@
 package com.curiats.returncapsule.compat.vehicle;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.entity.humanoid.HumanoidSight;
 import com.curiats.returncapsule.entity.humanoid.HumanoidTraversal;
@@ -18,15 +27,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 public final class VehicleDriverCompat {
     private static final String VEHICLE_CLASS = "org.ywzj.vehicle.entity.vehicle.AbstractVehicle";
@@ -51,6 +51,22 @@ public final class VehicleDriverCompat {
     private static final double MAX_SINK = 0.25D;
     private static final int STEER_HOLD = 6;
     private static final double STEER_HYSTERESIS = 12.0D;
+
+    private static final double YAW_ALIGN_TIGHT = 30.0D;
+
+    private static final double YAW_ALIGN_WIDE = 35.0D;
+
+    private static final double YAW_FORWARD_LIMIT = 55.0D;
+
+    private static final double YAW_RECOVER_LIMIT = 25.0D;
+
+    private static final double YAW_AIM_LIMIT = 50.0D;
+
+    private static final double YAW_PIVOT_DEADBAND = 4.0D;
+
+    private static final double OWNER_SEARCH_RADIUS = 256.0D;
+
+    private static final int FLANK_COOLDOWN_TICKS = 40;
     private static final int SAMPLE_TICKS = 20;
     private static final double SAMPLE_MIN_MOVE = 1.4D;
     private static final int RECOVER_TICKS = 40;
@@ -214,8 +230,7 @@ public final class VehicleDriverCompat {
             FLIGHTS.remove(vehicle.getId());
             drive(humanoid, vehicle, control);
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            ReturnCapsuleMod.LOGGER.debug("[drive] control failure", exception);
-        }
+            }
     }
 
     private static void drive(NeutralHumanoid humanoid, Entity vehicle, Object control)
@@ -282,7 +297,7 @@ public final class VehicleDriverCompat {
                     keep = ORDER_KEEP_RANGE;
                     distance = horizontalDistance(vehicle, spot);
                 } else {
-                    state.flankCooldown = 40;
+                    state.flankCooldown = FLANK_COOLDOWN_TICKS;
                 }
             }
             if (mode == Mode.IDLE) {
@@ -400,7 +415,7 @@ public final class VehicleDriverCompat {
         double speed = horizontalSpeed(vehicle);
 
         float aimHeading = headingTo(vehicle, aim.x, aim.z);
-        float checkHeading = absYaw > 30.0D ? aimHeading : vehicle.getYRot();
+        float checkHeading = absYaw > YAW_ALIGN_TIGHT ? aimHeading : vehicle.getYRot();
         double front = clearanceAhead(vehicle, checkHeading, PROBE_RANGE);
         double brakeDistance = Math.min(9.0D, speed * speed / 0.04D + vehicle.getBbWidth() * 0.5D + 1.0D);
         boolean blocked = front < Math.max(2.0D, brakeDistance);
@@ -416,7 +431,7 @@ public final class VehicleDriverCompat {
                 Vec3 right = new Vec3(-Math.cos(radians), 0.0D, -Math.sin(radians));
                 aim = aim.add(right.scale(offset));
                 forcedTurn = true;
-            } else if (!isTracked(vehicle) && absYaw > 35.0D && ground
+            } else if (!isTracked(vehicle) && absYaw > YAW_ALIGN_WIDE && ground
                     && front > vehicle.getBbWidth() * 0.5D + 0.5D) {
                 forcedTurn = true;
             } else {
@@ -445,7 +460,7 @@ public final class VehicleDriverCompat {
                 boolean frontRoom = clearanceAhead(vehicle, checkHeading, 3.0D) > 2.0D;
                 boolean rearRoom = rearUsable(vehicle);
                 if (isTracked(vehicle)) {
-                    forward = frontRoom && ground && absYaw < 55.0D;
+                    forward = frontRoom && ground && absYaw < YAW_FORWARD_LIMIT;
                     backward = false;
                 } else {
                     boolean reversePhase = (state.detourTicks / 15) % 2 == 0;
@@ -460,7 +475,7 @@ public final class VehicleDriverCompat {
 
         boolean pivot = false;
         if (!detour && state.recoverTicks <= 0 && isTracked(vehicle) && wantedForward
-                && (absYaw > 25.0D || blocked) && speed < 0.3D && !entity) {
+                && (absYaw > YAW_RECOVER_LIMIT || blocked) && speed < 0.3D && !entity) {
             forward = false;
             pivot = true;
             state.blockedTicks = 0;
@@ -571,7 +586,7 @@ public final class VehicleDriverCompat {
             desired = state.recoverSide;
         } else if (detour) {
             desired = state.detourSide;
-        } else if ((forward || backward || pivot) && absYaw > 4.0D) {
+        } else if ((forward || backward || pivot) && absYaw > YAW_PIVOT_DEADBAND) {
             desired = yawError < 0.0D ? -1 : 1;
             if (state.steerHold > 0 && desired != state.steerSide && absYaw < STEER_HYSTERESIS) {
                 desired = state.steerSide;
@@ -597,13 +612,7 @@ public final class VehicleDriverCompat {
         write(control, forward, backward, left, right, handbrake);
 
         if (humanoid.tickCount % 20 == 0 && LOGS.incrementAndGet() <= LOG_LIMIT) {
-            ReturnCapsuleMod.LOGGER.info(
-                    "[drive] {} mode={} target={} owner={} yaw={} dist={} front={} fwd={} back={} steer={} recover={} detour={} flank={} turn={} patrol={} blocked={} brake={} straight={}",
-                    vehicle.getType().toString(), mode, target != null, owner != null,
-                    format(yawError), format(distance), format(front), forward, backward, wheel,
-                    state.recoverTicks, state.detourTicks, state.flankTicks, state.turnBoostTicks,
-                    state.patrolTicks, blocked, handbrake, straightFollow);
-        }
+            }
     }
 
     private static void settle(State state) {
@@ -699,7 +708,7 @@ public final class VehicleDriverCompat {
     private static Vec3 laneBias(Entity vehicle, Vec3 aim) {
         Vec3 direction = new Vec3(aim.x - vehicle.getX(), 0.0D, aim.z - vehicle.getZ());
         double length = Math.sqrt(direction.x * direction.x + direction.z * direction.z);
-        if (length < 6.0D || Math.abs(yawErrorTo(vehicle, aim)) > 50.0D) {
+        if (length < 6.0D || Math.abs(yawErrorTo(vehicle, aim)) > YAW_AIM_LIMIT) {
             return aim;
         }
         direction = new Vec3(direction.x / length, 0.0D, direction.z / length);
@@ -808,7 +817,7 @@ public final class VehicleDriverCompat {
     }
 
     private static Player findOwner(NeutralHumanoid humanoid) {
-        Player near = humanoid.level().getNearestPlayer(humanoid, 256.0D);
+        Player near = humanoid.level().getNearestPlayer(humanoid, OWNER_SEARCH_RADIUS);
         if (near != null) {
             OWNERS.put(humanoid.getId(), near.getUUID());
             return near;
@@ -932,7 +941,7 @@ public final class VehicleDriverCompat {
         if (downField == null || yRotField == null) {
             return;
         }
-        Player owner = vehicle.level().getNearestPlayer(vehicle, 256.0D);
+        Player owner = vehicle.level().getNearestPlayer(vehicle, OWNER_SEARCH_RADIUS);
         if (--flight.enemyTicks <= 0) {
             flight.enemy = enemyVisibleFromSky(vehicle, owner);
             flight.enemyTicks = 10;

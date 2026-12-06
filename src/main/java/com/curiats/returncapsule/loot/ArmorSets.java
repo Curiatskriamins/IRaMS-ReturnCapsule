@@ -1,5 +1,12 @@
 package com.curiats.returncapsule.loot;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.progress.SummonTier;
 import com.curiats.returncapsule.util.ItemInserter;
@@ -14,13 +21,6 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.EnumMap;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Map;
 import net.minecraftforge.registries.ForgeRegistries;
 
 @SuppressWarnings({"deprecation"})
@@ -105,7 +105,6 @@ public final class ArmorSets {
                     power));
         }
         result.sort(Comparator.comparingInt(Set::power));
-        ReturnCapsuleMod.LOGGER.info("Indexed {} complete armour sets for capsule loot", result.size());
         return List.copyOf(result);
     }
 

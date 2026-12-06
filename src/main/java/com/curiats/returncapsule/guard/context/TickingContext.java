@@ -1,11 +1,9 @@
 package com.curiats.returncapsule.guard.context;
-import com.curiats.returncapsule.guard.context.TickingContext;
-
-
-import net.minecraft.world.entity.Entity;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+
+import net.minecraft.world.entity.Entity;
 
 public final class TickingContext {
     private static final ThreadLocal<Deque<Entity>> STACK = ThreadLocal.withInitial(ArrayDeque::new);

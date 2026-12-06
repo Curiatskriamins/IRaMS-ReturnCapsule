@@ -1,13 +1,22 @@
 package com.curiats.returncapsule.event;
 
+import java.util.UUID;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.util.NewOrderStorage;
 import com.curiats.returncapsule.util.PolycrystallineMatrixCore;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -28,17 +37,21 @@ public final class PolycrystallineMatrixCoreEvents {
         if (event.isCanceled() || event.getEntity().level().isClientSide) {
             return;
         }
-        if (!(event.getSource().getEntity() instanceof ServerPlayer player)
-                || !PolycrystallineMatrixCore.isActive(player)) {
+        ServerPlayer player = creditedPlayer(event);
+        if (player == null || !PolycrystallineMatrixCore.isActive(player)) {
             return;
         }
         LivingEntity victim = event.getEntity();
-        net.minecraft.resources.ResourceLocation type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+        ResourceLocation type = BuiltInRegistries.ENTITY_TYPE
                 .getKey(victim.getType());
         if (type == null) {
             return;
         }
-        if (com.curiats.returncapsule.util.NewOrderStorage.isExcluded(victim.getType())) {
+        if (NewOrderStorage.isExcluded(victim.getType())) {
+            return;
+        }
+        if (!(victim instanceof net.minecraft.world.entity.Mob mob)
+                || !NewOrderStorage.isArchivable(victim)) {
             return;
         }
         try {
@@ -46,14 +59,14 @@ public final class PolycrystallineMatrixCoreEvents {
             record.putString("type", type.toString());
             CompoundTag saved = victim.saveWithoutId(new CompoundTag());
             saved.putString("id", type.toString());
-            com.curiats.returncapsule.util.NewOrderStorage.sanitize(saved);
+            NewOrderStorage.sanitize(saved);
             record.put("nbt", saved);
             int recordChars = record.toString().length();
             if (recordChars > MAX_SERIALIZED_CHARS) {
                 return;
             }
 
-            net.minecraft.world.item.ItemStack core = PolycrystallineMatrixCore.findActiveStack(player);
+            ItemStack core = PolycrystallineMatrixCore.findActiveStack(player);
             if (!core.isEmpty()) {
                 CompoundTag itemTag = core.getOrCreateTag();
                 append(itemTag, record, recordChars);
@@ -68,9 +81,25 @@ public final class PolycrystallineMatrixCoreEvents {
         }
     }
 
-    public static net.minecraft.nbt.CompoundTag takeRandomRecord(net.minecraft.server.level.ServerPlayer player) {
-        net.minecraft.world.item.ItemStack core =
-                com.curiats.returncapsule.util.PolycrystallineMatrixCore.findActiveStack(player);
+    private static ServerPlayer creditedPlayer(LivingDeathEvent event) {
+        Entity source = event.getSource().getEntity();
+        if (source instanceof ServerPlayer player) {
+            return player;
+        }
+        if (source == null || !NewOrderStorage.isSummon(source)) {
+            return null;
+        }
+        UUID owner = NewOrderStorage.ownerOf(source);
+        if (owner == null || !(source.level() instanceof ServerLevel level)) {
+            return null;
+        }
+        return level.getServer() == null ? null
+                : level.getServer().getPlayerList().getPlayer(owner);
+    }
+
+    public static CompoundTag takeRandomRecord(ServerPlayer player) {
+        ItemStack core =
+                PolycrystallineMatrixCore.findActiveStack(player);
         CompoundTag data = core.isEmpty() ? player.getPersistentData() : core.getOrCreateTag();
         ListTag list = data.getList(TAG_RECORDS, Tag.TAG_COMPOUND);
         if (list.isEmpty()) {
@@ -101,12 +130,12 @@ public final class PolycrystallineMatrixCoreEvents {
     }
 
     @SubscribeEvent
-    public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         PolycrystallineMatrixCore.clear(event.getEntity());
     }
 
     @SubscribeEvent
-    public static void onClone(net.minecraftforge.event.entity.player.PlayerEvent.Clone event) {
+    public static void onClone(PlayerEvent.Clone event) {
         PolycrystallineMatrixCore.clear(event.getEntity());
         PolycrystallineMatrixCore.clear(event.getOriginal());
     }

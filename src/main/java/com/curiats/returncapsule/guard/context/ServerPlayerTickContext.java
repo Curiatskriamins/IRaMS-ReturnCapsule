@@ -1,6 +1,4 @@
 package com.curiats.returncapsule.guard.context;
-import com.curiats.returncapsule.guard.context.ServerPlayerTickContext;
-
 
 public final class ServerPlayerTickContext {
     private static int depth;

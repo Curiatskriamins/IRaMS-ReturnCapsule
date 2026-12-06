@@ -6,6 +6,7 @@ import com.curiats.returncapsule.progress.SummonTier;
 import com.curiats.returncapsule.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.level.block.Block;
@@ -21,7 +22,7 @@ public final class CapsuleLanding {
     }
 
     public static boolean landWithLootTable(ServerLevel level, BlockPos landing, Direction facing, CapsuleKind kind,
-                                            net.minecraft.resources.ResourceLocation lootTable, SummonTier tier) {
+                                            ResourceLocation lootTable, SummonTier tier) {
         CapsulePlacer.withLootTable(level, landing, facing, lootTable, tier);
         spreadFire(level, landing);
         return mainPlaced(level, landing, kind);

@@ -1,27 +1,32 @@
 package com.curiats.returncapsule.guard.damage;
 
-import com.curiats.returncapsule.event.StandardLock;
-
-import com.curiats.returncapsule.event.InhibitorRemains;
-
-import com.curiats.returncapsule.event.ProtectionSets;
-import com.curiats.returncapsule.guard.damage.PlayerEquipmentDamage;
-
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.compat.GuardBypass;
 import com.curiats.returncapsule.compat.PlayerEquipment;
+import com.curiats.returncapsule.event.InhibitorRemains;
+import com.curiats.returncapsule.event.ProtectionSets;
+import com.curiats.returncapsule.event.StandardLock;
+import com.curiats.returncapsule.guard.health.HealthProtection;
+import com.curiats.returncapsule.guard.position.ForcedDisplacementGuard;
 import com.curiats.returncapsule.util.TrueDamage;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class PlayerEquipmentDamage {
@@ -39,40 +44,45 @@ public final class PlayerEquipmentDamage {
 
     private static final Map<UUID, String> LAST_SOURCE = new ConcurrentHashMap<>();
 
-    private static final Map<UUID, net.minecraft.world.damagesource.DamageSource> LAST_DAMAGE_SOURCE =
+    private static final Map<UUID, DamageSource> LAST_DAMAGE_SOURCE =
             new ConcurrentHashMap<>();
 
     private static final Map<UUID, Integer> PHASE_BAND = new ConcurrentHashMap<>();
 
     private static final int PHASE_INVULNERABLE_TICKS = 60;
 
+    private static final float BASE_REDUCTION = 0.05F;
+
+    private static final float LOW_HEALTH_REDUCTION = 0.55F;
+
     private static final Map<UUID, Float> LANDED_TOTAL = new ConcurrentHashMap<>();
 
-    private static final java.util.concurrent.atomic.AtomicLong HITS = new java.util.concurrent.atomic.AtomicLong();
+    private static final AtomicLong HITS = new AtomicLong();
 
-    public static boolean isProtectionExcluded(net.minecraft.world.damagesource.DamageSource source) {
-        return source.is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL)
-                || source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD)
-                || source.is(com.curiats.returncapsule.util.TrueDamage.CAPSULE_IMPACT)
-                || source.is(com.curiats.returncapsule.util.TrueDamage.BOOM_IMPACT)
-                || source.is(com.curiats.returncapsule.util.TrueDamage.STANDARD_ISSUE_BLADE)
-                || source.is(com.curiats.returncapsule.util.TrueDamage.STANDARD_LOCK)
-                || source.is(com.curiats.returncapsule.util.TrueDamage.STANDARD_REFLECT)
-                || source.is(com.curiats.returncapsule.util.TrueDamage.STRUCTURAL_CORROSION);
+    public static boolean isProtectionExcluded(DamageSource source) {
+        return source.is(DamageTypes.GENERIC_KILL)
+                || source.is(DamageTypes.FELL_OUT_OF_WORLD)
+                || source.is(TrueDamage.CAPSULE_IMPACT)
+                || source.is(TrueDamage.BOOM_IMPACT)
+                || source.is(TrueDamage.STANDARD_ISSUE_BLADE)
+                || source.is(TrueDamage.STANDARD_LOCK)
+                || source.is(TrueDamage.STANDARD_REFLECT)
+                || source.is(TrueDamage.IRAMS)
+                || source.is(TrueDamage.STRUCTURAL_CORROSION);
     }
 
-    public static net.minecraft.world.damagesource.DamageSource lastSource(ServerPlayer player) {
+    public static DamageSource lastSource(ServerPlayer player) {
         return LAST_DAMAGE_SOURCE.get(player.getUUID());
     }
 
-    public static boolean isLowDamageImmune(ServerPlayer player, net.minecraft.world.damagesource.DamageSource source,
+    public static boolean isLowDamageImmune(ServerPlayer player, DamageSource source,
             float amount) {
         return amount > 0.0F
                 && amount < Config.EQUIPMENT_LOW_DAMAGE_IMMUNITY.get().floatValue()
                 && Config.EQUIPMENT_SET_ENABLED.get()
                 && PlayerEquipment.wearingFullSet(player)
                 && !isProtectionExcluded(source)
-                && !com.curiats.returncapsule.compat.GuardBypass.isBypassed(source);
+                && !GuardBypass.isBypassed(source);
     }
 
     public static float mitigate(ServerPlayer player, float amount) {
@@ -91,7 +101,10 @@ public final class PlayerEquipmentDamage {
         LAST_HIT_TICK.put(id, tick);
 
         float maxHealth = player.getMaxHealth();
-        float reduced = amount * (1.0F - Config.EQUIPMENT_DAMAGE_REDUCTION.get().floatValue());
+        float healthFraction = maxHealth <= 0.0F ? 1.0F : player.getHealth() / maxHealth;
+        float missing = 1.0F - healthFraction;
+        float reduction = BASE_REDUCTION + (LOW_HEALTH_REDUCTION - BASE_REDUCTION) * missing;
+        float reduced = amount * (1.0F - reduction);
         reduced = Math.min(reduced, maxHealth * Config.EQUIPMENT_HIT_CAP_FRACTION.get().floatValue());
 
         long gameTime = player.level().getGameTime();
@@ -129,9 +142,7 @@ public final class PlayerEquipmentDamage {
         }
         float reduced = mitigate(player, amount);
         if (HITS.incrementAndGet() % 100 == 1) {
-            ReturnCapsuleMod.LOGGER.info("[equipment] hit {} -> {} (source={}, health={}, max={})",
-                    amount, reduced, event.getSource().getMsgId(), player.getHealth(), player.getMaxHealth());
-        }
+            }
         if (reduced < 0.0F) {
             event.setCanceled(true);
             return;
@@ -140,12 +151,9 @@ public final class PlayerEquipmentDamage {
     }
 
     @SubscribeEvent
-    public static void logDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+    public static void logDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            ReturnCapsuleMod.LOGGER.info("[equipment] player died source={} health={} max={} abs={}",
-                    event.getSource().getMsgId(), player.getHealth(), player.getMaxHealth(),
-                    event.getSource().getEntity());
-        }
+            }
     }
 
     @SubscribeEvent
@@ -166,18 +174,15 @@ public final class PlayerEquipmentDamage {
         grantPhaseInvulnerability(player, now);
         if (now < last - 0.001F) {
             if (Config.ANCHOR_GUARD_DEBUG.get()) {
-                ReturnCapsuleMod.LOGGER.info("[equipment] health -{} (lastSource={}, health={}, max={}, set={})",
-                        last - now, LAST_SOURCE.getOrDefault(player.getUUID(), "none"), now, player.getMaxHealth(),
-                        PlayerEquipment.wearingFullSet(player));
-            }
+                }
 
-            net.minecraft.world.damagesource.DamageSource source = LAST_DAMAGE_SOURCE.get(player.getUUID());
+            DamageSource source = LAST_DAMAGE_SOURCE.get(player.getUUID());
             if (source != null && (ProtectionSets.isProtected(player) || InhibitorRemains.isActive(player))
-                    && source.getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker
-                    && !(attacker instanceof net.minecraft.world.entity.player.Player)) {
+                    && source.getEntity() instanceof LivingEntity attacker
+                    && !(attacker instanceof Player)) {
                 InhibitorRemains.onProtectionFailure(player, attacker, last - now);
-                if (!com.curiats.returncapsule.compat.GuardBypass.isBypassed(source)) {
-                    com.curiats.returncapsule.guard.position.ForcedDisplacementGuard
+                if (!GuardBypass.isBypassed(source)) {
+                    ForcedDisplacementGuard
                             .reflectDirect(player, last - now);
                 }
             }
@@ -200,13 +205,11 @@ public final class PlayerEquipmentDamage {
         if (band > known && known < 10) {
             PHASE_BAND.put(id, Math.min(10, band));
             player.invulnerableTime = Math.max(player.invulnerableTime, PHASE_INVULNERABLE_TICKS);
-            ReturnCapsuleMod.LOGGER.info("[equipment] phase invulnerability band={} health={}/{}",
-                    band, health, max);
-        }
+            }
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onFinalDamage(net.minecraftforge.event.entity.living.LivingDamageEvent event) {
+    public static void onFinalDamage(LivingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !Config.EQUIPMENT_SET_ENABLED.get()) {
             return;
         }
@@ -214,14 +217,12 @@ public final class PlayerEquipmentDamage {
             return;
         }
         if (Config.ANCHOR_GUARD_DEBUG.get()) {
-            ReturnCapsuleMod.LOGGER.info("[equipment] landed {} (source={}, health={}, max={})",
-                    event.getAmount(), event.getSource().getMsgId(), player.getHealth(), player.getMaxHealth());
-        }
+            }
         UUID id = player.getUUID();
         boolean excluded = isProtectionExcluded(event.getSource());
         if (excluded) {
             StandardLock.credit(player, event.getAmount());
-            com.curiats.returncapsule.guard.health.HealthProtection.expect(player, event.getAmount());
+            HealthProtection.expect(player, event.getAmount());
             return;
         }
         float ceiling = player.getMaxHealth() * 0.5F;
@@ -239,7 +240,7 @@ public final class PlayerEquipmentDamage {
         }
         LANDED_TOTAL.put(id, landed + Math.min(event.getAmount(), allowance));
         StandardLock.credit(player, event.getAmount());
-        com.curiats.returncapsule.guard.health.HealthProtection.expect(player, event.getAmount());
+        HealthProtection.expect(player, event.getAmount());
     }
 
     public static void forget(ServerPlayer player) {

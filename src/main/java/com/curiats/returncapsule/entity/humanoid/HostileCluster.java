@@ -1,15 +1,16 @@
 package com.curiats.returncapsule.entity.humanoid;
 
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public final class HostileCluster {
     private static final int CELL = 6;
@@ -44,7 +45,7 @@ public final class HostileCluster {
 
     public static HostileCluster build(Level level, Vec3 origin, double radius, Mob viewer) {
         List<LivingEntity> hostiles = level.getEntitiesOfClass(LivingEntity.class,
-                new AABB(origin, origin).inflate(radius), candidate -> candidate instanceof net.minecraft.world.entity.monster.Enemy
+                new AABB(origin, origin).inflate(radius), candidate -> candidate instanceof Enemy
                         && candidate.isAlive() && !(candidate instanceof NeutralHumanoid));
         if (hostiles.size() < MIN_MEMBERS) {
             return null;
@@ -85,7 +86,7 @@ public final class HostileCluster {
 
     public static int countInside(Level level, AABB box) {
         return level.getEntitiesOfClass(LivingEntity.class, box,
-                candidate -> candidate instanceof net.minecraft.world.entity.monster.Enemy
+                candidate -> candidate instanceof Enemy
                         && candidate.isAlive() && !(candidate instanceof NeutralHumanoid)).size();
     }
 

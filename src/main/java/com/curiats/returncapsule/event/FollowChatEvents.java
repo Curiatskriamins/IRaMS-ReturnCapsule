@@ -15,11 +15,9 @@ public final class FollowChatEvents {
         if ("跟随".equals(message)) {
             VehicleDriverCompat.setStraightFollow(true);
             event.getPlayer().displayClientMessage(Component.literal("[列装] 直线跟随：开"), true);
-            ReturnCapsuleMod.LOGGER.info("[drive] straight follow enabled by {}", event.getPlayer().getName().getString());
         } else if ("停止跟随".equals(message) || "取消跟随".equals(message)) {
             VehicleDriverCompat.setStraightFollow(false);
             event.getPlayer().displayClientMessage(Component.literal("[列装] 直线跟随：关"), true);
-            ReturnCapsuleMod.LOGGER.info("[drive] straight follow disabled by {}", event.getPlayer().getName().getString());
         }
     }
 

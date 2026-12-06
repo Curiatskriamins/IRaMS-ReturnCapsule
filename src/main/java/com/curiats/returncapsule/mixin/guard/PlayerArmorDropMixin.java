@@ -54,7 +54,7 @@ public abstract class PlayerArmorDropMixin {
             return false;
         }
         if (Config.anchorGuardDebug()) {
-            ReturnCapsuleMod.LOGGER.info("[guard] blocked forced drop {} by {} from {}",
+            ReturnCapsuleMod.LOGGER.warn("[guard] blocked forced drop {} by {} from {}",
                     stack.getItem(), living.getType(),
                     player.getGameProfile() == null ? "?" : player.getGameProfile().getName());
         }

@@ -1,15 +1,19 @@
 package com.curiats.returncapsule.entity.humanoid;
 
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.IdentityHashMap;
+import java.util.Set;
+import java.util.UUID;
+
+import javax.annotation.Nullable;
+
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
-
-import javax.annotation.Nullable;
-import java.util.EnumSet;
-import java.util.UUID;
 
 @SuppressWarnings({"this-escape"})
 public class HumanoidTargetGoal extends Goal {
@@ -89,7 +93,7 @@ public class HumanoidTargetGoal extends Goal {
     private LivingEntity findTarget(double radius) {
         LivingEntity best = null;
         LivingEntity fallback = null;
-        java.util.Set<LivingEntity> engaged = engagedTargets();
+        Set<LivingEntity> engaged = engagedTargets();
 
         int examined = 0;
         int sightChecks = 0;
@@ -131,11 +135,11 @@ public class HumanoidTargetGoal extends Goal {
         return best != null ? best : fallback;
     }
 
-    private java.util.Set<LivingEntity> engagedTargets() {
-        java.util.Set<LivingEntity> engaged = java.util.Collections.newSetFromMap(
-                new java.util.IdentityHashMap<>());
+    private Set<LivingEntity> engagedTargets() {
+        Set<LivingEntity> engaged = Collections.newSetFromMap(
+                new IdentityHashMap<>());
         for (NeutralHumanoid other : this.mob.level().getEntitiesOfClass(NeutralHumanoid.class,
-                this.mob.getBoundingBox().inflate(64.0D))) {
+                this.mob.getBoundingBox().inflate(MAX_SCAN))) {
             if (other != this.mob && other.getTarget() != null) {
                 engaged.add(other.getTarget());
             }

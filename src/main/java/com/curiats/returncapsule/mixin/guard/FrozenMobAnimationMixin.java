@@ -4,31 +4,28 @@ import com.curiats.returncapsule.event.InhibitorRemains;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * Freezes the swing animation of inhibited mobs.
+ *
+ * The animation counters are read and written through the entity reference instead of
+ * @Shadow fields: the annotation processor emitted no field mappings for them, so a
+ * shadowed field caused a boot crash ("@Shadow field swingTime was not located").
+ */
 @Mixin(LivingEntity.class)
 public abstract class FrozenMobAnimationMixin {
-
-    @Shadow
-    public int swingTime;
-
-    @Shadow
-    public float attackAnim;
-
-    @Shadow
-    public float oAttackAnim;
-
     @Inject(method = "tick", at = @At("RETURN"))
     private void returncapsule$freezeAnimation(CallbackInfo info) {
         if (!((Object) this instanceof Mob mob) || !InhibitorRemains.isFrozen(mob)) {
             return;
         }
-        this.swingTime = 0;
-        this.attackAnim = 0.0F;
-        this.oAttackAnim = 0.0F;
-        mob.walkAnimation.setSpeed(0.0F);
+        LivingEntity living = (LivingEntity) (Object) this;
+        living.swingTime = 0;
+        living.attackAnim = 0.0F;
+        living.oAttackAnim = 0.0F;
+        living.walkAnimation.setSpeed(0.0F);
     }
 }

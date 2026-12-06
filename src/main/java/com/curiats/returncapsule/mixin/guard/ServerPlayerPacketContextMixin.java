@@ -1,6 +1,4 @@
 package com.curiats.returncapsule.mixin.guard;
-import com.curiats.returncapsule.guard.context.ServerPacketContext;
-
 
 import com.curiats.returncapsule.guard.context.ServerPacketContext;
 import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;

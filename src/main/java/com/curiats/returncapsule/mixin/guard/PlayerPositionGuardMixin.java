@@ -1,12 +1,6 @@
 package com.curiats.returncapsule.mixin.guard;
-import com.curiats.returncapsule.guard.context.ServerHurtContext;
-import com.curiats.returncapsule.guard.context.ServerPacketContext;
-import com.curiats.returncapsule.guard.context.ServerPlayerTickContext;
-import com.curiats.returncapsule.guard.context.TickingContext;
-import com.curiats.returncapsule.guard.position.AnchorTeleportGuard;
-import com.curiats.returncapsule.guard.position.ForcedDisplacementGuard;
 
-
+import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
 import com.curiats.returncapsule.guard.position.AnchorTeleportGuard;
@@ -63,9 +57,9 @@ public abstract class PlayerPositionGuardMixin {
             return;
         }
         info.cancel();
-        if (com.curiats.returncapsule.Config.anchorGuardDebug()) {
+        if (Config.anchorGuardDebug()) {
             Entity actor = TickingContext.current();
-            ReturnCapsuleMod.LOGGER.info("[guard] blocked position write for {} to {}, {}, {} (actor {})",
+            ReturnCapsuleMod.LOGGER.warn("[guard] blocked position write for {} to {}, {}, {} (actor {})",
                     player.getGameProfile() == null ? "?" : player.getGameProfile().getName(), x, y, z,
                     actor == null ? "null" : actor.getType());
         }

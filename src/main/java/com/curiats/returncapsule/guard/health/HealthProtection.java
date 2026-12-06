@@ -1,6 +1,11 @@
 package com.curiats.returncapsule.guard.health;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 import com.curiats.returncapsule.Config;
+import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.compat.PlayerEquipment;
 import com.curiats.returncapsule.guard.damage.DamageLock;
 import com.curiats.returncapsule.guard.position.ForcedDisplacementGuard;
@@ -12,11 +17,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
-@Mod.EventBusSubscriber(modid = com.curiats.returncapsule.ReturnCapsuleMod.MODID,
+@Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID,
         bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class HealthProtection {
 

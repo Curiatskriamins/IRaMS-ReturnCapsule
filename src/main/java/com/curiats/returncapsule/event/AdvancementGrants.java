@@ -1,17 +1,18 @@
 package com.curiats.returncapsule.event;
 
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.compat.PlayerEquipment;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class AdvancementGrants {
@@ -35,7 +36,6 @@ public final class AdvancementGrants {
             return false;
         }
         player.getAdvancements().award(advancement, criterion);
-        ReturnCapsuleMod.LOGGER.info("[advancement] granted {} to {}", id, player.getName().getString());
         return true;
     }
 
@@ -56,7 +56,7 @@ public final class AdvancementGrants {
     }
 
     @SubscribeEvent
-    public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         GRANTED_SIN_END.remove(event.getEntity().getUUID());
         WARNED_MISSING.remove(event.getEntity().getUUID());
     }

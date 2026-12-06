@@ -1,12 +1,13 @@
 package com.curiats.returncapsule.client;
 
-import com.mojang.blaze3d.platform.NativeImage;
-import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
-
 import java.io.InputStream;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
+import com.curiats.returncapsule.util.PolycrystallineMatrixCore;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
 
 public final class OverlayCoverage {
     private static final int SAMPLE = 32;
@@ -38,7 +39,7 @@ public final class OverlayCoverage {
         int tick = minecraft.player.tickCount;
         if (tick != activeTick) {
             activeTick = tick;
-            active = com.curiats.returncapsule.util.PolycrystallineMatrixCore.isActive(minecraft.player);
+            active = PolycrystallineMatrixCore.isActive(minecraft.player);
         }
         return active;
     }

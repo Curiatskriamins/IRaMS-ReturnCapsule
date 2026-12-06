@@ -1,5 +1,13 @@
 package com.curiats.returncapsule.entity.fall;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import javax.annotation.Nullable;
+
 import com.curiats.returncapsule.Config;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -8,17 +16,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
-
-import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
 
 public final class SuperBigCup {
     private static final double MIN_INCIDENCE = 5.0D;
@@ -241,7 +243,7 @@ public final class SuperBigCup {
         return clearDistance(this.level, from, to, source) >= from.distanceTo(to) - CLEAR_EPSILON;
     }
 
-    private static double clearDistance(net.minecraft.world.level.Level level, Vec3 from, Vec3 to,
+    private static double clearDistance(Level level, Vec3 from, Vec3 to,
                                         @Nullable Entity source) {
         if (from.distanceToSqr(to) < 1.0E-6D) {
             return 0.0D;

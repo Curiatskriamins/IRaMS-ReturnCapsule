@@ -1,11 +1,11 @@
 package com.curiats.returncapsule.compat;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public final class LootLayout {
     public static void spread(Container container, RandomSource random) {

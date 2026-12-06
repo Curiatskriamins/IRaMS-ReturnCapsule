@@ -1,10 +1,7 @@
 package com.curiats.returncapsule.mixin.guard;
+
 import com.curiats.returncapsule.guard.context.ClientMovementContext;
 import com.curiats.returncapsule.guard.motion.VelocityGuard;
-
-
-import com.curiats.returncapsule.guard.motion.VelocityGuard;
-import com.curiats.returncapsule.guard.context.ClientMovementContext;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;

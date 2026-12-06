@@ -1,13 +1,19 @@
 package com.curiats.returncapsule.guard.damage;
-import com.curiats.returncapsule.guard.damage.HealthAccess;
-import com.curiats.returncapsule.guard.damage.IndependentDamageLedger;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
 import com.curiats.returncapsule.item.AdvancedDaggerItem;
 import com.curiats.returncapsule.registry.ModEffects;
 import com.curiats.returncapsule.registry.ModItems;
+import com.curiats.returncapsule.util.Pets;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -26,12 +32,6 @@ import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class IndependentDamageLedger {
     private static final long OBSERVE_TICKS = 1L;
@@ -42,7 +42,7 @@ public final class IndependentDamageLedger {
 
     private static final float NO_REACTION = 0.01F;
 
-    private static final java.util.Set<ResourceLocation> EXEMPT_TYPES = java.util.Set.of(
+    private static final Set<ResourceLocation> EXEMPT_TYPES = Set.of(
             new ResourceLocation("minecraft", "armor_stand"));
 
     private record Observation(UUID target, ServerLevel level, Player attacker, float preHealth,
@@ -70,8 +70,8 @@ public final class IndependentDamageLedger {
         Player player = event.getEntity();
         if (player.level().isClientSide || player.isCreative()
                 || !(event.getTarget() instanceof LivingEntity target)
-                || target instanceof Player || target instanceof com.curiats.returncapsule.entity.humanoid.NeutralHumanoid
-                || com.curiats.returncapsule.util.Pets.isPet(target)
+                || target instanceof Player || target instanceof NeutralHumanoid
+                || Pets.isPet(target)
                 || target.isDeadOrDying()
                 || !isEligibleWeapon(player.getMainHandItem())
                 || !(player.level() instanceof ServerLevel level)
@@ -82,7 +82,7 @@ public final class IndependentDamageLedger {
         if (typeId != null && EXEMPT_TYPES.contains(typeId)) {
             return;
         }
-        float maxHealth = com.curiats.returncapsule.guard.damage.HealthAccess.getMax(target);
+        float maxHealth = HealthAccess.getMax(target);
         if (!Float.isFinite(maxHealth) || maxHealth <= 0.0F) {
             return;
         }
@@ -97,7 +97,7 @@ public final class IndependentDamageLedger {
         }
         Observation previous = OBSERVATIONS.get(id);
         if (previous == null) {
-            OBSERVATIONS.put(id, new Observation(id, level, player, com.curiats.returncapsule.guard.damage.HealthAccess.getCurrent(target), damage,
+            OBSERVATIONS.put(id, new Observation(id, level, player, HealthAccess.getCurrent(target), damage,
                     level.getGameTime() + OBSERVE_TICKS, pursuitTag(target)));
         } else {
             OBSERVATIONS.put(id, new Observation(id, previous.level(), previous.attacker(), previous.preHealth(),
@@ -170,8 +170,7 @@ public final class IndependentDamageLedger {
             LEDGERS.remove(id);
             OBSERVATIONS.remove(id);
             forceDeath(target, order.attacker());
-            ReturnCapsuleMod.LOGGER.debug("[ledger] independent kill {} (max {})", target.getType(), ledger.maxHealth());
-        }
+            }
     }
 
     private static void evaluateObservations(long now) {
@@ -190,11 +189,11 @@ public final class IndependentDamageLedger {
                     || target.hasEffect(ModEffects.PURSUIT.get())) {
                 continue;
             }
-            float delta = observation.preHealth() - com.curiats.returncapsule.guard.damage.HealthAccess.getCurrent(target);
+            float delta = observation.preHealth() - HealthAccess.getCurrent(target);
             if (delta > NO_REACTION) {
                 continue;
             }
-            float maxHealth = com.curiats.returncapsule.guard.damage.HealthAccess.getMax(target);
+            float maxHealth = HealthAccess.getMax(target);
             if (!Float.isFinite(maxHealth) || maxHealth <= 0.0F) {
                 continue;
             }
@@ -255,21 +254,24 @@ public final class IndependentDamageLedger {
 
     private static void forceDeath(LivingEntity target, Player attacker) {
         DamageSource source = target.damageSources().playerAttack(attacker);
-        int attempts = Math.min(256, Math.max(4, (int) Math.ceil(com.curiats.returncapsule.guard.damage.HealthAccess.getMax(target) / 50.0F) + 4));
+        int attempts = Math.min(256, Math.max(4, (int) Math.ceil(HealthAccess.getMax(target) / 50.0F) + 4));
         for (int i = 0; i < attempts && target.isAlive() && !target.isRemoved(); i++) {
             target.invulnerableTime = 0;
-            float before = com.curiats.returncapsule.guard.damage.HealthAccess.getCurrent(target);
+            float before = HealthAccess.getCurrent(target);
             target.hurt(source, 50.0F);
             if (target.isDeadOrDying() || target.isRemoved()) {
                 return;
             }
-            if (com.curiats.returncapsule.guard.damage.HealthAccess.getCurrent(target) >= before && i > 2) {
+            if (HealthAccess.getCurrent(target) >= before && i > 2) {
                 break;
             }
         }
         if (target.isAlive() && !target.isRemoved()) {
             target.setHealth(0.0F);
             target.die(source);
+        }
+        if (target.isAlive() && !target.isRemoved()) {
+            ForcedDeath.kill(target, source, attacker);
         }
     }
 

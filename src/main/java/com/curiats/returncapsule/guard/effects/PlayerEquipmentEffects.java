@@ -1,6 +1,10 @@
 package com.curiats.returncapsule.guard.effects;
-import com.curiats.returncapsule.guard.effects.PlayerEquipmentEffects;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
@@ -16,15 +20,12 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class PlayerEquipmentEffects {
@@ -81,55 +82,76 @@ public final class PlayerEquipmentEffects {
         boolean fullSet = PlayerEquipment.wearingFullSet(player);
 
         maintainHealthBonus(player, fullSet);
-        if (fullSet && player.getHealth() < player.getMaxHealth()) {
-            float perTick = (float) (Config.EQUIPMENT_HEALTH_REGEN.get() / 20.0D);
-            if (perTick > 0.0F) {
-                player.heal(perTick);
+        if (!fullSet) {
+            if (GRANTED_REGENERATION.remove(id)) {
+                removeGrantedRegeneration(player);
             }
-        }
-        if (player.tickCount % 20 != 0) {
             return;
         }
 
-        boolean wanted = Config.EQUIPMENT_REGEN_ENABLED.get()
-                && fullSet
-                && PlayerEquipment.holdingBlade(player);
-        if (wanted) {
-            GRANTED_REGENERATION.add(id);
-            MobEffectInstance current = player.getEffect(MobEffects.REGENERATION);
-            int amplifier = Config.EQUIPMENT_REGEN_AMPLIFIER.get();
-            if (current == null || current.getAmplifier() < amplifier || current.getDuration() < 60) {
-                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, amplifier,
-                        true, false, false));
+        float maxHealth = player.getMaxHealth();
+        float fraction = maxHealth <= 0.0F ? 1.0F : player.getHealth() / maxHealth;
+
+        if (fraction <= 0.5F) {
+            if (player.tickCount % 20 == 0) {
+                GRANTED_REGENERATION.add(id);
+                MobEffectInstance current = player.getEffect(MobEffects.REGENERATION);
+                if (current == null || current.getAmplifier() < 4 || current.getDuration() < 60) {
+                    player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 4,
+                            true, false, false));
+                }
             }
-            return;
+        } else if (GRANTED_REGENERATION.remove(id)) {
+            removeGrantedRegeneration(player);
         }
-        if (!GRANTED_REGENERATION.remove(id)) {
-            return;
+
+        if (fraction <= 0.3F && player.tickCount % 20 == 0) {
+            float target = Math.min(maxHealth, player.getHealth() + maxHealth * 0.08F);
+            PlayerEquipment.beginPayment(player);
+            try {
+                player.setHealth(target);
+            } finally {
+                PlayerEquipment.endPayment(player);
+            }
         }
+
+        if (fraction <= 0.3F) {
+            int resistance = fraction <= 0.1F ? 1 : 0;
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40, resistance,
+                    true, false, false));
+        }
+
+        if (fraction <= 0.1F) {
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 40, 29, true, false, false));
+            if (player.invulnerableTime < 100) {
+                player.invulnerableTime = 100;
+            }
+        }
+    }
+
+    private static void removeGrantedRegeneration(ServerPlayer player) {
         MobEffectInstance current = player.getEffect(MobEffects.REGENERATION);
-        if (current != null && current.isAmbient()
-                && current.getAmplifier() == Config.EQUIPMENT_REGEN_AMPLIFIER.get()) {
+        if (current != null && current.isAmbient() && current.getAmplifier() == 4) {
             player.removeEffect(MobEffects.REGENERATION);
         }
     }
 
     @SubscribeEvent
-    public static void onEquipmentChange(net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent event) {
+    public static void onEquipmentChange(LivingEquipmentChangeEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             purgeBlockedEffects(player);
         }
     }
 
     @SubscribeEvent
-    public static void onLogin(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             purgeBlockedEffects(player);
         }
     }
 
     @SubscribeEvent
-    public static void onRespawn(net.minecraftforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) {
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             purgeBlockedEffects(player);
         }
@@ -140,7 +162,7 @@ public final class PlayerEquipmentEffects {
                 || player.getActiveEffects().isEmpty()) {
             return;
         }
-        for (MobEffectInstance instance : new java.util.ArrayList<>(player.getActiveEffects())) {
+        for (MobEffectInstance instance : new ArrayList<>(player.getActiveEffects())) {
             if (isBlocked(instance)) {
                 player.removeEffect(instance.getEffect());
             }

@@ -1,16 +1,22 @@
 package com.curiats.returncapsule.entity.humanoid;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.player.Player;
-
-import javax.annotation.Nullable;
 import java.util.EnumSet;
 import java.util.List;
+
+import javax.annotation.Nullable;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.player.Player;
 
 @SuppressWarnings({"this-escape"})
 public class HumanoidIdleGoal extends Goal {
     private static final int MAX_SAFE_DROP = 3;
+
+    private static final int LOOK_COOLDOWN_BASE = 40;
+
+    private static final int LOOK_COOLDOWN_JITTER = 80;
 
     private static final double FOLLOW_START = 12.0D;
 
@@ -109,7 +115,7 @@ public class HumanoidIdleGoal extends Goal {
             this.lookCooldown--;
             return;
         }
-        this.lookCooldown = 40 + this.mob.getRandom().nextInt(80);
+        this.lookCooldown = LOOK_COOLDOWN_BASE + this.mob.getRandom().nextInt(LOOK_COOLDOWN_JITTER);
         double yaw = this.mob.getYHeadRot() + (this.mob.getRandom().nextDouble() - 0.5D) * 120.0D;
         double distance = 4.0D + this.mob.getRandom().nextDouble() * 6.0D;
         double x = this.mob.getX() - Math.sin(Math.toRadians(yaw)) * distance;
@@ -172,12 +178,12 @@ public class HumanoidIdleGoal extends Goal {
         return best;
     }
 
-    private void followEntity(net.minecraft.world.entity.LivingEntity target, double speed) {
+    private void followEntity(LivingEntity target, double speed) {
         if (!this.mob.getNavigation().isDone() && this.repathCooldown > 0) {
             return;
         }
         this.repathCooldown = REPATH_INTERVAL * 2;
-        net.minecraft.core.BlockPos ladder = this.ladderDown(target);
+        BlockPos ladder = this.ladderDown(target);
         if (ladder != null) {
             this.mob.requestMove(ladder.getX() + 0.5D, ladder.getY(), ladder.getZ() + 0.5D, speed, 1);
             return;
@@ -187,17 +193,17 @@ public class HumanoidIdleGoal extends Goal {
         }
     }
 
-    private net.minecraft.core.BlockPos ladderDown(net.minecraft.world.entity.LivingEntity target) {
+    private BlockPos ladderDown(LivingEntity target) {
         if (target.getY() > this.mob.getY() - 2.0D) {
             return null;
         }
-        net.minecraft.core.BlockPos base = this.mob.blockPosition();
-        for (net.minecraft.core.BlockPos candidate : net.minecraft.core.BlockPos.betweenClosed(
+        BlockPos base = this.mob.blockPosition();
+        for (BlockPos candidate : BlockPos.betweenClosed(
                 base.offset(-4, -1, -4), base.offset(4, 1, 4))) {
             if (!HumanoidTraversal.isClimbable(this.mob.level(), candidate)) {
                 continue;
             }
-            net.minecraft.core.BlockPos below = candidate.below();
+            BlockPos below = candidate.below();
             if (HumanoidTraversal.isClimbable(this.mob.level(), below)) {
                 continue;
             }

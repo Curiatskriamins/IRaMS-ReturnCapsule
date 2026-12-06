@@ -9,6 +9,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraftforge.registries.ForgeRegistries;
 
 public final class HumanoidSight {
     private static final int MAX_PASSES = 6;
@@ -45,11 +47,11 @@ public final class HumanoidSight {
 
     private static boolean transparent(Level level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        ResourceLocation id = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(state.getBlock());
+        ResourceLocation id = ForgeRegistries.BLOCKS.getKey(state.getBlock());
         String path = id == null ? "" : id.getPath();
         if (path.contains("web") || path.contains("vine") || path.contains("cobweb")) {
             return true;
         }
-        return state.getCollisionShape(level, pos, net.minecraft.world.phys.shapes.CollisionContext.empty()).isEmpty();
+        return state.getCollisionShape(level, pos, CollisionContext.empty()).isEmpty();
     }
 }

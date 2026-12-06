@@ -4,12 +4,13 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 
 public final class GuardBypass {
 
-    private static final TagKey<net.minecraft.world.damagesource.DamageType> DAMAGE_TAG =
+    private static final TagKey<DamageType> DAMAGE_TAG =
             TagKey.create(Registries.DAMAGE_TYPE,
                     new ResourceLocation("returncapsule", "bypasses_equipment_guard"));
 

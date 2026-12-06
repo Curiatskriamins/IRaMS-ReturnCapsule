@@ -1,11 +1,16 @@
 package com.curiats.returncapsule.compat;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.Locale;
+
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.common.capabilities.Capability;
 
 public final class SlashBladeLock {
 
@@ -43,23 +48,23 @@ public final class SlashBladeLock {
         if (bladeStateField != null) {
             try {
                 Object capability = bladeStateField.get(null);
-                var optional = stack.getCapability((net.minecraftforge.common.capabilities.Capability) capability);
+                var optional = stack.getCapability((Capability) capability);
                 if (optional.orElse(null) != null) {
                     return true;
                 }
             } catch (Throwable ignored) {
             }
         }
-        String type = stack.getItem().getClass().getName().toLowerCase(java.util.Locale.ROOT);
+        String type = stack.getItem().getClass().getName().toLowerCase(Locale.ROOT);
         if (type.contains("slashblade") || type.contains("slash_blade")) {
             return true;
         }
-        net.minecraft.resources.ResourceLocation id =
-                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+        ResourceLocation id =
+                BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (id == null) {
             return false;
         }
-        String namespace = id.getNamespace().toLowerCase(java.util.Locale.ROOT);
+        String namespace = id.getNamespace().toLowerCase(Locale.ROOT);
         return namespace.equals("slashblade")
                 || namespace.equals("slashblade_addon")
                 || namespace.equals("tcpl")
@@ -81,7 +86,7 @@ public final class SlashBladeLock {
         }
         try {
             Object capability = bladeStateField.get(null);
-            var optional = stack.getCapability((net.minecraftforge.common.capabilities.Capability) capability);
+            var optional = stack.getCapability((Capability) capability);
             Object state = optional.orElse(null);
             if (state == null) {
                 return false;
@@ -103,7 +108,7 @@ public final class SlashBladeLock {
             bladeStateField = item.getField("BLADESTATE");
             bladeStateClass = Class.forName(
                     "mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState");
-            targetMethod = bladeStateClass.getMethod("getTargetEntity", net.minecraft.world.level.Level.class);
+            targetMethod = bladeStateClass.getMethod("getTargetEntity", Level.class);
             clearMethod = bladeStateClass.getMethod("setTargetEntityId", int.class);
         } catch (Throwable ignored) {
             bladeStateField = null;
@@ -144,7 +149,7 @@ public final class SlashBladeLock {
         }
         try {
             Object capability = bladeStateField.get(null);
-            var optional = stack.getCapability((net.minecraftforge.common.capabilities.Capability) capability);
+            var optional = stack.getCapability((Capability) capability);
             return optional.orElse(null);
         } catch (Throwable ignored) {
             return null;
@@ -166,7 +171,7 @@ public final class SlashBladeLock {
         }
         try {
             Object capability = bladeStateField.get(null);
-            var optional = stack.getCapability((net.minecraftforge.common.capabilities.Capability) capability);
+            var optional = stack.getCapability((Capability) capability);
             Object state = optional.orElse(null);
             if (state != null) {
                 clearMethod.invoke(state, 0);

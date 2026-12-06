@@ -1,9 +1,10 @@
 package com.curiats.returncapsule.compat.ragdoll;
 
-import com.curiats.returncapsule.ReturnCapsuleMod;
+import java.lang.reflect.Method;
 
 import javax.annotation.Nullable;
-import java.lang.reflect.Method;
+
+import com.curiats.returncapsule.ReturnCapsuleMod;
 
 public final class RagdollSkinSupport {
     public static final String HUMANOID_TYPE = "returncapsule:base_humanoid";
@@ -19,7 +20,6 @@ public final class RagdollSkinSupport {
             getter.setAccessible(true);
             return HUMANOID_TYPE.equals(getter.invoke(ragdoll));
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            ReturnCapsuleMod.LOGGER.debug("Could not read the ragdoll mob type: {}", exception.toString());
             return false;
         }
     }

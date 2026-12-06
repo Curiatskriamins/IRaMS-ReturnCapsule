@@ -1,7 +1,12 @@
 package com.curiats.returncapsule.item;
 
+import java.util.List;
+
 import com.curiats.returncapsule.client.ClientTooltip;
+import com.curiats.returncapsule.event.PolycrystallineMatrixCoreEvents;
 import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -10,8 +15,6 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 public class PolycrystallineMatrixCoreItem extends Item {
     public PolycrystallineMatrixCoreItem(Properties properties) {
@@ -51,11 +54,11 @@ public class PolycrystallineMatrixCoreItem extends Item {
     }
 
     private static int archiveCount(ItemStack stack) {
-        net.minecraft.nbt.CompoundTag tag = stack.getTag();
+        CompoundTag tag = stack.getTag();
         if (tag == null) {
             return 0;
         }
-        return tag.getList(com.curiats.returncapsule.event.PolycrystallineMatrixCoreEvents.TAG_RECORDS,
-                net.minecraft.nbt.Tag.TAG_COMPOUND).size();
+        return tag.getList(PolycrystallineMatrixCoreEvents.TAG_RECORDS,
+                Tag.TAG_COMPOUND).size();
     }
 }

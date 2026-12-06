@@ -1,12 +1,9 @@
 package com.curiats.returncapsule.guard.inventory;
-import com.curiats.returncapsule.guard.context.TickingContext;
-import com.curiats.returncapsule.guard.inventory.PlayerWeaponDropGuard;
-import com.curiats.returncapsule.guard.position.ForcedDisplacementGuard;
-
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.compat.PlayerEquipment;
 import com.curiats.returncapsule.guard.context.TickingContext;
+import com.curiats.returncapsule.guard.position.ForcedDisplacementGuard;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -44,8 +41,6 @@ public final class PlayerWeaponDropGuard {
             ItemStack off = player.getOffhandItem();
             if (ItemStack.isSameItemSameTags(main, dropped) || ItemStack.isSameItemSameTags(off, dropped)) {
                 event.setCanceled(true);
-                ReturnCapsuleMod.LOGGER.debug("[guard] cancelled stripped weapon item {} from {}",
-                        dropped.getItem(), living.getType());
                 return;
             }
         }

@@ -1,5 +1,9 @@
 package com.curiats.returncapsule.guard.motion;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.compat.PlayerEquipment;
 import com.curiats.returncapsule.guard.context.TickingContext;
@@ -7,13 +11,10 @@ import com.curiats.returncapsule.guard.position.ForcedDisplacementGuard;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ExternalMotionGuard {
@@ -38,7 +39,7 @@ public final class ExternalMotionGuard {
         if (event.phase != TickEvent.Phase.START || LAST.isEmpty()) {
             return;
         }
-        for (net.minecraft.server.level.ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
                 Vec3 previous = LAST.get(player.getUUID());
                 if (previous == null) {
                     continue;
@@ -63,7 +64,7 @@ public final class ExternalMotionGuard {
     }
 
     @SubscribeEvent
-    public static void onDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+    public static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             LAST.remove(player.getUUID());
         }

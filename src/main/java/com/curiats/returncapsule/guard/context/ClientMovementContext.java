@@ -1,6 +1,4 @@
 package com.curiats.returncapsule.guard.context;
-import com.curiats.returncapsule.guard.context.ClientMovementContext;
-
 
 public final class ClientMovementContext {
     private static int depth;

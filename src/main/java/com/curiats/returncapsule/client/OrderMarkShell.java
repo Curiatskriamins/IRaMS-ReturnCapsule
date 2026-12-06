@@ -3,6 +3,7 @@ package com.curiats.returncapsule.client;
 import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Vector3f;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -22,14 +23,25 @@ public final class OrderMarkShell {
     private static final Field NORMAL = POLYGONS == null ? null
             : vectorField(POLYGONS.getType().getComponentType());
 
+    private static final Field[] UV_FIELDS = VERTICES == null ? null
+            : floatFields(VERTICES.getType().getComponentType());
+
+    private static final Constructor<?> VERTEX_CTOR = VERTICES == null ? null
+            : vertexConstructor(VERTICES.getType().getComponentType());
+
     private static final Map<Object, float[]> PRISTINE =
             Collections.synchronizedMap(new IdentityHashMap<>());
 
+    private static final Map<Object, Object[]> PRISTINE_VERTICES =
+            Collections.synchronizedMap(new IdentityHashMap<>());
+
+    private static final float UV_SCALE = 1.0F / 16.0F;
+
     private static final ThreadLocal<Float> AMOUNT = new ThreadLocal<>();
 
-    private static final ThreadLocal<Boolean> ACTIVE = ThreadLocal.withInitial(() -> Boolean.FALSE);
+    private static final float MODEL_UNITS_PER_BLOCK = 16.0F;
 
-    private static final java.util.Set<Integer> LOGGED = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+    private static final ThreadLocal<Boolean> ACTIVE = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     private record Entry(Vector3f pos, float nx, float ny, float nz) {
     }
@@ -42,7 +54,7 @@ public final class OrderMarkShell {
     }
 
     public static void begin(float thickness) {
-        AMOUNT.set(thickness);
+        AMOUNT.set(thickness * MODEL_UNITS_PER_BLOCK);
         ACTIVE.set(Boolean.TRUE);
     }
 
@@ -77,6 +89,33 @@ public final class OrderMarkShell {
             }
         }
         return null;
+    }
+
+    private static Field[] floatFields(Class<?> owner) {
+        List<Field> list = new ArrayList<>();
+        if (owner != null) {
+            for (Field field : owner.getDeclaredFields()) {
+                if (field.getType() == float.class) {
+                    field.setAccessible(true);
+                    list.add(field);
+                }
+            }
+        }
+        return list.toArray(new Field[0]);
+    }
+
+    private static Constructor<?> vertexConstructor(Class<?> owner) {
+        if (owner == null) {
+            return null;
+        }
+        try {
+            Constructor<?> constructor = owner.getDeclaredConstructor(
+                    Vector3f.class, float.class, float.class);
+            constructor.setAccessible(true);
+            return constructor;
+        } catch (Throwable throwable) {
+            return null;
+        }
     }
 
     private static List<Object> polygonsOf(Object cube) {
@@ -157,6 +196,9 @@ public final class OrderMarkShell {
         if (amount == null || !available() || !Boolean.TRUE.equals(ACTIVE.get())) {
             return;
         }
+        if (!isStandardCuboid(cube)) {
+            return;
+        }
         float[] base = pristine(cube);
         List<Entry> list = entries(cube);
         if (base.length != list.size() * 3 || list.isEmpty()) {
@@ -183,11 +225,100 @@ public final class OrderMarkShell {
             pos.y = push(base[i * 3 + 1], minY, maxY, amount, entry.ny());
             pos.z = push(base[i * 3 + 2], minZ, maxZ, amount, entry.nz());
         }
-        if (LOGGED.add(System.identityHashCode(cube))) {
-            com.curiats.returncapsule.ReturnCapsuleMod.LOGGER.info(
-                    "[order_mark] verts={} size=({},{},{}) grow={}",
-                    list.size(), maxX - minX, maxY - minY, maxZ - minZ, amount);
+        remapUvs(cube);
+    }
+
+    /**
+     * Entity skins lay their UVs out for a flat texture, so sampling the Order Mark texture
+     * through them stretches the pattern. Re-projecting each face from its position keeps the
+     * pattern square on every model, including models that are not box UV unmapped.
+     */
+    private static void remapUvs(Object cube) {
+        if (VERTEX_CTOR == null || UV_FIELDS == null || UV_FIELDS.length < 2) {
+            return;
         }
+        List<Object> polygons = polygonsOf(cube);
+        PRISTINE_VERTICES.computeIfAbsent(cube, key -> snapshotVertices(polygons));
+        for (Object polygon : polygons) {
+            Vector3f normal = normalOf(polygon);
+            int axis = dominantAxis(normal);
+            Object[] vertices;
+            try {
+                vertices = (Object[]) VERTICES.get(polygon);
+            } catch (Throwable throwable) {
+                continue;
+            }
+            for (int i = 0; i < vertices.length; i++) {
+                Vector3f pos;
+                try {
+                    pos = (Vector3f) POS.get(vertices[i]);
+                } catch (Throwable throwable) {
+                    continue;
+                }
+                if (pos == null) {
+                    continue;
+                }
+                float u;
+                float v;
+                if (axis == 0) {
+                    u = pos.z;
+                    v = pos.y;
+                } else if (axis == 1) {
+                    u = pos.x;
+                    v = pos.z;
+                } else {
+                    u = pos.x;
+                    v = pos.y;
+                }
+                try {
+                    vertices[i] = VERTEX_CTOR.newInstance(pos, fract(u * UV_SCALE), fract(v * UV_SCALE));
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
+    private static Object[] snapshotVertices(List<Object> polygons) {
+        List<Object> list = new ArrayList<>();
+        for (Object polygon : polygons) {
+            list.addAll(verticesOf(polygon));
+        }
+        return list.toArray();
+    }
+
+    private static int dominantAxis(Vector3f normal) {
+        if (normal == null) {
+            return 2;
+        }
+        float ax = Math.abs(normal.x);
+        float ay = Math.abs(normal.y);
+        float az = Math.abs(normal.z);
+        if (ax >= ay && ax >= az) {
+            return 0;
+        }
+        return ay >= az ? 1 : 2;
+    }
+
+    private static float fract(float value) {
+        return value - (float) Math.floor(value);
+    }
+
+    /**
+     * Inflation assumes an axis aligned box: six quads meeting at eight corners.
+     * Renderers that build their cubes differently (extra geometry, merged quads,
+     * degenerate faces) are left untouched instead of being distorted.
+     */
+    private static boolean isStandardCuboid(Object cube) {
+        List<Object> polygons = polygonsOf(cube);
+        if (polygons.size() != 6) {
+            return false;
+        }
+        for (Object polygon : polygons) {
+            if (verticesOf(polygon).size() != 4) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static void restore(Object cube) {
@@ -204,6 +335,25 @@ public final class OrderMarkShell {
             pos.x = base[i * 3];
             pos.y = base[i * 3 + 1];
             pos.z = base[i * 3 + 2];
+        }
+        Object[] originals = PRISTINE_VERTICES.remove(cube);
+        if (originals == null) {
+            return;
+        }
+        int index = 0;
+        for (Object polygon : polygonsOf(cube)) {
+            Object[] vertices;
+            try {
+                vertices = (Object[]) VERTICES.get(polygon);
+            } catch (Throwable throwable) {
+                continue;
+            }
+            for (int i = 0; i < vertices.length; i++) {
+                if (index >= originals.length) {
+                    return;
+                }
+                vertices[i] = originals[index++];
+            }
         }
     }
 

@@ -1,9 +1,10 @@
 package com.curiats.returncapsule.client;
 
+import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.network.ModNetwork;
 import com.curiats.returncapsule.registry.ModEffects;
-import com.curiats.returncapsule.registry.ModItems;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Mob;
 import net.minecraftforge.api.distmarker.Dist;
@@ -12,7 +13,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-@Mod.EventBusSubscriber(modid = com.curiats.returncapsule.ReturnCapsuleMod.MODID,
+@Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID,
         bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class OrderMarkControlClient {
     @SubscribeEvent
@@ -26,11 +27,10 @@ public final class OrderMarkControlClient {
             return;
         }
         if (!(player.getVehicle() instanceof Mob mob)
-                || !mob.hasEffect(ModEffects.ORDER_MARK.get())
-                || !player.getMainHandItem().is(ModItems.NEW_ORDER.get())) {
+                || !mob.hasEffect(ModEffects.ORDER_MARK.get())) {
             return;
         }
-        net.minecraft.client.Options options = minecraft.options;
+        Options options = minecraft.options;
         float forward = (options.keyUp.isDown() ? 1.0F : 0.0F)
                 - (options.keyDown.isDown() ? 1.0F : 0.0F);
         float strafe = (options.keyLeft.isDown() ? 1.0F : 0.0F)

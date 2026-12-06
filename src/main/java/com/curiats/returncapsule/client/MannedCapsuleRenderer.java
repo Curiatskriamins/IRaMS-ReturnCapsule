@@ -1,24 +1,30 @@
 package com.curiats.returncapsule.client;
 
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+import com.curiats.returncapsule.Config;
+import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.client.Flare;
+import com.curiats.returncapsule.entity.MannedCapsuleEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.curiats.returncapsule.Config;
-import com.curiats.returncapsule.entity.MannedCapsuleEntity;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.client.Minecraft;
 
 public class MannedCapsuleRenderer extends EntityRenderer<MannedCapsuleEntity> {
-    private static final ResourceLocation FLARE = com.curiats.returncapsule.ReturnCapsuleMod
+    private static final ResourceLocation FLARE = ReturnCapsuleMod
             .id("textures/entity/boom_flare.png");
     private static final double FLARE_CUTOFF = 60.0D;
 
     private static final double FLARE_MAX_ABOVE_PLAYER = 500.0D;
 
-    private static final java.util.Set<java.util.UUID> LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> LOGGED = ConcurrentHashMap.newKeySet();
     public MannedCapsuleRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.shadowRadius = 1.6F;
@@ -30,9 +36,9 @@ public class MannedCapsuleRenderer extends EntityRenderer<MannedCapsuleEntity> {
         return MannedCapsuleGeoModel.TEXTURE;
     }
 
-    private static final com.curiats.returncapsule.client.Flare.Spec FLARE_SPEC =
-            new com.curiats.returncapsule.client.Flare.Spec(FLARE, 5.0D, 0.4F, 2.0F, 256.0F,
-                    com.curiats.returncapsule.client.Flare.Layer.BEHIND);
+    private static final Flare.Spec FLARE_SPEC =
+            new Flare.Spec(FLARE, 5.0D, 0.4F, 2.0F, 256.0F,
+                    Flare.Layer.BEHIND);
 
     @Override
     public void render(MannedCapsuleEntity entity, float entityYaw, float partialTick, PoseStack pose,

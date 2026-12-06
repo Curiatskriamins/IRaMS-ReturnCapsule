@@ -1,6 +1,4 @@
 package com.curiats.returncapsule.mixin.guard;
-import com.curiats.returncapsule.guard.context.ClientMovementContext;
-
 
 import com.curiats.returncapsule.guard.context.ClientMovementContext;
 import net.minecraft.client.multiplayer.ClientPacketListener;

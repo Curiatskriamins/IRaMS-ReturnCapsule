@@ -1,14 +1,14 @@
 package com.curiats.returncapsule.entity.humanoid;
 
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 
 public final class HumanoidSquad {
     private static final Map<ResourceKey<Level>, Map<UUID, Long>> REPORTS = new ConcurrentHashMap<>();

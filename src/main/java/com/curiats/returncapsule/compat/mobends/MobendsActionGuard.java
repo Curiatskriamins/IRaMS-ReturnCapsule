@@ -1,14 +1,15 @@
 package com.curiats.returncapsule.compat.mobends;
 
-import com.curiats.returncapsule.ReturnCapsuleMod;
-import net.minecraft.world.entity.LivingEntity;
-
-import javax.annotation.Nullable;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+
+import javax.annotation.Nullable;
+
+import com.curiats.returncapsule.ReturnCapsuleMod;
+import net.minecraft.world.entity.LivingEntity;
 
 public final class MobendsActionGuard {
     private static final String LAYER_FIELD = "layerAction";
@@ -33,7 +34,6 @@ public final class MobendsActionGuard {
             }
             return getter.get().invoke(data) instanceof LivingEntity living ? living : null;
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            ReturnCapsuleMod.LOGGER.debug("Could not read the MoBends entity data: {}", exception.toString());
             return null;
         }
     }
@@ -55,8 +55,7 @@ public final class MobendsActionGuard {
                 action.attackType().set(controller, null);
             }
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            ReturnCapsuleMod.LOGGER.debug("Could not clear the MoBends action layer: {}", exception.toString());
-        }
+            }
     }
 
     @Nullable

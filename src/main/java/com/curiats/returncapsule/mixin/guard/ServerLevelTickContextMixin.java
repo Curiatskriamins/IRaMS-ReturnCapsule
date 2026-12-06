@@ -1,6 +1,4 @@
 package com.curiats.returncapsule.mixin.guard;
-import com.curiats.returncapsule.guard.context.TickingContext;
-
 
 import com.curiats.returncapsule.guard.context.TickingContext;
 import net.minecraft.server.level.ServerLevel;

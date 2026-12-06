@@ -1,11 +1,11 @@
 package com.curiats.returncapsule.entity;
 
+import java.util.function.Predicate;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
-
-import java.util.function.Predicate;
 
 public final class CapsuleInventory extends SimpleContainer {
     private static final String TAG_ITEMS = "Items";

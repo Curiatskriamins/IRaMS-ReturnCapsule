@@ -1,6 +1,7 @@
 package com.curiats.returncapsule.item;
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.util.TrueDot;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -53,7 +54,7 @@ public final class KillMarkerEvents {
             PetLaunch.recover(event.getServer());
         }
         KillMarkerItem.tickQueues(event.getServer());
-        com.curiats.returncapsule.util.TrueDot.tick(event.getServer());
+        TrueDot.tick(event.getServer());
     }
 
     private static void refund(Player player) {

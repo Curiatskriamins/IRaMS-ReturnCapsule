@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 public class MannedCapsuleBlock extends SupplyCapsuleBlock {
     public MannedCapsuleBlock(Properties properties) {
@@ -22,7 +23,7 @@ public class MannedCapsuleBlock extends SupplyCapsuleBlock {
     }
 
     @Override
-    public net.minecraft.network.chat.MutableComponent getName() {
+    public MutableComponent getName() {
         return Component.translatable(this.getDescriptionId());
     }
 

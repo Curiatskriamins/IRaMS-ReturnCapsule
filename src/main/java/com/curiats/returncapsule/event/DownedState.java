@@ -1,11 +1,17 @@
 package com.curiats.returncapsule.event;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.compat.PlayerEquipment;
 import com.curiats.returncapsule.mixin.LivingEntityHealthAccessor;
 import com.curiats.returncapsule.registry.ModEffects;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
@@ -27,10 +33,6 @@ import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class DownedState {
@@ -71,8 +73,8 @@ public final class DownedState {
             player.removeEffect(ModEffects.DOWNED.get());
             return;
         }
-        if (event.getSource().is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL)
-                || event.getSource().is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD)) {
+        if (event.getSource().is(DamageTypes.GENERIC_KILL)
+                || event.getSource().is(DamageTypes.FELL_OUT_OF_WORLD)) {
             return;
         }
         if (!Config.EQUIPMENT_SET_ENABLED.get() || !PlayerEquipment.wearingFullSet(player)) {
@@ -87,8 +89,8 @@ public final class DownedState {
         if (!(event.getEntity() instanceof ServerPlayer player) || isDowned(player)) {
             return;
         }
-        if (event.getSource().is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL)
-                || event.getSource().is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD)) {
+        if (event.getSource().is(DamageTypes.GENERIC_KILL)
+                || event.getSource().is(DamageTypes.FELL_OUT_OF_WORLD)) {
             return;
         }
         if (!Config.EQUIPMENT_SET_ENABLED.get() || !PlayerEquipment.wearingFullSet(player)) {
@@ -116,8 +118,7 @@ public final class DownedState {
         setRawHealth(player, -2.0F);
         player.invulnerableTime = 40;
         DailyLastStand.cancel(player);
-        ReturnCapsuleMod.LOGGER.info("[downed] entered player={}", player.getName().getString());
-    }
+        }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onHurt(LivingHurtEvent event) {
@@ -193,7 +194,7 @@ public final class DownedState {
         }
         if (player.tickCount % 20 == 0) {
             int seconds = timer / 20;
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+            player.displayClientMessage(Component.translatable(
                     "message.returncapsule.downed_progress",
                     seconds / 60, String.format("%02d", seconds % 60),
                     (int) downed.kills(), (int) downed.food()), true);
@@ -237,15 +238,11 @@ public final class DownedState {
 
     private static void revive(ServerPlayer player) {
         Downed last = DOWNED.get(player.getUUID());
-        ReturnCapsuleMod.LOGGER.info("[downed] revived player={} kills={} food={}",
-                player.getName().getString(),
-                last == null ? -1 : last.kills(), last == null ? -1 : last.food());
         DOWNED.remove(player.getUUID());
         player.removeEffect(ModEffects.DOWNED.get());
         DailyLastStand.cancel(player);
         player.setHealth(player.getMaxHealth());
-        ReturnCapsuleMod.LOGGER.info("[downed] revived player={}", player.getName().getString());
-    }
+        }
 
     private static void die(ServerPlayer player) {
         DOWNED.remove(player.getUUID());

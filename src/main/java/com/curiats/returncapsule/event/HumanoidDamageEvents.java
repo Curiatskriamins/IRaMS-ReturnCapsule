@@ -1,10 +1,9 @@
 package com.curiats.returncapsule.event;
-import com.curiats.returncapsule.guard.damage.DamageLock;
-
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
 import com.curiats.returncapsule.guard.damage.DamageLock;
+import com.curiats.returncapsule.util.Pets;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -25,7 +24,7 @@ public final class HumanoidDamageEvents {
         if (victim instanceof NeutralHumanoid || victim instanceof Player || victim.level().isClientSide) {
             return;
         }
-        if (com.curiats.returncapsule.util.Pets.isPet(victim)) {
+        if (Pets.isPet(victim)) {
             return;
         }
         if (victim.getHealth() <= 0.0F) {

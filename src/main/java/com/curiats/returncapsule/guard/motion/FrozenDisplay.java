@@ -1,16 +1,21 @@
 package com.curiats.returncapsule.guard.motion;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import com.curiats.returncapsule.compat.SlashBladeLock;
 import com.curiats.returncapsule.guard.conversion.ConversionGuard;
+import com.curiats.returncapsule.util.NewOrderStorage;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 
 public final class FrozenDisplay {
 
@@ -28,8 +33,8 @@ public final class FrozenDisplay {
             return;
         }
         CompoundTag tag = mob.saveWithoutId(new CompoundTag());
-        net.minecraft.resources.ResourceLocation type =
-                net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+        ResourceLocation type =
+                BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
         if (type != null) {
             tag.putString("id", type.toString());
         }
@@ -51,8 +56,8 @@ public final class FrozenDisplay {
             living.removeAllEffects();
         }
         CompoundTag forge = copy.getPersistentData();
-        forge.remove(com.curiats.returncapsule.util.NewOrderStorage.TAG_OWNER);
-        forge.remove(com.curiats.returncapsule.util.NewOrderStorage.TAG_SUMMON);
+        forge.remove(NewOrderStorage.TAG_OWNER);
+        forge.remove(NewOrderStorage.TAG_SUMMON);
         forge.putBoolean(TAG_DISPLAY, true);
         spawning = true;
         try {
@@ -94,8 +99,8 @@ public final class FrozenDisplay {
         Entity copy = display.copy();
         if (copy != null && !copy.isRemoved()) {
             if (mob.level() instanceof ServerLevel level) {
-                for (net.minecraft.server.level.ServerPlayer player : level.players()) {
-                    com.curiats.returncapsule.compat.SlashBladeLock.clearTargetIf(player, copy);
+                for (ServerPlayer player : level.players()) {
+                    SlashBladeLock.clearTargetIf(player, copy);
                 }
             }
             ConversionGuard.runBypassed(copy::discard);

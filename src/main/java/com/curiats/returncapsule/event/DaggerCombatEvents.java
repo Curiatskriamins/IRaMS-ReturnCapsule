@@ -1,28 +1,36 @@
 package com.curiats.returncapsule.event;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.compat.BossBars;
 import com.curiats.returncapsule.item.AdvancedDaggerItem;
 import com.curiats.returncapsule.registry.ModItems;
+import com.curiats.returncapsule.util.Pets;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import net.minecraftforge.registries.ForgeRegistries;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class DaggerCombatEvents {
@@ -38,31 +46,31 @@ public final class DaggerCombatEvents {
 
     private static final String TAG_DRAINED = "returncapsule_dagger_toxin_drained";
 
-    private static final java.util.UUID DRAIN_ID =
-            java.util.UUID.fromString("e5a1c7d2-3f4b-4a6e-9b8c-2d7f1a6c4e90");
+    private static final UUID DRAIN_ID =
+            UUID.fromString("e5a1c7d2-3f4b-4a6e-9b8c-2d7f1a6c4e90");
 
     private static final int HITS_PER_DRAIN = 20;
 
-    private static final Map<java.util.UUID, Long> LAST_RIGHT_CLICK = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> LAST_RIGHT_CLICK = new ConcurrentHashMap<>();
 
-    private static void markRightClick(net.minecraft.world.entity.player.Player player) {
+    private static void markRightClick(Player player) {
         if (player != null) {
             LAST_RIGHT_CLICK.put(player.getUUID(), player.level().getGameTime());
         }
     }
 
     @SubscribeEvent
-    public static void onRightClickBlock(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         markRightClick(event.getEntity());
     }
 
     @SubscribeEvent
-    public static void onRightClickItem(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem event) {
+    public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
         markRightClick(event.getEntity());
     }
 
     @SubscribeEvent
-    public static void onRightClickEntity(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
+    public static void onRightClickEntity(PlayerInteractEvent.EntityInteract event) {
         markRightClick(event.getEntity());
     }
 
@@ -108,12 +116,12 @@ public final class DaggerCombatEvents {
         }
 
         if (event.getTarget() instanceof LivingEntity living
-                && !(living instanceof net.minecraft.world.entity.player.Player)) {
+                && !(living instanceof Player)) {
             living.invulnerableTime = 0;
         }
         if (AdvancedDaggerItem.corrosionMode(main)) {
             if (event.getTarget() instanceof LivingEntity living && living instanceof Enemy
-                    && !com.curiats.returncapsule.util.Pets.isPet(living)) {
+                    && !Pets.isPet(living)) {
                 event.setCanceled(true);
                 if (living.distanceToSqr(player) > 12.25D && !player.hasLineOfSight(living)) {
                     return;
@@ -134,7 +142,7 @@ public final class DaggerCombatEvents {
             return;
         }
 
-        if (target instanceof net.minecraft.world.entity.player.Player) {
+        if (target instanceof Player) {
             return;
         }
         long now = target.level().getGameTime();
@@ -142,13 +150,13 @@ public final class DaggerCombatEvents {
                 || player == target
                 || !holdingDagger(player)
                 || AdvancedDaggerItem.corrosionMode(player.getMainHandItem())
-                || !(target instanceof net.minecraft.world.entity.monster.Enemy)) {
+                || !(target instanceof Enemy)) {
             return;
         }
         if (bossImmune(target)) {
             return;
         }
-        java.util.UUID id = target.getUUID();
+        UUID id = target.getUUID();
         CompoundTag data = target.getPersistentData();
         long persistedEnd = data.getLong(TAG_TOXIN_UNTIL);
         if (persistedEnd > now) {
@@ -170,7 +178,7 @@ public final class DaggerCombatEvents {
     }
 
     private static void drainTenPercent(LivingEntity target) {
-        var attribute = target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        var attribute = target.getAttribute(Attributes.MAX_HEALTH);
         if (attribute == null) {
             return;
         }
@@ -183,16 +191,16 @@ public final class DaggerCombatEvents {
         TOXIN_DRAINED.put(target.getUUID(), total);
         target.getPersistentData().putFloat(TAG_DRAINED, total);
         attribute.removeModifier(DRAIN_ID);
-        attribute.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+        attribute.addPermanentModifier(new AttributeModifier(
                 DRAIN_ID, "returncapsule:dagger_toxin_drain", -total,
-                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+                AttributeModifier.Operation.ADDITION));
         if (target.getHealth() > target.getMaxHealth()) {
             target.setHealth(target.getMaxHealth());
         }
     }
 
     @SubscribeEvent
-    public static void onLivingTick(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event) {
+    public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         if (event.getEntity().level().isClientSide || event.getEntity().tickCount % 20 != 0) {
             return;
         }
@@ -201,7 +209,7 @@ public final class DaggerCombatEvents {
         if (!data.contains(TAG_TOXIN_UNTIL) || data.getLong(TAG_TOXIN_UNTIL) > living.level().getGameTime()) {
             return;
         }
-        var attribute = living.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        var attribute = living.getAttribute(Attributes.MAX_HEALTH);
         if (attribute != null) {
             attribute.removeModifier(DRAIN_ID);
         }
@@ -224,7 +232,7 @@ public final class DaggerCombatEvents {
             for (ServerLevel level : event.getServer().getAllLevels()) {
                 Entity entity = level.getEntity(entry.getKey());
                 if (entity instanceof LivingEntity living) {
-                    var attribute = living.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+                    var attribute = living.getAttribute(Attributes.MAX_HEALTH);
                     if (attribute != null) {
                         attribute.removeModifier(DRAIN_ID);
                     }
@@ -238,8 +246,8 @@ public final class DaggerCombatEvents {
     }
 
     @SubscribeEvent
-    public static void onDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
-        java.util.UUID id = event.getEntity().getUUID();
+    public static void onDeath(LivingDeathEvent event) {
+        UUID id = event.getEntity().getUUID();
         TOXIN_UNTIL.remove(id);
         TOXIN_HITS.remove(id);
         TOXIN_DRAINED.remove(id);
@@ -262,7 +270,7 @@ public final class DaggerCombatEvents {
         if (BossBars.hasBar(target)) {
             return true;
         }
-        var id = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(target.getType());
+        var id = ForgeRegistries.ENTITY_TYPES.getKey(target.getType());
         return id != null && Config.anchorGuardBoss(id.toString());
     }
 }

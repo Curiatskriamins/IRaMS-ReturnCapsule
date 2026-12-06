@@ -1,12 +1,12 @@
 package com.curiats.returncapsule.progress;
 
+import javax.annotation.Nullable;
+
 import com.curiats.returncapsule.compat.BeaconRange;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-
-import javax.annotation.Nullable;
 
 public final class TierResolver {
     public static SummonTier resolve(ServerLevel level, BlockPos anchor, @Nullable Player player) {

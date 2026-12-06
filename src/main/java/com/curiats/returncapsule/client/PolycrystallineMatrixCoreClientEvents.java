@@ -1,6 +1,8 @@
 package com.curiats.returncapsule.client;
 
+import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.compat.SlashBladeLock;
 import com.curiats.returncapsule.util.PolycrystallineMatrixCore;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
@@ -15,10 +17,13 @@ import net.minecraftforge.fml.common.Mod;
 public final class PolycrystallineMatrixCoreClientEvents {
     @SubscribeEvent
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        if (!Config.POLYCRYSTAL_CAMERA_LOCK.get()) {
+            return;
+        }
         Entity camera = event.getCamera().getEntity();
         if (!(camera instanceof Player player) || !PolycrystallineMatrixCore.isActive(player)
                 || !player.isShiftKeyDown()
-                || com.curiats.returncapsule.compat.SlashBladeLock.hasBlade(player)) {
+                || SlashBladeLock.hasBlade(player)) {
             return;
         }
         float partial = (float) event.getPartialTick();

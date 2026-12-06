@@ -1,10 +1,10 @@
 package com.curiats.returncapsule.compat.vehicle;
 
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.phys.Vec3;
-
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 public final class VehicleOrders {
     private record Order(Vec3 point, long until) {

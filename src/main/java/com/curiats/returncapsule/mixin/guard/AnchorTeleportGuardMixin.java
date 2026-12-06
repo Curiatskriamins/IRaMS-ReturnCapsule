@@ -1,6 +1,6 @@
 package com.curiats.returncapsule.mixin.guard;
-import com.curiats.returncapsule.guard.position.AnchorTeleportGuard;
 
+import java.util.Set;
 
 import com.curiats.returncapsule.guard.position.AnchorTeleportGuard;
 import net.minecraft.server.level.ServerLevel;
@@ -11,8 +11,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-
-import java.util.Set;
 
 @Mixin(Entity.class)
 public abstract class AnchorTeleportGuardMixin {

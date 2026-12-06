@@ -1,17 +1,29 @@
 package com.curiats.returncapsule.guard.conversion;
-import com.curiats.returncapsule.guard.context.EffectTickContext;
-import com.curiats.returncapsule.guard.context.MobDespawnContext;
-import com.curiats.returncapsule.guard.conversion.ConversionGuard;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
-import com.curiats.returncapsule.util.AnchorField;
+import com.curiats.returncapsule.compat.BossBars;
+import com.curiats.returncapsule.guard.context.EffectTickContext;
 import com.curiats.returncapsule.guard.context.MobDespawnContext;
+import com.curiats.returncapsule.registry.ModEffects;
+import com.curiats.returncapsule.util.AnchorField;
+import com.curiats.returncapsule.util.NewOrderStorage;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -19,6 +31,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -29,15 +43,6 @@ import net.minecraftforge.event.entity.living.MobSpawnEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ConversionGuard {
@@ -107,7 +112,7 @@ public final class ConversionGuard {
 
     public static boolean blocksEffect(LivingEntity entity, MobEffectInstance instance) {
         if (instance != null
-                && instance.getEffect() == com.curiats.returncapsule.registry.ModEffects.ORDER_MARK.get()) {
+                && instance.getEffect() == ModEffects.ORDER_MARK.get()) {
             return false;
         }
         if (!(entity instanceof Mob mob) || instance == null
@@ -116,23 +121,23 @@ public final class ConversionGuard {
                 || !isConversionTarget(mob)) {
             return false;
         }
-        return instance.getEffect().getCategory() != net.minecraft.world.effect.MobEffectCategory.HARMFUL;
+        return instance.getEffect().getCategory() != MobEffectCategory.HARMFUL;
     }
 
     private static boolean isConversionTarget(Mob mob) {
         if (!isProtectedMob(mob)) {
             return false;
         }
-        if (com.curiats.returncapsule.util.NewOrderStorage.isSummon(mob)) {
+        if (NewOrderStorage.isSummon(mob)) {
             return false;
         }
-        if (mob instanceof net.minecraft.world.entity.TamableAnimal) {
+        if (mob instanceof TamableAnimal) {
             return false;
         }
-        if (mob instanceof net.minecraft.world.entity.OwnableEntity ownable && ownable.getOwnerUUID() != null) {
+        if (mob instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null) {
             return false;
         }
-        return !com.curiats.returncapsule.compat.BossBars.hasBar(mob);
+        return !BossBars.hasBar(mob);
     }
 
     @SubscribeEvent
@@ -197,7 +202,6 @@ public final class ConversionGuard {
             rollback = new Rollback(0, now);
         }
         if (rollback.count() >= MAX_ROLLBACKS) {
-            ReturnCapsuleMod.LOGGER.debug("[conversion] giving up rollback for {} (too many attempts)", mob.getType());
             return;
         }
         Respawn pre = PRE_CONVERSION.remove(mob.getUUID());
@@ -241,7 +245,7 @@ public final class ConversionGuard {
     }
 
     private static boolean isEffectSpawn(ServerLevel level, Entity entity) {
-        LivingEntity owner = com.curiats.returncapsule.guard.context.EffectTickContext.current();
+        LivingEntity owner = EffectTickContext.current();
         if (owner == null || owner.level() != level || !(entity instanceof Mob mob)) {
             return false;
         }
@@ -302,8 +306,6 @@ public final class ConversionGuard {
                 entity.setUUID(entry.getKey());
                 try {
                     if (respawn.level().addFreshEntity(entity)) {
-                        ReturnCapsuleMod.LOGGER.debug("[conversion] restored {} (uuid {})",
-                                entity.getType(), entry.getKey());
                         restored.add(entry.getKey());
                         continue;
                     }
@@ -334,12 +336,12 @@ public final class ConversionGuard {
         purgeConversionEffects(event.getServer());
     }
 
-    private static void purgeConversionEffects(net.minecraft.server.MinecraftServer server) {
+    private static void purgeConversionEffects(MinecraftServer server) {
         if (server.getTickCount() % 20 != 0) {
             return;
         }
         for (ServerLevel level : server.getAllLevels()) {
-            for (net.minecraft.server.level.ServerPlayer player : level.players()) {
+            for (ServerPlayer player : level.players()) {
                 if (player.isSpectator() || !AnchorField.held(player)) {
                     continue;
                 }
@@ -349,8 +351,11 @@ public final class ConversionGuard {
                         continue;
                     }
                     for (MobEffectInstance instance : new ArrayList<>(entity.getActiveEffects())) {
+                        if (instance.getEffect() == ModEffects.ORDER_MARK.get()) {
+                            continue;
+                        }
                         if (instance.getEffect().getCategory()
-                                != net.minecraft.world.effect.MobEffectCategory.HARMFUL) {
+                                != MobEffectCategory.HARMFUL) {
                             entity.removeEffect(instance.getEffect());
                         }
                     }

@@ -1,10 +1,14 @@
 package com.curiats.returncapsule.mixin.guard;
 
+import java.util.concurrent.atomic.AtomicLong;
+
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.compat.PlayerEquipment;
 import com.curiats.returncapsule.entity.MannedCapsuleEntity;
 import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
+import com.curiats.returncapsule.event.DailyLastStand;
+import com.curiats.returncapsule.event.StandardLock;
 import com.curiats.returncapsule.guard.damage.PlayerEquipmentDamage;
 import com.curiats.returncapsule.guard.health.HealthProtection;
 import com.curiats.returncapsule.guard.position.ForcedDisplacementGuard;
@@ -14,8 +18,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
-import java.util.concurrent.atomic.AtomicLong;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntitySetHealthMixin {
@@ -56,7 +58,7 @@ public abstract class LivingEntitySetHealthMixin {
             HealthProtection.cancelExpected(player);
             return;
         }
-        Float locked = com.curiats.returncapsule.event.DailyLastStand.lockedHealth(player);
+        Float locked = DailyLastStand.lockedHealth(player);
         if (locked != null) {
             HealthProtection.cancelExpected(player);
             if (Math.abs(health - locked) > 0.001F) {
@@ -67,7 +69,7 @@ public abstract class LivingEntitySetHealthMixin {
         if (PlayerEquipment.insideHurt(player) && HealthProtection.isExpectedWrite(player, health)) {
             return;
         }
-        if (com.curiats.returncapsule.event.StandardLock.isLockdownActive(player) && health < player.getHealth()) {
+        if (StandardLock.isLockdownActive(player) && health < player.getHealth()) {
             HealthProtection.cancelExpected(player);
             ci.cancel();
             return;
@@ -77,9 +79,7 @@ public abstract class LivingEntitySetHealthMixin {
         }
         boolean setWorn = Config.EQUIPMENT_SET_ENABLED.get() && PlayerEquipment.wearingFullSet(player);
         if (Config.ANCHOR_GUARD_DEBUG.get() && WRITES.incrementAndGet() <= 60) {
-            ReturnCapsuleMod.LOGGER.info("[equipment] direct write loss={} insideHurt={} set={} health={}",
-                    loss, PlayerEquipment.insideHurt(player), setWorn, player.getHealth());
-        }
+            }
         if (!setWorn) {
             return;
         }

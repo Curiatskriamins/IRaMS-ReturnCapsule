@@ -1,19 +1,21 @@
 package com.curiats.returncapsule.client;
 
+import java.util.function.Consumer;
+
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.client.geo.GeoModel;
 import com.curiats.returncapsule.client.geo.GeoModelLoader;
 import com.curiats.returncapsule.client.geo.GeoRenderer;
+import com.curiats.returncapsule.entity.MannedCapsuleEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.function.Consumer;
 
 public final class MannedCapsuleGeoModel {
     private static final ResourceLocation GEO = ReturnCapsuleMod.id("geo/manned_capsule.geo.json");
@@ -67,7 +69,7 @@ public final class MannedCapsuleGeoModel {
                 packedLight, overlay, 0.0F);
         if (this.model.hasGlow()) {
             GeoRenderer.render(this.model, pose, buffer.getBuffer(GLOW_LAYER),
-                    net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, overlay, 0.0F);
+                    LightTexture.FULL_BRIGHT, overlay, 0.0F);
         }
         pose.popPose();
     }
@@ -81,7 +83,7 @@ public final class MannedCapsuleGeoModel {
         double yaw = Math.toRadians(360.0D - entity.getYRot() + Config.MODEL_YAW_OFFSET.get().floatValue());
         double cos = Math.cos(yaw);
         double sin = Math.sin(yaw);
-        double pitch = Math.toRadians(entity instanceof com.curiats.returncapsule.entity.MannedCapsuleEntity capsule
+        double pitch = Math.toRadians(entity instanceof MannedCapsuleEntity capsule
                 ? MannedAttitude.pitchDegrees(capsule) : 0.0F);
         double cosP = Math.cos(pitch);
         double sinP = Math.sin(pitch);

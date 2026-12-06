@@ -1,7 +1,11 @@
 package com.curiats.returncapsule.client;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.compat.mobends.MobendsAddon;
+import com.curiats.returncapsule.compat.ragdoll.RagdollReactions;
 import com.curiats.returncapsule.entity.humanoid.BaseHumanoid;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
@@ -27,18 +31,16 @@ public final class HumanoidAnimationTicker {
             int sequence = humanoid.attackSequence();
             Integer previous = lastSequence.put(humanoid.getId(), sequence);
             if (previous == null) {
-                ReturnCapsuleMod.LOGGER.debug("[humanoid] animation ticker tracking entity {} (sequence={})",
-                        humanoid.getId(), sequence);
-            }
+                }
             if (previous == null ? sequence > 0 : sequence != previous) {
                 MobendsAddon.driveAttack(humanoid);
             }
-            com.curiats.returncapsule.compat.ragdoll.RagdollReactions.sync(humanoid);
+            RagdollReactions.sync(humanoid);
             HumanoidImpactDetector.tick(humanoid);
         }
     }
 
-    private static final java.util.Map<Integer, Integer> lastSequence = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Integer, Integer> lastSequence = new ConcurrentHashMap<>();
 
     private HumanoidAnimationTicker() {
     }

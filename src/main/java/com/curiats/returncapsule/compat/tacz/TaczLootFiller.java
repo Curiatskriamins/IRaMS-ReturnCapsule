@@ -1,6 +1,12 @@
 package com.curiats.returncapsule.compat.tacz;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
 import com.curiats.returncapsule.Config;
+import com.curiats.returncapsule.compat.AmmoSupplyCompat;
 import com.curiats.returncapsule.compat.LrSupport;
 import com.curiats.returncapsule.progress.SummonTier;
 import com.curiats.returncapsule.util.ItemInserter;
@@ -8,11 +14,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 
 public final class TaczLootFiller {
     public static boolean fill(Container container, RandomSource random, SummonTier tier) {
@@ -37,8 +38,8 @@ public final class TaczLootFiller {
             GunInfo gun = pool.get(i);
             inserter.insertNoMerge(buildGun(gun));
             insertAttachments(inserter, attachments, random);
-            if (com.curiats.returncapsule.compat.AmmoSupplyCompat.isLoaded()) {
-                ItemStack box = com.curiats.returncapsule.compat.AmmoSupplyCompat.box(tier);
+            if (AmmoSupplyCompat.isLoaded()) {
+                ItemStack box = AmmoSupplyCompat.box(tier);
                 if (!box.isEmpty()) {
                     inserter.insertNoMerge(box);
                 }

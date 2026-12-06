@@ -1,17 +1,19 @@
 package com.curiats.returncapsule.compat;
-import com.curiats.returncapsule.guard.damage.PlayerEquipmentDamage;
 
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.curiats.returncapsule.Config;
+import com.curiats.returncapsule.guard.damage.PlayerEquipmentDamage;
 import com.curiats.returncapsule.item.HumanoidArmorItem;
+import com.curiats.returncapsule.registry.ModItems;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.world.entity.player.Player;
 
 public final class PlayerEquipment {
     private static final Map<UUID, Remembered> ATTACKERS = new ConcurrentHashMap<>();
@@ -25,7 +27,7 @@ public final class PlayerEquipment {
 
     private static final Map<UUID, Integer> HURT_TICK = new ConcurrentHashMap<>();
 
-    private static final java.util.Set<UUID> PAYING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> PAYING = ConcurrentHashMap.newKeySet();
     private static final ThreadLocal<Boolean> CONVERTING = ThreadLocal.withInitial(() -> false);
 
     public static void beginPayment(ServerPlayer player) {
@@ -50,7 +52,7 @@ public final class PlayerEquipment {
     }
 
     public static boolean wearingFullSet(LivingEntity entity) {
-        if (entity instanceof net.minecraft.world.entity.player.Player player && player.getInventory() == null) {
+        if (entity instanceof Player player && player.getInventory() == null) {
             return false;
         }
         for (EquipmentSlot slot : new EquipmentSlot[]{
@@ -63,8 +65,8 @@ public final class PlayerEquipment {
     }
 
     public static boolean holdingBlade(LivingEntity entity) {
-        return entity.getMainHandItem().is(com.curiats.returncapsule.registry.ModItems.STANDARD_ISSUE_SWORD.get())
-                || entity.getOffhandItem().is(com.curiats.returncapsule.registry.ModItems.STANDARD_ISSUE_SWORD.get());
+        return entity.getMainHandItem().is(ModItems.STANDARD_ISSUE_SWORD.get())
+                || entity.getOffhandItem().is(ModItems.STANDARD_ISSUE_SWORD.get());
     }
 
     public static void remember(ServerPlayer player, DamageSource source) {
@@ -92,9 +94,13 @@ public final class PlayerEquipment {
         if (loss <= 0.0F || CONVERTING.get()) {
             return;
         }
+        if (wearingFullSet(player) && player.getMaxHealth() > 0.0F
+                && player.getHealth() <= player.getMaxHealth() * 0.1F) {
+            loss = Math.min(loss * 0.5F, 9.99F);
+        }
 
-        net.minecraft.world.damagesource.DamageSource source =
-                com.curiats.returncapsule.guard.damage.PlayerEquipmentDamage.lastSource(player);
+        DamageSource source =
+                PlayerEquipmentDamage.lastSource(player);
         if (source == null || source.getEntity() instanceof ServerPlayer) {
             source = player.damageSources().generic();
         }

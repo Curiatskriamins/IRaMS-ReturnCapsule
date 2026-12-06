@@ -1,5 +1,14 @@
 package com.curiats.returncapsule.util;
 
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
+import com.curiats.returncapsule.item.StandardStorageAnchorItem;
 import com.curiats.returncapsule.registry.ModItems;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
@@ -15,13 +24,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 public final class AnchorField {
     public static final double RADIUS = 32.0D;
@@ -95,7 +97,7 @@ public final class AnchorField {
 
     private static boolean isAnchor(ItemStack stack) {
         return stack.is(ModItems.STANDARD_STORAGE_ANCHOR.get())
-                && com.curiats.returncapsule.item.StandardStorageAnchorItem.guardEnabled(stack);
+                && StandardStorageAnchorItem.guardEnabled(stack);
     }
 
     public static AABB heldArea(ServerPlayer holder) {
@@ -122,8 +124,8 @@ public final class AnchorField {
                 areas.add(area(player));
             }
         }
-        for (com.curiats.returncapsule.entity.humanoid.NeutralHumanoid humanoid
-                : level.getEntitiesOfClass(com.curiats.returncapsule.entity.humanoid.NeutralHumanoid.class,
+        for (NeutralHumanoid humanoid
+                : level.getEntitiesOfClass(NeutralHumanoid.class,
                 level.getWorldBorder().getCollisionShape().bounds())) {
             if (humanoid.isAlive()) {
                 areas.add(area(humanoid));
@@ -157,7 +159,7 @@ public final class AnchorField {
         return false;
     }
 
-    private static boolean insideAny(java.util.List<ServerPlayer> anchors, Vec3 position) {
+    private static boolean insideAny(List<ServerPlayer> anchors, Vec3 position) {
         for (ServerPlayer player : anchors) {
             if (covers(player, position)) {
                 return true;
@@ -166,7 +168,7 @@ public final class AnchorField {
         return false;
     }
 
-    public static void slow(Projectile projectile, java.util.List<ServerPlayer> anchors) {
+    public static void slow(Projectile projectile, List<ServerPlayer> anchors) {
         if (!(projectile.level() instanceof ServerLevel level)) {
             return;
         }
@@ -266,10 +268,10 @@ public final class AnchorField {
     }
 
     public static AABB area(ServerPlayer player) {
-        return area((net.minecraft.world.entity.Entity) player);
+        return area((Entity) player);
     }
 
-    public static AABB area(net.minecraft.world.entity.Entity entity) {
+    public static AABB area(Entity entity) {
         return new AABB(entity.getX() - RADIUS, entity.getY() - HEIGHT, entity.getZ() - RADIUS,
                 entity.getX() + RADIUS, entity.getY() + HEIGHT, entity.getZ() + RADIUS);
     }

@@ -1,5 +1,7 @@
 package com.curiats.returncapsule.loot;
 
+import java.util.function.Consumer;
+
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.registry.ModLootEntries;
 import com.google.gson.JsonDeserializationContext;
@@ -12,8 +14,6 @@ import net.minecraft.world.level.storage.loot.entries.LootPoolEntryType;
 import net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-
-import java.util.function.Consumer;
 
 public class ModItemLootEntry extends LootPoolSingletonContainer {
     public static final Serializer SERIALIZER = new Serializer();

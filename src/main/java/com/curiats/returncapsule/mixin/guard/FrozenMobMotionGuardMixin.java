@@ -3,6 +3,7 @@ package com.curiats.returncapsule.mixin.guard;
 import com.curiats.returncapsule.event.InhibitorRemains;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,7 +30,7 @@ public abstract class FrozenMobMotionGuardMixin {
 
     @Inject(method = "move(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V",
             at = @At("HEAD"), cancellable = true, require = 1)
-    private void returncapsule$freezeMove(net.minecraft.world.entity.MoverType mover, Vec3 motion, CallbackInfo info) {
+    private void returncapsule$freezeMove(MoverType mover, Vec3 motion, CallbackInfo info) {
         if ((Object) this instanceof Mob mob && InhibitorRemains.isFrozen(mob)) {
             info.cancel();
         }

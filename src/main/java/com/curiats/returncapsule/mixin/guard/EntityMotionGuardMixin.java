@@ -1,6 +1,4 @@
 package com.curiats.returncapsule.mixin.guard;
-import com.curiats.returncapsule.guard.motion.VelocityGuard;
-
 
 import com.curiats.returncapsule.guard.motion.VelocityGuard;
 import net.minecraft.server.level.ServerPlayer;

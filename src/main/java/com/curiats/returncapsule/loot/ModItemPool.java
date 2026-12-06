@@ -1,9 +1,18 @@
 package com.curiats.returncapsule.loot;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.progress.SummonTier;
 import com.curiats.returncapsule.util.ItemInserter;
+import com.curiats.returncapsule.util.LootLimits;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
@@ -12,14 +21,6 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
-
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
 import net.minecraftforge.registries.ForgeRegistries;
 
 public final class ModItemPool {
@@ -65,8 +66,8 @@ public final class ModItemPool {
 
             stack.setCount(Math.max(1, Math.min(1 + random.nextInt(tier.maxLootStack()),
                     stack.getMaxStackSize())));
-            if (com.curiats.returncapsule.util.LootLimits.isMusicDisc(stack)) {
-                int remaining = 3 - com.curiats.returncapsule.util.LootLimits.musicDiscCount(container);
+            if (LootLimits.isMusicDisc(stack)) {
+                int remaining = 3 - LootLimits.musicDiscCount(container);
                 if (remaining <= 0) {
                     continue;
                 }
@@ -125,14 +126,12 @@ public final class ModItemPool {
                     result.add(new Entry(stack, weight));
                 }
             } catch (RuntimeException | LinkageError exception) {
-                ReturnCapsuleMod.LOGGER.debug("Skipping mod item {}: {}", item, exception.toString());
-            }
+                }
         }
         if (result.isEmpty() && tier != SummonTier.BASIC) {
             SummonTier fallback = SummonTier.values()[tier.ordinal() - 1];
             return build(fallback);
         }
-        ReturnCapsuleMod.LOGGER.info("Collected {} safe mod items for tier {}", result.size(), tier.id());
         return List.copyOf(result);
     }
 

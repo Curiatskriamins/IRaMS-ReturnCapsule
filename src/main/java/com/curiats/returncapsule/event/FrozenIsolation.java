@@ -1,5 +1,6 @@
 package com.curiats.returncapsule.event;
 
+import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.guard.conversion.ConversionGuard;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -16,7 +17,7 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-@Mod.EventBusSubscriber(modid = com.curiats.returncapsule.ReturnCapsuleMod.MODID,
+@Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID,
         bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class FrozenIsolation {
 

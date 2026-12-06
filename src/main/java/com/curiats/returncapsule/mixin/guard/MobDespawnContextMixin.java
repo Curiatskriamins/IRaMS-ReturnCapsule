@@ -1,6 +1,4 @@
 package com.curiats.returncapsule.mixin.guard;
-import com.curiats.returncapsule.guard.context.MobDespawnContext;
-
 
 import com.curiats.returncapsule.guard.context.MobDespawnContext;
 import net.minecraft.world.entity.Mob;

@@ -1,14 +1,15 @@
 package com.curiats.returncapsule.compat;
 
-import com.curiats.returncapsule.progress.SummonTier;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.ModList;
-
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+
+import com.curiats.returncapsule.progress.SummonTier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.registries.RegistryObject;
 
 public final class AmmoSupplyCompat {
     private static final String MOD_ID = "ammo_supply_box";
@@ -73,7 +74,7 @@ public final class AmmoSupplyCompat {
             }));
             for (Object type : types) {
                 Object object = ammoBox.invoke(null, id.invoke(type));
-                if (object instanceof net.minecraftforge.registries.RegistryObject<?> registry
+                if (object instanceof RegistryObject<?> registry
                         && registry.get() instanceof Item item) {
                     result.add(item);
                 }

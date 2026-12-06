@@ -1,12 +1,12 @@
 package com.curiats.returncapsule.entity;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-
-import java.util.HashMap;
-import java.util.Map;
 
 public final class BombChunkLoader {
     private static final Map<ResourceKey<Level>, Map<ChunkPos, Integer>> LOADED = new HashMap<>();

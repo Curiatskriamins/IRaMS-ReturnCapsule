@@ -1,6 +1,4 @@
 package com.curiats.returncapsule.mixin.guard;
-import com.curiats.returncapsule.guard.context.EffectTickContext;
-
 
 import com.curiats.returncapsule.guard.context.EffectTickContext;
 import net.minecraft.world.effect.MobEffectInstance;

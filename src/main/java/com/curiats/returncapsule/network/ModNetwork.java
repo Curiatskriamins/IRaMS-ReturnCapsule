@@ -1,10 +1,22 @@
 package com.curiats.returncapsule.network;
 
+import java.util.function.Supplier;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.entity.MannedCapsuleEntity;
+import com.curiats.returncapsule.entity.humanoid.HumanoidTraversal;
+import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
+import com.curiats.returncapsule.item.AdvancedDaggerItem;
+import com.curiats.returncapsule.item.StandardStorageAnchorItem;
+import com.curiats.returncapsule.util.NewOrderControl;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
@@ -76,14 +88,14 @@ public final class ModNetwork {
         }
 
         public static void handle(ToggleAnchorGuardMessage message,
-                                  java.util.function.Supplier<net.minecraftforge.network.NetworkEvent.Context> supplier) {
-            net.minecraftforge.network.NetworkEvent.Context context = supplier.get();
+                                  Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
             context.enqueueWork(() -> {
                 ServerPlayer player = context.getSender();
                 if (player == null) {
                     return;
                 }
-                net.minecraft.world.item.ItemStack stack;
+                ItemStack stack;
                 if (message.inventory) {
                     if (message.slot < 0 || message.slot >= 41) {
                         return;
@@ -95,15 +107,15 @@ public final class ModNetwork {
                     }
                     stack = player.containerMenu.getSlot(message.slot).getItem();
                 }
-                if (stack.getItem() instanceof com.curiats.returncapsule.item.StandardStorageAnchorItem) {
-                    com.curiats.returncapsule.item.StandardStorageAnchorItem.toggleGuard(stack);
-                } else if (stack.getItem() instanceof com.curiats.returncapsule.item.AdvancedDaggerItem) {
-                    if (com.curiats.returncapsule.item.AdvancedDaggerItem.corrosionMode(stack)) {
-                        player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                if (stack.getItem() instanceof StandardStorageAnchorItem) {
+                    StandardStorageAnchorItem.toggleGuard(stack);
+                } else if (stack.getItem() instanceof AdvancedDaggerItem) {
+                    if (AdvancedDaggerItem.corrosionMode(stack)) {
+                        player.displayClientMessage(Component.translatable(
                                 "message.returncapsule.dagger_aura_locked"), true);
                         return;
                     }
-                    com.curiats.returncapsule.item.AdvancedDaggerItem.toggleAura(stack);
+                    AdvancedDaggerItem.toggleAura(stack);
                 } else {
                     return;
                 }
@@ -128,14 +140,14 @@ public final class ModNetwork {
         }
 
         public static void handle(SwitchDaggerModeMessage message,
-                                  java.util.function.Supplier<net.minecraftforge.network.NetworkEvent.Context> supplier) {
-            net.minecraftforge.network.NetworkEvent.Context context = supplier.get();
+                                  Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
             context.enqueueWork(() -> {
                 ServerPlayer player = context.getSender();
                 if (player == null) {
                     return;
                 }
-                net.minecraft.world.item.ItemStack stack;
+                ItemStack stack;
                 if (message.inventory) {
                     if (message.slot < 0 || message.slot >= 41) {
                         return;
@@ -147,12 +159,12 @@ public final class ModNetwork {
                     }
                     stack = player.containerMenu.getSlot(message.slot).getItem();
                 }
-                if (!(stack.getItem() instanceof com.curiats.returncapsule.item.AdvancedDaggerItem)) {
+                if (!(stack.getItem() instanceof AdvancedDaggerItem)) {
                     return;
                 }
-                com.curiats.returncapsule.item.AdvancedDaggerItem.switchMode(stack);
-                boolean corrosion = com.curiats.returncapsule.item.AdvancedDaggerItem.corrosionMode(stack);
-                player.displayClientMessage(net.minecraft.network.chat.Component.translatable(corrosion
+                AdvancedDaggerItem.switchMode(stack);
+                boolean corrosion = AdvancedDaggerItem.corrosionMode(stack);
+                player.displayClientMessage(Component.translatable(corrosion
                         ? "message.returncapsule.dagger_mode_corrosion"
                         : "message.returncapsule.dagger_mode_normal"), true);
                 if (!message.inventory && message.slot < player.containerMenu.slots.size()) {
@@ -179,12 +191,12 @@ public final class ModNetwork {
         }
 
         public static void handle(ControlInputMessage message,
-                                  java.util.function.Supplier<net.minecraftforge.network.NetworkEvent.Context> supplier) {
-            net.minecraftforge.network.NetworkEvent.Context context = supplier.get();
+                                  Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
             context.enqueueWork(() -> {
                 ServerPlayer player = context.getSender();
                 if (player != null) {
-                    com.curiats.returncapsule.util.NewOrderControl.onInput(
+                    NewOrderControl.onInput(
                             player, message.entityId, message.forward, message.strafe, message.jump);
                 }
             });
@@ -202,8 +214,8 @@ public final class ModNetwork {
         }
 
         public static void handle(OpenTransportMenuMessage message,
-                                  java.util.function.Supplier<net.minecraftforge.network.NetworkEvent.Context> supplier) {
-            net.minecraftforge.network.NetworkEvent.Context context = supplier.get();
+                                  Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
             context.enqueueWork(() -> {
                 ServerPlayer player = context.getSender();
                 if (player != null && player.level().getEntity(message.entityId) instanceof MannedCapsuleEntity capsule
@@ -215,24 +227,24 @@ public final class ModNetwork {
         }
     }
 
-    private static net.minecraft.core.BlockPos findLanding(ServerPlayer player,
-                                                          com.curiats.returncapsule.entity.humanoid.NeutralHumanoid humanoid,
+    private static BlockPos findLanding(ServerPlayer player,
+                                                          NeutralHumanoid humanoid,
                                                           Vec3 target) {
-        net.minecraft.core.BlockPos origin = net.minecraft.core.BlockPos.containing(target.x, target.y, target.z);
-        net.minecraft.world.level.Level level = player.level();
-        if (com.curiats.returncapsule.entity.humanoid.HumanoidTraversal.canStandOn(level, origin)) {
+        BlockPos origin = BlockPos.containing(target.x, target.y, target.z);
+        Level level = player.level();
+        if (HumanoidTraversal.canStandOn(level, origin)) {
             return origin;
         }
         for (int dy = 1; dy <= 3; dy++) {
-            net.minecraft.core.BlockPos up = origin.above(dy);
-            if (com.curiats.returncapsule.entity.humanoid.HumanoidTraversal.canStandOn(level, up)) {
+            BlockPos up = origin.above(dy);
+            if (HumanoidTraversal.canStandOn(level, up)) {
                 return up;
             }
         }
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
-                net.minecraft.core.BlockPos side = origin.offset(dx, 0, dz);
-                if (com.curiats.returncapsule.entity.humanoid.HumanoidTraversal.canStandOn(level, side)) {
+                BlockPos side = origin.offset(dx, 0, dz);
+                if (HumanoidTraversal.canStandOn(level, side)) {
                     return side;
                 }
             }
@@ -254,18 +266,18 @@ public final class ModNetwork {
         }
 
         public static void handle(RagdollEndMessage message,
-                                  java.util.function.Supplier<net.minecraftforge.network.NetworkEvent.Context> supplier) {
-            net.minecraftforge.network.NetworkEvent.Context context = supplier.get();
+                                  Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
             context.enqueueWork(() -> {
                 ServerPlayer player = context.getSender();
                 if (player == null) {
                     return;
                 }
                 if (player.level().getEntity(message.entityId)
-                        instanceof com.curiats.returncapsule.entity.humanoid.NeutralHumanoid humanoid) {
+                        instanceof NeutralHumanoid humanoid) {
                     Vec3 target = new Vec3(message.x, message.y, message.z);
                     if (humanoid.position().distanceToSqr(target) < 1024.0D) {
-                        net.minecraft.core.BlockPos landing = findLanding(player, humanoid, target);
+                        BlockPos landing = findLanding(player, humanoid, target);
                         humanoid.moveTo(landing.getX() + 0.5D, landing.getY(), landing.getZ() + 0.5D,
                                 humanoid.getYRot(), humanoid.getXRot());
                         humanoid.setDeltaMovement(Vec3.ZERO);
@@ -287,15 +299,15 @@ public final class ModNetwork {
         }
 
         public static void handle(RagdollStartMessage message,
-                                  java.util.function.Supplier<net.minecraftforge.network.NetworkEvent.Context> supplier) {
-            net.minecraftforge.network.NetworkEvent.Context context = supplier.get();
+                                  Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
             context.enqueueWork(() -> {
                 ServerPlayer player = context.getSender();
                 if (player == null) {
                     return;
                 }
                 if (player.level().getEntity(message.entityId)
-                        instanceof com.curiats.returncapsule.entity.humanoid.NeutralHumanoid humanoid
+                        instanceof NeutralHumanoid humanoid
                         && player.distanceToSqr(humanoid) < 4096.0D) {
                     humanoid.knockDownServer(100);
                 }

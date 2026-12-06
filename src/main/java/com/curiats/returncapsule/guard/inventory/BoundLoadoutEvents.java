@@ -1,9 +1,11 @@
 package com.curiats.returncapsule.guard.inventory;
-import com.curiats.returncapsule.guard.context.TickingContext;
-import com.curiats.returncapsule.guard.inventory.BoundLoadoutEvents;
 
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.guard.context.TickingContext;
 import com.curiats.returncapsule.util.BoundLoadout;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -12,7 +14,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.event.TickEvent;
@@ -21,14 +25,10 @@ import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.item.ItemTossEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class BoundLoadoutEvents {
@@ -83,9 +83,9 @@ public final class BoundLoadoutEvents {
         if (!BoundLoadout.isBoundTo(event.getFrom(), player) || BoundLoadout.isBoundTo(event.getTo(), player)) {
             return;
         }
-        var actor = com.curiats.returncapsule.guard.context.TickingContext.current();
-        if (actor instanceof net.minecraft.world.entity.LivingEntity living
-                && !(living instanceof net.minecraft.world.entity.player.Player)) {
+        var actor = TickingContext.current();
+        if (actor instanceof LivingEntity living
+                && !(living instanceof Player)) {
             MinecraftServer server = player.getServer();
             if (server != null) {
                 server.execute(() -> {
@@ -98,7 +98,7 @@ public final class BoundLoadoutEvents {
     }
 
     private static boolean rescueTracked(ServerPlayer player) {
-        net.minecraft.server.MinecraftServer server = player.getServer();
+        MinecraftServer server = player.getServer();
         if (server == null) {
             return false;
         }
@@ -128,9 +128,9 @@ public final class BoundLoadoutEvents {
             return;
         }
         if (BoundLoadout.isBound(item.getItem())) {
-            var actor = com.curiats.returncapsule.guard.context.TickingContext.current();
-            if (actor instanceof net.minecraft.world.entity.LivingEntity living
-                    && !(living instanceof net.minecraft.world.entity.player.Player)
+            var actor = TickingContext.current();
+            if (actor instanceof LivingEntity living
+                    && !(living instanceof Player)
                     && rescue(item)) {
                 return;
             }

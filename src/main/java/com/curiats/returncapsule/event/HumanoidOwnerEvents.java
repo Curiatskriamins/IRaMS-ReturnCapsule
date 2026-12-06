@@ -1,9 +1,12 @@
 package com.curiats.returncapsule.event;
 
+import java.util.UUID;
+
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -29,10 +32,10 @@ public final class HumanoidOwnerEvents {
         }
     }
 
-    public static int ownedCount(ServerLevel level, java.util.UUID owner) {
+    public static int ownedCount(ServerLevel level, UUID owner) {
         int count = 0;
         for (NeutralHumanoid humanoid : level.getEntitiesOfClass(NeutralHumanoid.class,
-                new net.minecraft.world.phys.AABB(-3.0E7D, -2048.0D, -3.0E7D, 3.0E7D, 4096.0D, 3.0E7D))) {
+                new AABB(-3.0E7D, -2048.0D, -3.0E7D, 3.0E7D, 4096.0D, 3.0E7D))) {
             if (humanoid.isAlive() && owner.equals(humanoid.getOwnerUUID())) {
                 count++;
             }

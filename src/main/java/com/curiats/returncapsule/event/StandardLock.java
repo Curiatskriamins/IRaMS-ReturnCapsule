@@ -104,7 +104,8 @@ public final class StandardLock {
             }
             return;
         }
-        if (event.getSource().is(TrueDamage.STRUCTURAL_CORROSION)) {
+        if (event.getSource().is(TrueDamage.STRUCTURAL_CORROSION)
+                || event.getSource().is(TrueDamage.IRAMS)) {
             return;
         }
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) {
@@ -160,8 +161,6 @@ public final class StandardLock {
         }
         float actualDrop = account.health() - health;
         if (actualDrop > account.credited() + 0.5F) {
-            ReturnCapsuleMod.LOGGER.info("[lock] accounting gap drop={} credited={} player={}",
-                    actualDrop, account.credited(), player.getName().getString());
             LOCKDOWN_UNTIL.put(id, now + LOCK_TICKS);
             lockNearbyAttackers(player, now);
         }
@@ -318,9 +317,7 @@ public final class StandardLock {
         event.setCanceled(true);
         player.setHealth(1.0F);
         player.invulnerableTime = 20;
-        ReturnCapsuleMod.LOGGER.info("[lock] death rejected source={} player={}",
-                event.getSource().getMsgId(), player.getName().getString());
-    }
+        }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {

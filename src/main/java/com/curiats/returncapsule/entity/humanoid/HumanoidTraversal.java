@@ -1,9 +1,11 @@
 package com.curiats.returncapsule.entity.humanoid;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class HumanoidTraversal {
@@ -24,7 +26,7 @@ public final class HumanoidTraversal {
                 || state.is(Blocks.LAVA) || state.is(Blocks.WATER) || state.is(Blocks.SCAFFOLDING)) {
             return true;
         }
-        if (state.is(BlockTags.TRAPDOORS) && !state.getValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN)) {
+        if (state.is(BlockTags.TRAPDOORS) && !state.getValue(TrapDoorBlock.OPEN)) {
             return true;
         }
         return state.is(BlockTags.CLIMBABLE) && !state.is(Blocks.LADDER);
@@ -92,7 +94,7 @@ public final class HumanoidTraversal {
     }
 
     public static boolean isClimbable(Level level, BlockPos pos) {
-        return level.getBlockState(pos).is(net.minecraft.tags.BlockTags.CLIMBABLE);
+        return level.getBlockState(pos).is(BlockTags.CLIMBABLE);
     }
 
     public static int ladderDrop(Level level, BlockPos ladderBottom) {
@@ -107,7 +109,7 @@ public final class HumanoidTraversal {
 
     public static boolean isTrapped(Level level, BlockPos feet) {
         int walls = 0;
-        for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
             boolean blocked = false;
             for (int height = 0; height <= 1; height++) {
                 BlockPos probe = feet.relative(direction).above(height);

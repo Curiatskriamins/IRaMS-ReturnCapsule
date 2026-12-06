@@ -6,6 +6,9 @@ import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraftforge.event.ServerChatEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -16,6 +19,8 @@ public final class VehicleDismountChat {
     private static final String COMBAT = "载具战斗";
     private static final String DRIVER = "主驾驶下车";
     private static final double RADIUS = 48.0D;
+
+    private static final double SEARCH_RADIUS = 64.0D;
 
     private VehicleDismountChat() {
     }
@@ -61,12 +66,12 @@ public final class VehicleDismountChat {
         }
     }
 
-    private static Entity nearestVehicle(ServerLevel level, net.minecraft.world.entity.player.Player player) {
+    private static Entity nearestVehicle(ServerLevel level, Player player) {
         Entity best = null;
         double bestDistance = 64.0D * 64.0D;
-        for (Entity entity : level.getEntities(player, player.getBoundingBox().inflate(64.0D))) {
-            if (entity instanceof net.minecraft.world.entity.vehicle.Boat || entity.getPassengers().stream()
-                    .anyMatch(passenger -> passenger instanceof net.minecraft.world.entity.LivingEntity)) {
+        for (Entity entity : level.getEntities(player, player.getBoundingBox().inflate(SEARCH_RADIUS))) {
+            if (entity instanceof Boat || entity.getPassengers().stream()
+                    .anyMatch(passenger -> passenger instanceof LivingEntity)) {
                 double distance = player.distanceToSqr(entity);
                 if (distance < bestDistance) {
                     bestDistance = distance;

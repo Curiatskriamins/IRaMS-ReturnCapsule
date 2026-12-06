@@ -1,11 +1,18 @@
 package com.curiats.returncapsule.entity;
 
+import java.util.UUID;
+
+import javax.annotation.Nullable;
+
 import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.entity.fall.CapsuleBreaker;
 import com.curiats.returncapsule.progress.SummonTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -13,9 +20,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
-
-import javax.annotation.Nullable;
-import java.util.UUID;
 
 @SuppressWarnings({"this-escape"})
 public abstract class FallingCapsuleEntity extends Entity {
@@ -30,9 +34,9 @@ public abstract class FallingCapsuleEntity extends Entity {
     protected static final String TAG_IMPACTED = "Impacted";
 
     @Nullable
-    private static final net.minecraft.network.syncher.EntityDataAccessor<Float> DATA_LANDING_Y =
-            net.minecraft.network.syncher.SynchedEntityData.defineId(FallingCapsuleEntity.class,
-                    net.minecraft.network.syncher.EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_LANDING_Y =
+            SynchedEntityData.defineId(FallingCapsuleEntity.class,
+                    EntityDataSerializers.FLOAT);
 
     protected BlockPos anchor;
     @Nullable

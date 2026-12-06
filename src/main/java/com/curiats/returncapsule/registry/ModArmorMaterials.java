@@ -1,5 +1,6 @@
 package com.curiats.returncapsule.registry;
 
+import com.curiats.returncapsule.Config;
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -72,7 +73,7 @@ public enum ModArmorMaterials implements ArmorMaterial {
     @Override
     public float getToughness() {
         try {
-            return com.curiats.returncapsule.Config.EQUIPMENT_ARMOR_TOUGHNESS.get().floatValue();
+            return Config.EQUIPMENT_ARMOR_TOUGHNESS.get().floatValue();
         } catch (RuntimeException notLoaded) {
             return this.constructorToughness;
         }

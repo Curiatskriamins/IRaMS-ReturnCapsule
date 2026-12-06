@@ -1,107 +1,107 @@
 package com.curiats.returncapsule;
 
-import net.minecraftforge.common.ForgeConfigSpec;
-
 import java.util.List;
+
+import com.curiats.returncapsule.util.FixedValue;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class Config {
 
-    // Fixed values: no longer exposed in the config file; the defaults are kept in code.
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> SHOCK_STUN_TICKS = new com.curiats.returncapsule.util.FixedValue<>(60);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> SHOCK_DAMAGE = new com.curiats.returncapsule.util.FixedValue<>(200.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> SHOCK_TICK_DAMAGE = new com.curiats.returncapsule.util.FixedValue<>(1.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> SHOCK_OCCLUDED_MULTIPLIER = new com.curiats.returncapsule.util.FixedValue<>(0.25D);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> SHOCK_REFRESH_TICKS = new com.curiats.returncapsule.util.FixedValue<>(3);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> BOOM_SHOCK_TICKS = new com.curiats.returncapsule.util.FixedValue<>(160);
-    public static final com.curiats.returncapsule.util.FixedValue<Boolean> BOOM_HURT_OWNER = new com.curiats.returncapsule.util.FixedValue<>(false);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> BOOM_SPAWN_HEIGHT = new com.curiats.returncapsule.util.FixedValue<>(600);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> SMASH_COLUMN_PASSES = new com.curiats.returncapsule.util.FixedValue<>(5);
-    public static final com.curiats.returncapsule.util.FixedValue<Boolean> ADD_MOD_ITEMS = new com.curiats.returncapsule.util.FixedValue<>(true);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> VANILLA_LOOT_STACKS = new com.curiats.returncapsule.util.FixedValue<>(20);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> TACZ_MIN_GUNS = new com.curiats.returncapsule.util.FixedValue<>(1);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> TACZ_MAX_GUNS = new com.curiats.returncapsule.util.FixedValue<>(3);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> TACZ_MIN_ATTACHMENTS = new com.curiats.returncapsule.util.FixedValue<>(3);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> TACZ_MAX_ATTACHMENTS = new com.curiats.returncapsule.util.FixedValue<>(5);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> TACZ_AMMO_MULTIPLIER = new com.curiats.returncapsule.util.FixedValue<>(1.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> KILL_MARKER_RANGE = new com.curiats.returncapsule.util.FixedValue<>(128);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> KILL_MARKER_CHARGE_TICKS = new com.curiats.returncapsule.util.FixedValue<>(20);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> KILL_MARKER_INTERVAL_TICKS = new com.curiats.returncapsule.util.FixedValue<>(10);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> KILL_MARKER_DIAMONDS = new com.curiats.returncapsule.util.FixedValue<>(9);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> KILL_MARKER_DIAMOND_BLOCKS = new com.curiats.returncapsule.util.FixedValue<>(1);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> KILL_MARKER_MIN_SIMULATION_CHUNKS = new com.curiats.returncapsule.util.FixedValue<>(8);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> KILL_MARKER_MAX_QUEUED = new com.curiats.returncapsule.util.FixedValue<>(50);
-    public static final com.curiats.returncapsule.util.FixedValue<Boolean> VEHICLE_AMMO_FREEZE = new com.curiats.returncapsule.util.FixedValue<>(true);
-    public static final com.curiats.returncapsule.util.FixedValue<Boolean> VEHICLE_AMMO_KEEP_HOMING = new com.curiats.returncapsule.util.FixedValue<>(true);
-    public static final com.curiats.returncapsule.util.FixedValue<Boolean> VEHICLE_AMMO_KEEP_LONG_RANGE = new com.curiats.returncapsule.util.FixedValue<>(true);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> VEHICLE_AMMO_LONG_RANGE_BLOCKS = new com.curiats.returncapsule.util.FixedValue<>(160);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> VEHICLE_AMMO_TTL_TICKS = new com.curiats.returncapsule.util.FixedValue<>(12000);
-    public static final com.curiats.returncapsule.util.FixedValue<Boolean> EQUIPMENT_SET_ENABLED = new com.curiats.returncapsule.util.FixedValue<>(true);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> EQUIPMENT_HIT_CAP_FRACTION = new com.curiats.returncapsule.util.FixedValue<>(0.20D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> EQUIPMENT_LOW_DAMAGE_IMMUNITY = new com.curiats.returncapsule.util.FixedValue<>(1.5D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> EQUIPMENT_DAMAGE_REDUCTION = new com.curiats.returncapsule.util.FixedValue<>(0.25D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> EQUIPMENT_SECOND_CAP_FRACTION = new com.curiats.returncapsule.util.FixedValue<>(0.30D);
-    public static final com.curiats.returncapsule.util.FixedValue<Boolean> EQUIPMENT_EFFECT_IMMUNITY = new com.curiats.returncapsule.util.FixedValue<>(true);
-    public static final com.curiats.returncapsule.util.FixedValue<Boolean> EQUIPMENT_REGEN_ENABLED = new com.curiats.returncapsule.util.FixedValue<>(true);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> EQUIPMENT_REGEN_AMPLIFIER = new com.curiats.returncapsule.util.FixedValue<>(1);
-    public static final com.curiats.returncapsule.util.FixedValue<Boolean> EQUIPMENT_BLADE_ENABLED = new com.curiats.returncapsule.util.FixedValue<>(true);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> EQUIPMENT_BLADE_PERCENT = new com.curiats.returncapsule.util.FixedValue<>(5.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> EQUIPMENT_BLADE_MAX_HEALTH_CAP = new com.curiats.returncapsule.util.FixedValue<>(20.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> EQUIPMENT_SUPPORT_HEAL_PERCENT = new com.curiats.returncapsule.util.FixedValue<>(5.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> EQUIPMENT_ARMOR_TOUGHNESS = new com.curiats.returncapsule.util.FixedValue<>(10.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> EQUIPMENT_BLADE_PLAYER_FLOOR = new com.curiats.returncapsule.util.FixedValue<>(1.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> EQUIPMENT_HEALTH_BONUS = new com.curiats.returncapsule.util.FixedValue<>(180.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> EQUIPMENT_HEALTH_REGEN = new com.curiats.returncapsule.util.FixedValue<>(3.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Boolean> EQUIPMENT_GUARD_ENABLED = new com.curiats.returncapsule.util.FixedValue<>(true);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> EQUIPMENT_GUARD_CHANCE = new com.curiats.returncapsule.util.FixedValue<>(0.30D);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> EQUIPMENT_GUARD_TICKS = new com.curiats.returncapsule.util.FixedValue<>(60);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> DAGGER_AURA_RADIUS = new com.curiats.returncapsule.util.FixedValue<>(5.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> DAGGER_AURA_DAMAGE = new com.curiats.returncapsule.util.FixedValue<>(3.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> DAGGER_TOXIN_CHANCE = new com.curiats.returncapsule.util.FixedValue<>(10);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> DAGGER_TOXIN_TICKS = new com.curiats.returncapsule.util.FixedValue<>(200);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> DAGGER_TOXIN_REGEN = new com.curiats.returncapsule.util.FixedValue<>(10);
-    public static final com.curiats.returncapsule.util.FixedValue<Boolean> DAGGER_BOSS_TOXIN_IMMUNE = new com.curiats.returncapsule.util.FixedValue<>(true);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> HUMANOID_SEAL_SHARE = new com.curiats.returncapsule.util.FixedValue<>(0.03D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> HUMANOID_HIT_CAP_FRACTION = new com.curiats.returncapsule.util.FixedValue<>(0.20D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> HUMANOID_SECOND_CAP_FRACTION = new com.curiats.returncapsule.util.FixedValue<>(0.25D);
-    public static final com.curiats.returncapsule.util.FixedValue<Boolean> ANCHOR_GUARD_ENABLED = new com.curiats.returncapsule.util.FixedValue<>(true);
-    public static final com.curiats.returncapsule.util.FixedValue<Boolean> ANCHOR_GUARD_TELEPORT = new com.curiats.returncapsule.util.FixedValue<>(true);
-    public static final com.curiats.returncapsule.util.FixedValue<Boolean> ANCHOR_GUARD_DEBUG = new com.curiats.returncapsule.util.FixedValue<>(false);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> ANCHOR_GUARD_LOGIN_GRACE = new com.curiats.returncapsule.util.FixedValue<>(100);
-    public static final com.curiats.returncapsule.util.FixedValue<Boolean> ANCHOR_GUARD_REFLECT = new com.curiats.returncapsule.util.FixedValue<>(true);
-    public static final com.curiats.returncapsule.util.FixedValue<String> ANCHOR_GUARD_MOD_MODE = new com.curiats.returncapsule.util.FixedValue<>("BLACKLIST");
-    public static final com.curiats.returncapsule.util.FixedValue<List<String>> ANCHOR_GUARD_MODS = new com.curiats.returncapsule.util.FixedValue<>(List.of("srparasites"));
+    public static final FixedValue<Integer> SHOCK_STUN_TICKS = new FixedValue<>(60);
+    public static final FixedValue<Double> SHOCK_DAMAGE = new FixedValue<>(200.0D);
+    public static final FixedValue<Double> SHOCK_TICK_DAMAGE = new FixedValue<>(1.0D);
+    public static final FixedValue<Double> SHOCK_OCCLUDED_MULTIPLIER = new FixedValue<>(0.25D);
+    public static final FixedValue<Integer> SHOCK_REFRESH_TICKS = new FixedValue<>(3);
+    public static final FixedValue<Integer> BOOM_SHOCK_TICKS = new FixedValue<>(160);
+    public static final FixedValue<Boolean> BOOM_HURT_OWNER = new FixedValue<>(false);
+    public static final FixedValue<Integer> BOOM_SPAWN_HEIGHT = new FixedValue<>(600);
+    public static final FixedValue<Integer> SMASH_COLUMN_PASSES = new FixedValue<>(5);
+    public static final FixedValue<Boolean> ADD_MOD_ITEMS = new FixedValue<>(true);
+    public static final FixedValue<Integer> VANILLA_LOOT_STACKS = new FixedValue<>(20);
+    public static final FixedValue<Integer> TACZ_MIN_GUNS = new FixedValue<>(1);
+    public static final FixedValue<Integer> TACZ_MAX_GUNS = new FixedValue<>(3);
+    public static final FixedValue<Integer> TACZ_MIN_ATTACHMENTS = new FixedValue<>(3);
+    public static final FixedValue<Integer> TACZ_MAX_ATTACHMENTS = new FixedValue<>(5);
+    public static final FixedValue<Double> TACZ_AMMO_MULTIPLIER = new FixedValue<>(1.0D);
+    public static final FixedValue<Integer> KILL_MARKER_RANGE = new FixedValue<>(128);
+    public static final FixedValue<Integer> KILL_MARKER_CHARGE_TICKS = new FixedValue<>(20);
+    public static final FixedValue<Integer> KILL_MARKER_INTERVAL_TICKS = new FixedValue<>(10);
+    public static final FixedValue<Integer> KILL_MARKER_DIAMONDS = new FixedValue<>(9);
+    public static final FixedValue<Integer> KILL_MARKER_DIAMOND_BLOCKS = new FixedValue<>(1);
+    public static final FixedValue<Integer> KILL_MARKER_MIN_SIMULATION_CHUNKS = new FixedValue<>(8);
+    public static final FixedValue<Integer> KILL_MARKER_MAX_QUEUED = new FixedValue<>(50);
+    public static final FixedValue<Boolean> VEHICLE_AMMO_FREEZE = new FixedValue<>(true);
+    public static final FixedValue<Boolean> VEHICLE_AMMO_KEEP_HOMING = new FixedValue<>(true);
+    public static final FixedValue<Boolean> VEHICLE_AMMO_KEEP_LONG_RANGE = new FixedValue<>(true);
+    public static final FixedValue<Integer> VEHICLE_AMMO_LONG_RANGE_BLOCKS = new FixedValue<>(160);
+    public static final FixedValue<Integer> VEHICLE_AMMO_TTL_TICKS = new FixedValue<>(12000);
+    public static final FixedValue<Boolean> EQUIPMENT_SET_ENABLED = new FixedValue<>(true);
+    public static final FixedValue<Double> EQUIPMENT_HIT_CAP_FRACTION = new FixedValue<>(0.20D);
+    public static final FixedValue<Double> EQUIPMENT_LOW_DAMAGE_IMMUNITY = new FixedValue<>(1.5D);
+    public static final FixedValue<Double> EQUIPMENT_DAMAGE_REDUCTION = new FixedValue<>(0.25D);
+    public static final FixedValue<Double> EQUIPMENT_SECOND_CAP_FRACTION = new FixedValue<>(0.30D);
+    public static final FixedValue<Boolean> EQUIPMENT_EFFECT_IMMUNITY = new FixedValue<>(true);
+    public static final FixedValue<Boolean> EQUIPMENT_REGEN_ENABLED = new FixedValue<>(true);
+    public static final FixedValue<Integer> EQUIPMENT_REGEN_AMPLIFIER = new FixedValue<>(1);
+    public static final FixedValue<Boolean> EQUIPMENT_BLADE_ENABLED = new FixedValue<>(true);
+    public static final FixedValue<Double> EQUIPMENT_BLADE_PERCENT = new FixedValue<>(5.0D);
+    public static final FixedValue<Double> EQUIPMENT_BLADE_MAX_HEALTH_CAP = new FixedValue<>(20.0D);
+    public static final FixedValue<Double> EQUIPMENT_SUPPORT_HEAL_PERCENT = new FixedValue<>(5.0D);
+    public static final FixedValue<Double> EQUIPMENT_ARMOR_TOUGHNESS = new FixedValue<>(10.0D);
+    public static final FixedValue<Double> EQUIPMENT_BLADE_PLAYER_FLOOR = new FixedValue<>(1.0D);
+    public static final FixedValue<Double> EQUIPMENT_HEALTH_BONUS = new FixedValue<>(180.0D);
+    public static final FixedValue<Double> EQUIPMENT_HEALTH_REGEN = new FixedValue<>(3.0D);
+    public static final FixedValue<Boolean> EQUIPMENT_GUARD_ENABLED = new FixedValue<>(true);
+    public static final FixedValue<Double> EQUIPMENT_GUARD_CHANCE = new FixedValue<>(0.30D);
+    public static final FixedValue<Integer> EQUIPMENT_GUARD_TICKS = new FixedValue<>(60);
+    public static final FixedValue<Double> DAGGER_AURA_RADIUS = new FixedValue<>(5.0D);
+    public static final FixedValue<Double> DAGGER_AURA_DAMAGE = new FixedValue<>(3.0D);
+    public static final FixedValue<Integer> DAGGER_TOXIN_CHANCE = new FixedValue<>(10);
+    public static final FixedValue<Integer> DAGGER_TOXIN_TICKS = new FixedValue<>(200);
+    public static final FixedValue<Integer> DAGGER_TOXIN_REGEN = new FixedValue<>(10);
+    public static final FixedValue<Boolean> DAGGER_BOSS_TOXIN_IMMUNE = new FixedValue<>(true);
+    public static final FixedValue<Double> HUMANOID_SEAL_SHARE = new FixedValue<>(0.03D);
+    public static final FixedValue<Double> HUMANOID_HIT_CAP_FRACTION = new FixedValue<>(0.20D);
+    public static final FixedValue<Double> HUMANOID_SECOND_CAP_FRACTION = new FixedValue<>(0.25D);
+    public static final FixedValue<Boolean> ANCHOR_GUARD_ENABLED = new FixedValue<>(true);
+    public static final FixedValue<Boolean> ANCHOR_GUARD_TELEPORT = new FixedValue<>(true);
+    public static final FixedValue<Boolean> ANCHOR_GUARD_DEBUG = new FixedValue<>(false);
+    public static final FixedValue<Integer> ANCHOR_GUARD_LOGIN_GRACE = new FixedValue<>(100);
+    public static final FixedValue<Boolean> ANCHOR_GUARD_REFLECT = new FixedValue<>(true);
+    public static final FixedValue<String> ANCHOR_GUARD_MOD_MODE = new FixedValue<>("BLACKLIST");
+    public static final FixedValue<List<String>> ANCHOR_GUARD_MODS = new FixedValue<>(List.of("srparasites"));
 
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> CAPSULE_OPEN_TICKS = new com.curiats.returncapsule.util.FixedValue<>(43);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> CAPSULE_CLOSE_TICKS = new com.curiats.returncapsule.util.FixedValue<>(20);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> LID_OPEN_TICKS = new com.curiats.returncapsule.util.FixedValue<>(15);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> LID_CLOSE_TICKS = new com.curiats.returncapsule.util.FixedValue<>(10);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> PARTICLE_SCALE = new com.curiats.returncapsule.util.FixedValue<>(1.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> TRAIL_SCALE = new com.curiats.returncapsule.util.FixedValue<>(1.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> SHAKE_AMPLITUDE = new com.curiats.returncapsule.util.FixedValue<>(6.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> SHAKE_SOUND_RANGE = new com.curiats.returncapsule.util.FixedValue<>(64.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> MODEL_YAW_OFFSET = new com.curiats.returncapsule.util.FixedValue<>(180.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> SMASH_SOUND_INTERVAL = new com.curiats.returncapsule.util.FixedValue<>(4);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> SMASH_SOUND_VOLUME = new com.curiats.returncapsule.util.FixedValue<>(1.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> SMASH_SOUND_PITCH = new com.curiats.returncapsule.util.FixedValue<>(0.8D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> IMPACT_SOUND_VOLUME = new com.curiats.returncapsule.util.FixedValue<>(5.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> IMPACT_SOUND_PITCH = new com.curiats.returncapsule.util.FixedValue<>(0.55D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> IMPACT_THUD_VOLUME = new com.curiats.returncapsule.util.FixedValue<>(4.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> IMPACT_THUD_PITCH = new com.curiats.returncapsule.util.FixedValue<>(0.55D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> LANDING_DROP_CHANCE = new com.curiats.returncapsule.util.FixedValue<>(0.4D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> LANDING_FIRE_CHANCE = new com.curiats.returncapsule.util.FixedValue<>(0.35D);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> LANDING_FIRE_RADIUS = new com.curiats.returncapsule.util.FixedValue<>(4);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> BOOM_FIRE_CHANCE = new com.curiats.returncapsule.util.FixedValue<>(0.4D);
-    public static final com.curiats.returncapsule.util.FixedValue<Boolean> SCREEN_SHAKE = new com.curiats.returncapsule.util.FixedValue<>(true);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> SHAKE_RADIUS = new com.curiats.returncapsule.util.FixedValue<>(64.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> SHAKE_START_DISTANCE = new com.curiats.returncapsule.util.FixedValue<>(60.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> BOOM_RAYS = new com.curiats.returncapsule.util.FixedValue<>(30);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> BOOM_MIN_DAMAGE_MULTIPLIER = new com.curiats.returncapsule.util.FixedValue<>(0.1D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> BOOM_RADIUS_PER_POWER = new com.curiats.returncapsule.util.FixedValue<>(2.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> BOOM_INCIDENCE_DEGREES = new com.curiats.returncapsule.util.FixedValue<>(45.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Integer> BOOM_SPAWN_MARGIN_CHUNKS = new com.curiats.returncapsule.util.FixedValue<>(1);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> BOOM_MODEL_SCALE = new com.curiats.returncapsule.util.FixedValue<>(1.5D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> BOOM_MODEL_BASE_PITCH = new com.curiats.returncapsule.util.FixedValue<>(-90.0D);
-    public static final com.curiats.returncapsule.util.FixedValue<Double> BOOM_FLARE_SCALE = new com.curiats.returncapsule.util.FixedValue<>(3.0D);
+    public static final FixedValue<Integer> CAPSULE_OPEN_TICKS = new FixedValue<>(43);
+    public static final FixedValue<Integer> CAPSULE_CLOSE_TICKS = new FixedValue<>(20);
+    public static final FixedValue<Integer> LID_OPEN_TICKS = new FixedValue<>(15);
+    public static final FixedValue<Integer> LID_CLOSE_TICKS = new FixedValue<>(10);
+    public static final FixedValue<Double> PARTICLE_SCALE = new FixedValue<>(1.0D);
+    public static final FixedValue<Double> TRAIL_SCALE = new FixedValue<>(1.0D);
+    public static final FixedValue<Double> SHAKE_AMPLITUDE = new FixedValue<>(6.0D);
+    public static final FixedValue<Double> SHAKE_SOUND_RANGE = new FixedValue<>(64.0D);
+    public static final FixedValue<Double> MODEL_YAW_OFFSET = new FixedValue<>(180.0D);
+    public static final FixedValue<Integer> SMASH_SOUND_INTERVAL = new FixedValue<>(4);
+    public static final FixedValue<Double> SMASH_SOUND_VOLUME = new FixedValue<>(1.0D);
+    public static final FixedValue<Double> SMASH_SOUND_PITCH = new FixedValue<>(0.8D);
+    public static final FixedValue<Double> IMPACT_SOUND_VOLUME = new FixedValue<>(5.0D);
+    public static final FixedValue<Double> IMPACT_SOUND_PITCH = new FixedValue<>(0.55D);
+    public static final FixedValue<Double> IMPACT_THUD_VOLUME = new FixedValue<>(4.0D);
+    public static final FixedValue<Double> IMPACT_THUD_PITCH = new FixedValue<>(0.55D);
+    public static final FixedValue<Double> LANDING_DROP_CHANCE = new FixedValue<>(0.4D);
+    public static final FixedValue<Double> LANDING_FIRE_CHANCE = new FixedValue<>(0.35D);
+    public static final FixedValue<Integer> LANDING_FIRE_RADIUS = new FixedValue<>(4);
+    public static final FixedValue<Double> BOOM_FIRE_CHANCE = new FixedValue<>(0.4D);
+    public static final FixedValue<Boolean> SCREEN_SHAKE = new FixedValue<>(true);
+    public static final FixedValue<Double> SHAKE_RADIUS = new FixedValue<>(64.0D);
+    public static final FixedValue<Double> SHAKE_START_DISTANCE = new FixedValue<>(60.0D);
+    public static final FixedValue<Integer> BOOM_RAYS = new FixedValue<>(30);
+    public static final FixedValue<Double> BOOM_MIN_DAMAGE_MULTIPLIER = new FixedValue<>(0.1D);
+    public static final FixedValue<Double> BOOM_RADIUS_PER_POWER = new FixedValue<>(2.0D);
+    public static final FixedValue<Double> BOOM_INCIDENCE_DEGREES = new FixedValue<>(45.0D);
+    public static final FixedValue<Integer> BOOM_SPAWN_MARGIN_CHUNKS = new FixedValue<>(1);
+    public static final FixedValue<Double> BOOM_MODEL_SCALE = new FixedValue<>(1.5D);
+    public static final FixedValue<Double> BOOM_MODEL_BASE_PITCH = new FixedValue<>(-90.0D);
+    public static final FixedValue<Double> BOOM_FLARE_SCALE = new FixedValue<>(3.0D);
 
     public static final ForgeConfigSpec SPEC;
 
@@ -158,6 +158,9 @@ public final class Config {
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> EQUIPMENT_BLOCKED_EFFECTS;
     public static final ForgeConfigSpec.BooleanValue ORDER_MARK_SOLID;
     public static final ForgeConfigSpec.DoubleValue ORDER_MARK_THICKNESS;
+    public static final ForgeConfigSpec.BooleanValue POLYCRYSTAL_CAMERA_LOCK;
+    public static final ForgeConfigSpec.IntValue ORDER_MARK_TINT;
+    public static final ForgeConfigSpec.DoubleValue ORDER_MARK_ALPHA;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -270,8 +273,17 @@ public final class Config {
                 .comment("调试用：以纯纹理代替能量流显示秩序烙印(Solid texture instead of the energy swirl)")
                 .define("orderMarkSolid", false);
         ORDER_MARK_THICKNESS = builder
-                .comment("秩序烙印外壳的膨胀厚度，单位为格(Shell thickness of the Order Mark overlay, in blocks)")
-                .defineInRange("orderMarkThickness", 0.03D, 0.0D, 0.25D);
+                .comment("秩序烙印外壳的膨胀厚度，单位为格，16 模型单位 = 1 格；0 表示与本体同面(Shell thickness of the Order Mark overlay, in blocks; 0 hugs the model)")
+                .defineInRange("orderMarkThickness", 0.02D, 0.0D, 0.5D);
+        POLYCRYSTAL_CAMERA_LOCK = builder
+                .comment("聚晶核生效且潜行时拒绝相机偏移，把视角强制对齐玩家朝向；默认关闭(While the core is active and the player sneaks, refuse camera offsets and snap the view to the player's rotation; off by default)")
+                .define("polycrystalCameraLock", false);
+        ORDER_MARK_TINT = builder
+                .comment("orderMarkSolid 为 true 时秩序烙印的纯色，0xRRGGBB(Solid overlay color used when orderMarkSolid is true, 0xRRGGBB)")
+                .defineInRange("orderMarkTint", 0x8FC7FF, 0, 0xFFFFFF);
+        ORDER_MARK_ALPHA = builder
+                .comment("秩序烙印能量流层的不透明度，越低本体越清晰(Opacity of the Order Mark energy layer; lower keeps the creature readable)")
+                .defineInRange("orderMarkAlpha", 0.45D, 0.05D, 1.0D);
         builder.pop();
 
         builder.push("new_order");
@@ -445,7 +457,7 @@ public final class Config {
         return !"allowlist".equalsIgnoreCase(ANCHOR_GUARD_MOD_MODE.get());
     }
 
-    public static java.util.List<? extends String> anchorGuardMods() {
+    public static List<? extends String> anchorGuardMods() {
         return ANCHOR_GUARD_MODS.get();
     }
 

@@ -1,17 +1,19 @@
 package com.curiats.returncapsule.util;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-
 public final class Pets {
     private static final int MAX_HEURISTIC_ATTEMPTS = 5;
+
+    private static final double NEAREST_PLAYER_RADIUS = 16.0D;
 
     private static final Map<UUID, Attempt> ATTEMPTS = new ConcurrentHashMap<>();
 
@@ -64,7 +66,7 @@ public final class Pets {
         if (!staysAround) {
             return new Decision(false, true);
         }
-        Player nearest = mob.level().getNearestPlayer(mob, 16.0D);
+        Player nearest = mob.level().getNearestPlayer(mob, NEAREST_PLAYER_RADIUS);
         if (nearest == null) {
             return null;
         }

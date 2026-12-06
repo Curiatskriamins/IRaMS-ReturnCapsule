@@ -1,6 +1,4 @@
 package com.curiats.returncapsule.mixin.guard;
-import com.curiats.returncapsule.guard.anchor.AnchorFieldProtection;
-
 
 import com.curiats.returncapsule.guard.anchor.AnchorFieldProtection;
 import net.minecraft.core.BlockPos;

@@ -1,45 +1,52 @@
 package com.curiats.returncapsule.event;
-import com.curiats.returncapsule.guard.damage.PlayerEquipmentDamage;
 
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.compat.BossBars;
 import com.curiats.returncapsule.entity.humanoid.NeutralHumanoid;
+import com.curiats.returncapsule.guard.damage.PlayerEquipmentDamage;
+import com.curiats.returncapsule.guard.motion.FrozenDisplay;
 import com.curiats.returncapsule.registry.ModEffects;
 import com.curiats.returncapsule.registry.ModItems;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.UUID;
-
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class InhibitorRemains {
     private static final double TRIGGER_CHANCE = 0.10D;
+
+    private static final double PROJECTILE_SCAN_RADIUS = 32.0D;
 
     private static final int OVERFLOW_WINDOW = 100;
 
@@ -53,7 +60,7 @@ public final class InhibitorRemains {
 
     private static final int SLOWNESS_FALLBACK_AMPLIFIER = 2;
 
-    private static final Map<UUID, Long> CURIO_TICK = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<UUID, Long> CURIO_TICK = new ConcurrentHashMap<>();
 
     private static final Map<UUID, Map<UUID, Overflow>> OVERFLOW = new HashMap<>();
 
@@ -119,7 +126,7 @@ public final class InhibitorRemains {
         freeze(attacker, ticks);
     }
 
-    public static boolean isUnprotectedDamage(net.minecraft.world.damagesource.DamageSource source) {
+    public static boolean isUnprotectedDamage(DamageSource source) {
         return source.is(DamageTypeTags.BYPASSES_ARMOR)
                 || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || PlayerEquipmentDamage.isProtectionExcluded(source);
@@ -219,7 +226,7 @@ public final class InhibitorRemains {
     }
 
     private static LivingEntity resolveAttacker(ServerPlayer player, UUID id) {
-        if (!(player.level() instanceof net.minecraft.server.level.ServerLevel level)) {
+        if (!(player.level() instanceof ServerLevel level)) {
             return null;
         }
         Entity entity = level.getEntity(id);
@@ -267,7 +274,7 @@ public final class InhibitorRemains {
                 speed.addTransientModifier(new AttributeModifier(FREEZE_SPEED_ID,
                         "returncapsule:inhibitor_freeze", -1.0D, AttributeModifier.Operation.MULTIPLY_TOTAL));
             }
-            com.curiats.returncapsule.guard.motion.FrozenDisplay.spawn(mob);
+            FrozenDisplay.spawn(mob);
             return;
         }
         attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks,
@@ -283,14 +290,14 @@ public final class InhibitorRemains {
     }
 
     @SubscribeEvent
-    public static void enforceFreeze(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event) {
+    public static void enforceFreeze(LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide
                 || !FROZEN.containsKey(mob.getUUID())) {
             return;
         }
         if (!mob.hasEffect(ModEffects.INHIBITED.get())) {
             FROZEN.remove(mob.getUUID());
-            com.curiats.returncapsule.guard.motion.FrozenDisplay.release(mob);
+            FrozenDisplay.release(mob);
             unfreeze(mob);
             return;
         }
@@ -301,9 +308,9 @@ public final class InhibitorRemains {
         mob.getNavigation().stop();
         mob.setDeltaMovement(0.0D, 0.0D, 0.0D);
         mob.hasImpulse = false;
-        com.curiats.returncapsule.guard.motion.FrozenDisplay.sync(mob);
-        if (mob.tickCount % 5 == 0 && mob.level() instanceof net.minecraft.server.level.ServerLevel level) {
-            for (Projectile projectile : level.getEntitiesOfClass(Projectile.class, mob.getBoundingBox().inflate(32.0D))) {
+        FrozenDisplay.sync(mob);
+        if (mob.tickCount % 5 == 0 && mob.level() instanceof ServerLevel level) {
+            for (Projectile projectile : level.getEntitiesOfClass(Projectile.class, mob.getBoundingBox().inflate(PROJECTILE_SCAN_RADIUS))) {
                 if (projectile.getOwner() == mob) {
                     projectile.setDeltaMovement(0.0D, 0.0D, 0.0D);
                 }
@@ -313,8 +320,8 @@ public final class InhibitorRemains {
 
     @SubscribeEvent
     public static void onFrozenHurt(LivingHurtEvent event) {
-        if (com.curiats.returncapsule.guard.motion.FrozenDisplay.isDisplay(event.getEntity())) {
-            Mob original = com.curiats.returncapsule.guard.motion.FrozenDisplay.originalOf(event.getEntity());
+        if (FrozenDisplay.isDisplay(event.getEntity())) {
+            Mob original = FrozenDisplay.originalOf(event.getEntity());
             if (original != null && !original.isRemoved() && !original.isDeadOrDying()) {
                 event.setCanceled(true);
                 original.invulnerableTime = 0;
@@ -343,7 +350,7 @@ public final class InhibitorRemains {
             if (mob == null || mob.isRemoved() || mob.isDeadOrDying()
                     || !mob.hasEffect(ModEffects.INHIBITED.get())) {
                 if (mob != null) {
-                    com.curiats.returncapsule.guard.motion.FrozenDisplay.release(mob);
+                    FrozenDisplay.release(mob);
                     if (!mob.isRemoved()) {
                         unfreeze(mob);
                     }
@@ -363,14 +370,14 @@ public final class InhibitorRemains {
         if (event.getLevel().isClientSide()) {
             return;
         }
-        if (!com.curiats.returncapsule.guard.motion.FrozenDisplay.isSpawning()
+        if (!FrozenDisplay.isSpawning()
                 && event.getEntity().getPersistentData()
-                        .getBoolean(com.curiats.returncapsule.guard.motion.FrozenDisplay.TAG_DISPLAY)) {
+                        .getBoolean(FrozenDisplay.TAG_DISPLAY)) {
             event.setCanceled(true);
             return;
         }
         if (event.getEntity() instanceof Mob mob
-                && !com.curiats.returncapsule.guard.motion.FrozenDisplay.isDisplay(mob)
+                && !FrozenDisplay.isDisplay(mob)
                 && mob.hasEffect(ModEffects.INHIBITED.get())) {
             FROZEN.put(mob.getUUID(), mob);
             mob.setNoAi(true);
@@ -398,7 +405,7 @@ public final class InhibitorRemains {
         if (pet instanceof TamableAnimal tame) {
             return tame.getOwnerUUID();
         }
-        if (pet instanceof net.minecraft.world.entity.animal.horse.AbstractHorse horse) {
+        if (pet instanceof AbstractHorse horse) {
             return horse.isTamed() ? horse.getOwnerUUID() : null;
         }
         if (pet instanceof NeutralHumanoid humanoid) {

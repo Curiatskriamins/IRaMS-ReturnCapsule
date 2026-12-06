@@ -1,6 +1,7 @@
 package com.curiats.returncapsule.registry;
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
+import com.curiats.returncapsule.item.StandardIssueSwordItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -22,6 +23,7 @@ public final class ModTabs {
                         output.accept(ModItems.KILL_MARKER_INDICATOR.get());
                         output.accept(ModItems.CAPSULE.get());
                         output.accept(ModItems.MANNED_CAPSULE.get());
+                        output.accept(ModItems.CONTROL_CONSOLE.get());
                         output.accept(ModItems.STANDARD_STORAGE_ANCHOR.get());
                         output.accept(ModItems.INHIBITOR_REMAINS.get());
         output.accept(ModItems.POLYCRYSTALLINE_MATRIX_CORE.get());
@@ -30,7 +32,7 @@ public final class ModTabs {
                         output.accept(ModItems.BASE_HUMANOID_CHESTPLATE.get());
                         output.accept(ModItems.BASE_HUMANOID_LEGGINGS.get());
                         output.accept(ModItems.BASE_HUMANOID_BOOTS.get());
-                        output.accept(com.curiats.returncapsule.item.StandardIssueSwordItem.createStack());
+                        output.accept(StandardIssueSwordItem.createStack());
                         output.accept(ModItems.ADVANCED_DAGGER.get());
                         output.accept(ModItems.NEW_ORDER.get());
                         output.accept(ModItems.STORAGE_CRYSTAL.get());

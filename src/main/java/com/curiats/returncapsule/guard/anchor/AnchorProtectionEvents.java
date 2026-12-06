@@ -1,6 +1,4 @@
 package com.curiats.returncapsule.guard.anchor;
-import com.curiats.returncapsule.guard.anchor.AnchorProtectionEvents;
-
 
 import com.curiats.returncapsule.ReturnCapsuleMod;
 import com.curiats.returncapsule.registry.ModItems;
@@ -21,6 +19,8 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = ReturnCapsuleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class AnchorProtectionEvents {
     private static final String TAG_STASH = "returncapsule_anchor_stash";
+
+    private static final double ANCHOR_SEARCH_RADIUS = 64.0D;
 
     private AnchorProtectionEvents() {
     }
@@ -70,7 +70,7 @@ public final class AnchorProtectionEvents {
         if (!stack.is(ModItems.STANDARD_STORAGE_ANCHOR.get()) || !(item.level() instanceof ServerLevel level)) {
             return false;
         }
-        Player nearest = level.getNearestPlayer(item, 64.0D);
+        Player nearest = level.getNearestPlayer(item, ANCHOR_SEARCH_RADIUS);
         if (!(nearest instanceof ServerPlayer player)) {
             return false;
         }
