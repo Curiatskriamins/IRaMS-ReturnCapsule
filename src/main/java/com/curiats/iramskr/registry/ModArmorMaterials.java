@@ -1,0 +1,86 @@
+package com.curiats.iramskr.registry;
+
+import com.curiats.iramskr.Config;
+import com.curiats.iramskr.IramskrMod;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+
+public enum ModArmorMaterials implements ArmorMaterial {
+    BASE_HUMANOID("base_humanoid", 40, 10.0F, 0.15F, 15, SoundEvents.ARMOR_EQUIP_NETHERITE);
+
+    private final String name;
+    private final int durabilityMultiplier;
+    private final float constructorToughness;
+    private final float knockbackResistance;
+    private final int enchantmentValue;
+    private final SoundEvent equipSound;
+
+    ModArmorMaterials(String name, int durabilityMultiplier, float toughness, float knockbackResistance,
+                      int enchantmentValue, SoundEvent equipSound) {
+        this.name = name;
+        this.durabilityMultiplier = durabilityMultiplier;
+        this.constructorToughness = toughness;
+        this.knockbackResistance = knockbackResistance;
+        this.enchantmentValue = enchantmentValue;
+        this.equipSound = equipSound;
+    }
+
+    @Override
+    public int getDurabilityForType(ArmorItem.Type type) {
+        int base = switch (type) {
+            case HELMET -> 11;
+            case CHESTPLATE -> 16;
+            case LEGGINGS -> 15;
+            case BOOTS -> 13;
+        };
+        return base * this.durabilityMultiplier;
+    }
+
+    @Override
+    public int getDefenseForType(ArmorItem.Type type) {
+        return switch (type) {
+            case HELMET -> 3;
+            case CHESTPLATE -> 8;
+            case LEGGINGS -> 6;
+            case BOOTS -> 3;
+        };
+    }
+
+    @Override
+    public int getEnchantmentValue() {
+        return this.enchantmentValue;
+    }
+
+    @Override
+    public SoundEvent getEquipSound() {
+        return this.equipSound;
+    }
+
+    @Override
+    public Ingredient getRepairIngredient() {
+        return Ingredient.of(Items.IRON_INGOT);
+    }
+
+    @Override
+    public String getName() {
+        return IramskrMod.MODID + ":" + this.name;
+    }
+
+    @Override
+    public float getToughness() {
+        try {
+            return Config.EQUIPMENT_ARMOR_TOUGHNESS.get().floatValue();
+        } catch (RuntimeException notLoaded) {
+            return this.constructorToughness;
+        }
+    }
+
+    @Override
+    public float getKnockbackResistance() {
+        return this.knockbackResistance;
+    }
+}

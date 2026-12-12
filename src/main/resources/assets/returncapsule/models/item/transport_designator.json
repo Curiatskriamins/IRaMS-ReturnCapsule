@@ -1,4 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {"layer0": "returncapsule:item/transport_designator"}
-}

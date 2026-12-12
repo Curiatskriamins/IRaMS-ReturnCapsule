@@ -1,0 +1,201 @@
+package com.curiats.iramskr.event;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+import com.curiats.iramskr.Config;
+import com.curiats.iramskr.IramskrMod;
+import com.curiats.iramskr.compat.BossBars;
+import com.curiats.iramskr.registry.ModEffects;
+import com.curiats.iramskr.util.Pets;
+import com.curiats.iramskr.util.TrueDamage;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingHealEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
+
+@Mod.EventBusSubscriber(modid = IramskrMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class StructuralCorrosionEvents {
+    public static final int DURATION_TICKS = 200;
+
+    private static final String TAG_DRAINED = "iramskr_corrosion_drained";
+
+    private static final UUID DRAIN_ID = UUID.fromString("c1a2e3f4-5b67-489a-9bcd-ef0123456789");
+
+    private static final Map<UUID, Float> DRAINED = new ConcurrentHashMap<>();
+
+    private static final Map<UUID, double[]> PINNED = new ConcurrentHashMap<>();
+
+    private static final ThreadLocal<Boolean> REPLAYING = ThreadLocal.withInitial(() -> false);
+
+    private static final ThreadLocal<Boolean> DIRECT_STRIKE = ThreadLocal.withInitial(() -> false);
+
+    public static boolean corroded(LivingEntity entity) {
+        return entity.hasEffect(ModEffects.STRUCTURAL_CORROSION.get());
+    }
+
+    public static void applyCorrosionHit(ServerPlayer player, LivingEntity target) {
+        if (Pets.isPet(target)) {
+            return;
+        }
+        target.addEffect(new MobEffectInstance(ModEffects.STRUCTURAL_CORROSION.get(), DURATION_TICKS, 0, false, true, true));
+
+        target.invulnerableTime = 0;
+        DIRECT_STRIKE.set(true);
+        try {
+            target.hurt(player.damageSources().playerAttack(player), 1.0F);
+        } finally {
+            DIRECT_STRIKE.set(false);
+        }
+        if (!target.isDeadOrDying()) {
+            drainMaxHealth(target, 1.0F);
+        }
+    }
+
+    public static boolean pinned(LivingEntity entity) {
+        return canPin(entity);
+    }
+
+    public static boolean canPin(LivingEntity entity) {
+        if (entity instanceof Player
+                || Pets.isPet(entity) || !corroded(entity)) {
+            return false;
+        }
+        var id = ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
+        return !BossBars.hasBar(entity)
+                && (id == null || !Config.anchorGuardBoss(id.toString()));
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onLivingTick(LivingEvent.LivingTickEvent event) {
+        LivingEntity living = event.getEntity();
+        if (living.level().isClientSide) {
+            return;
+        }
+        UUID id = living.getUUID();
+        if (!corroded(living)) {
+            PINNED.remove(id);
+            DRAINED.remove(id);
+            return;
+        }
+        if (!canPin(living) || living.isPassenger()) {
+            PINNED.remove(id);
+            return;
+        }
+        double[] anchor = PINNED.computeIfAbsent(id, key -> new double[]{living.getX(), living.getY(), living.getZ()});
+        double dx = living.getX() - anchor[0];
+        double dy = living.getY() - anchor[1];
+        double dz = living.getZ() - anchor[2];
+        if (dx * dx + dy * dy + dz * dz > 0.0025D) {
+            living.setPos(anchor[0], anchor[1], anchor[2]);
+        }
+        if (living.getDeltaMovement().lengthSqr() > 1.0E-6D) {
+            living.setDeltaMovement(Vec3.ZERO);
+        }
+        if (living instanceof Mob mob) {
+            mob.getNavigation().stop();
+        }
+    }
+
+    public static void drainMaxHealth(LivingEntity target, float amount) {
+        var attribute = target.getAttribute(Attributes.MAX_HEALTH);
+        if (attribute == null || amount <= 0.0F) {
+            return;
+        }
+        float allowed = Math.min(amount, target.getMaxHealth() - 1.0F);
+        if (allowed <= 0.0F) {
+            return;
+        }
+        CompoundTag data = target.getPersistentData();
+        float total = DRAINED.getOrDefault(target.getUUID(), data.getFloat(TAG_DRAINED)) + allowed;
+        DRAINED.put(target.getUUID(), total);
+        data.putFloat(TAG_DRAINED, total);
+        attribute.removeModifier(DRAIN_ID);
+        attribute.addPermanentModifier(new AttributeModifier(
+                DRAIN_ID, "iramskr:corrosion_drain", -total,
+                AttributeModifier.Operation.ADDITION));
+        if (target.getHealth() > target.getMaxHealth()) {
+            target.setHealth(target.getMaxHealth());
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    public static void onHurt(LivingHurtEvent event) {
+        LivingEntity target = event.getEntity();
+        if (target.level().isClientSide || REPLAYING.get() || DIRECT_STRIKE.get()
+                || !(target instanceof Enemy) || Pets.isPet(target)
+                || !corroded(target)) {
+            return;
+        }
+        if (event.getSource().is(TrueDamage.STRUCTURAL_CORROSION)) {
+            return;
+        }
+        if (Pets.isPet(target)) {
+            return;
+        }
+        float amount = event.getAmount();
+        if (amount <= 0.0F) {
+            return;
+        }
+        event.setCanceled(true);
+        REPLAYING.set(true);
+        try {
+            target.invulnerableTime = 0;
+            float before = target.getHealth();
+            target.hurt(TrueDamage.corrosion((ServerLevel) target.level(), event.getSource().getDirectEntity(),
+                    event.getSource().getEntity()), amount);
+
+            if (target.isAlive() && target.getHealth() > before - 1.0E-4F) {
+                drainMaxHealth(target, amount);
+            }
+        } finally {
+            REPLAYING.set(false);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onHeal(LivingHealEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (entity instanceof Enemy && !(entity instanceof Player)
+                && !Pets.isPet(entity) && corroded(entity)) {
+            event.setAmount(0.0F);
+        }
+    }
+
+    public static void forget(UUID id) {
+        DRAINED.remove(id);
+        PINNED.remove(id);
+    }
+
+    @SubscribeEvent
+    public static void onDeath(LivingDeathEvent event) {
+        LivingEntity living = event.getEntity();
+        forget(living.getUUID());
+        living.getPersistentData().remove(TAG_DRAINED);
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        forget(event.getEntity().getUUID());
+    }
+
+    private StructuralCorrosionEvents() {
+    }
+}

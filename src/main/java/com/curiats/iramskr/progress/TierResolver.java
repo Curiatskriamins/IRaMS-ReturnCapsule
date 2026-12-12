@@ -1,0 +1,25 @@
+package com.curiats.iramskr.progress;
+
+import javax.annotation.Nullable;
+
+import com.curiats.iramskr.compat.BeaconRange;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+
+public final class TierResolver {
+    public static SummonTier resolve(ServerLevel level, BlockPos anchor, @Nullable Player player) {
+        WorldProgress progress = WorldProgress.get(level.getServer());
+        if (player instanceof ServerPlayer serverPlayer) {
+            progress.syncFrom(serverPlayer);
+        }
+        if (!progress.bossDefeated()) {
+            return SummonTier.BASIC;
+        }
+        return BeaconRange.isActiveNear(level, anchor) ? SummonTier.ELITE : SummonTier.ADVANCED;
+    }
+
+    private TierResolver() {
+    }
+}

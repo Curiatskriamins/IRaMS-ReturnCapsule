@@ -1,0 +1,59 @@
+package com.curiats.iramskr.guard.inventory;
+
+import com.curiats.iramskr.Config;
+import com.curiats.iramskr.IramskrMod;
+import com.curiats.iramskr.entity.humanoid.NeutralHumanoid;
+import com.curiats.iramskr.guard.context.TickingContext;
+import com.curiats.iramskr.guard.position.ForcedDisplacementGuard;
+import com.curiats.iramskr.item.HumanoidArmorItem;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid = IramskrMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class PlayerArmorGuard {
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onEquipmentChange(LivingEquipmentChangeEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)
+                || event.getSlot().getType() != EquipmentSlot.Type.ARMOR) {
+            return;
+        }
+        ItemStack from = event.getFrom();
+        if (from.isEmpty() || !event.getTo().isEmpty()) {
+            return;
+        }
+        if (!ForcedDisplacementGuard.hasGuard(player) || !wasFullSetWith(player, event.getSlot(), from)) {
+            return;
+        }
+        Entity actor = TickingContext.current();
+        if (!(actor instanceof LivingEntity living) || living instanceof Player
+                || living instanceof NeutralHumanoid) {
+            return;
+        }
+        player.setItemSlot(event.getSlot(), from.copy());
+        if (Config.anchorGuardDebug()) {
+            }
+    }
+
+    private static boolean wasFullSetWith(ServerPlayer player, EquipmentSlot changed, ItemStack replaced) {
+        for (EquipmentSlot slot : new EquipmentSlot[]{
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            Item item = (slot == changed ? replaced : player.getItemBySlot(slot)).getItem();
+            if (!(item instanceof HumanoidArmorItem)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private PlayerArmorGuard() {
+    }
+}

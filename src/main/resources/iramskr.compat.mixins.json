@@ -1,0 +1,23 @@
+{
+    "required": false,
+    "minVersion": "0.8",
+    "package": "com.curiats.iramskr.mixin",
+    "compatibilityLevel": "JAVA_17",
+    "refmap": "iramskr.refmap.json",
+    "mixins": [
+        "VehicleAmmoChunkLoadMixin",
+        "HariumPaletteNullStateMixin",
+        "EyelibSpawnGuardMixin",
+        "DataMapDuplicateKeyMixin"
+    ],
+    "client": [
+        "TaczPlayerAnimatorMixin",
+        "RagdollifiedSkinLayerMixin",
+        "MobendsLoadedCrossbowMixin",
+        "MobendsGunLayerMixin",
+        "ReactionsVehicleMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

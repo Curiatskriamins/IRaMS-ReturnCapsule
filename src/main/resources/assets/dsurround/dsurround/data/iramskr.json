@@ -1,0 +1,13 @@
+{
+  "items": {
+    "SWORD": [
+      "iramskr:standard_issue_sword"
+    ],
+    "PLATE": [
+      "iramskr:base_humanoid_helmet",
+      "iramskr:base_humanoid_chestplate",
+      "iramskr:base_humanoid_leggings",
+      "iramskr:base_humanoid_boots"
+    ]
+  }
+}

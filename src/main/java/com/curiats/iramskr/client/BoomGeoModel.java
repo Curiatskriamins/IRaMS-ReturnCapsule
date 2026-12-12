@@ -1,0 +1,62 @@
+package com.curiats.iramskr.client;
+
+import com.curiats.iramskr.IramskrMod;
+import com.curiats.iramskr.client.geo.GeoModel;
+import com.curiats.iramskr.client.geo.GeoModelLoader;
+import com.curiats.iramskr.client.geo.GeoRenderer;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
+
+public final class BoomGeoModel {
+    private static final ResourceLocation GEO = IramskrMod.id("geo/boom.geo.json");
+    public static final ResourceLocation TEXTURE = IramskrMod.id("textures/entity/boom.png");
+    public static final ResourceLocation GLOW_TEXTURE =
+            IramskrMod.id("textures/entity/boom_glow.png");
+
+    private static final RenderType GLOW_LAYER = RenderType.entityTranslucent(GLOW_TEXTURE);
+
+    private static volatile BoomGeoModel instance;
+
+    private final GeoModel model;
+
+    private BoomGeoModel(GeoModel model) {
+        this.model = model;
+    }
+
+    public static BoomGeoModel get() {
+        BoomGeoModel local = instance;
+        if (local == null) {
+            synchronized (BoomGeoModel.class) {
+                local = instance;
+                if (local == null) {
+                    boolean hasGlow = Minecraft.getInstance().getResourceManager()
+                            .getResource(GLOW_TEXTURE).isPresent();
+                    local = new BoomGeoModel(GeoModelLoader.load(GEO, hasGlow));
+                    instance = local;
+                }
+            }
+        }
+        return local;
+    }
+
+    public static void reload() {
+        instance = null;
+        get();
+    }
+
+    public void render(PoseStack pose, MultiBufferSource buffer, int packedLight, int overlay) {
+        if (this.model.isEmpty()) {
+            return;
+        }
+        GeoRenderer.render(this.model, pose, buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)),
+                packedLight, overlay, 0.0F);
+        if (this.model.hasGlow()) {
+            GeoRenderer.render(this.model, pose, buffer.getBuffer(GLOW_LAYER),
+                    LightTexture.FULL_BRIGHT, overlay, 0.0F);
+        }
+    }
+}

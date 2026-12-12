@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "iramskr:item/standard_storage_anchor"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "iramskr:stored": 1
+      },
+      "model": "iramskr:item/standard_storage_anchor_1"
+    },
+    {
+      "predicate": {
+        "iramskr:stored": 2
+      },
+      "model": "iramskr:item/standard_storage_anchor_2"
+    },
+    {
+      "predicate": {
+        "iramskr:stored": 3
+      },
+      "model": "iramskr:item/standard_storage_anchor_3"
+    }
+  ]
+}

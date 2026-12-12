@@ -1,0 +1,23 @@
+{
+  "parent": "iramskr:root",
+  "display": {
+    "icon": {
+      "item": "minecraft:clock"
+    },
+    "title": {
+      "translate": "advancements.iramskr.race_against_time.title",
+      "color": "red"
+    },
+    "description": {
+      "translate": "advancements.iramskr.race_against_time.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "impossible": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "iramskr:block/manned_capsule"
+    },
+    "facing=east": {
+      "model": "iramskr:block/manned_capsule"
+    },
+    "facing=south": {
+      "model": "iramskr:block/manned_capsule"
+    },
+    "facing=west": {
+      "model": "iramskr:block/manned_capsule"
+    }
+  }
+}

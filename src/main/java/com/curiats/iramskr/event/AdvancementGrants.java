@@ -1,0 +1,66 @@
+package com.curiats.iramskr.event;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
+import com.curiats.iramskr.IramskrMod;
+import com.curiats.iramskr.compat.PlayerEquipment;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid = IramskrMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class AdvancementGrants {
+    public static final ResourceLocation SIN_END = IramskrMod.id("sin_end");
+
+    public static final ResourceLocation RACE_AGAINST_TIME = IramskrMod.id("race_against_time");
+
+    private static final Set<UUID> GRANTED_SIN_END = new HashSet<>();
+
+    private static final Set<UUID> WARNED_MISSING = new HashSet<>();
+
+    public static boolean grant(ServerPlayer player, ResourceLocation id, String criterion) {
+        if (player.getServer() == null) {
+            return false;
+        }
+        Advancement advancement = player.getServer().getAdvancements().getAdvancement(id);
+        if (advancement == null) {
+            if (WARNED_MISSING.add(player.getUUID())) {
+                IramskrMod.LOGGER.warn("[advancement] missing {} (is the data pack loaded?)", id);
+            }
+            return false;
+        }
+        player.getAdvancements().award(advancement, criterion);
+        return true;
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
+            return;
+        }
+        if (player.tickCount % 20 != 0 || !PlayerEquipment.wearingFullSet(player)) {
+            return;
+        }
+        if (GRANTED_SIN_END.contains(player.getUUID())) {
+            return;
+        }
+        if (grant(player, SIN_END, "impossible")) {
+            GRANTED_SIN_END.add(player.getUUID());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        GRANTED_SIN_END.remove(event.getEntity().getUUID());
+        WARNED_MISSING.remove(event.getEntity().getUUID());
+    }
+
+    private AdvancementGrants() {
+    }
+}

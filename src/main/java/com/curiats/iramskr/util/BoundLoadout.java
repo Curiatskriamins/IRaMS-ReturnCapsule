@@ -1,0 +1,164 @@
+package com.curiats.iramskr.util;
+
+import java.util.UUID;
+
+import javax.annotation.Nullable;
+
+import com.curiats.iramskr.block.SupplyCapsuleBlockEntity;
+import com.curiats.iramskr.item.StandardIssueSwordItem;
+import com.curiats.iramskr.registry.ModItems;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+
+public final class BoundLoadout {
+    public static final int SIZE = 5;
+
+    private static final String TAG_STACKS = "iramskr_loadout_stacks";
+
+    private static final String TAG_GRANTED = "iramskr_loadout_granted";
+
+    private static final String TAG_OPENED = "iramskr_loadout_opened";
+
+    public static final String TAG_BOUND = "iramskrLoadoutOwner";
+
+    private static final EquipmentSlot[] ARMOR_SLOTS = {
+            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
+
+    private BoundLoadout() {
+    }
+
+    public static boolean granted(ServerPlayer player) {
+        return player.getPersistentData().getBoolean(TAG_GRANTED);
+    }
+
+    public static boolean opened(ServerPlayer player) {
+        return player.getPersistentData().getBoolean(TAG_OPENED);
+    }
+
+    @Nullable
+    public static boolean isGranted(Player player) {
+        return player.getPersistentData().getBoolean(TAG_GRANTED);
+    }
+
+    public static boolean fillCapsule(SupplyCapsuleBlockEntity capsule,
+                                      ServerPlayer player) {
+        ItemStack[] set = grant(player);
+        if (set == null) {
+            return false;
+        }
+        for (int slot = 0; slot < set.length; slot++) {
+            capsule.setItem(slot, set[slot]);
+        }
+        capsule.setItem(set.length,
+                new ItemStack(ModItems.STANDARD_STORAGE_ANCHOR.get()));
+        return true;
+    }
+
+    public static ItemStack[] grant(ServerPlayer player) {
+        CompoundTag data = player.getPersistentData();
+        if (data.getBoolean(TAG_GRANTED)) {
+            return null;
+        }
+        ItemStack[] pieces = freshSet();
+        if (pieces == null) {
+            return null;
+        }
+        ListTag list = new ListTag();
+        for (ItemStack piece : pieces) {
+            list.add(bind(piece, player).save(new CompoundTag()));
+        }
+        data.put(TAG_STACKS, list);
+        data.putBoolean(TAG_GRANTED, true);
+        return pieces;
+    }
+
+    @Nullable
+    private static ItemStack[] freshSet() {
+        ItemStack helmet = new ItemStack(ModItems.BASE_HUMANOID_HELMET.get());
+        ItemStack chest = new ItemStack(ModItems.BASE_HUMANOID_CHESTPLATE.get());
+        ItemStack legs = new ItemStack(ModItems.BASE_HUMANOID_LEGGINGS.get());
+        ItemStack boots = new ItemStack(ModItems.BASE_HUMANOID_BOOTS.get());
+        ItemStack sword = StandardIssueSwordItem.createStack();
+        return new ItemStack[]{helmet, chest, legs, boots, sword};
+    }
+
+    @Nullable
+    public static ItemStack piece(ServerPlayer player, int index) {
+        ListTag list = player.getPersistentData().getList(TAG_STACKS, Tag.TAG_COMPOUND);
+        if (index < 0 || index >= list.size()) {
+            return null;
+        }
+        return ItemStack.of(list.getCompound(index));
+    }
+
+    public static ItemStack bind(ItemStack stack, ServerPlayer player) {
+        if (!stack.isEmpty()) {
+            stack.getOrCreateTag().putUUID(TAG_BOUND, player.getUUID());
+        }
+        return stack;
+    }
+
+    public static boolean isBound(ItemStack stack) {
+        return !stack.isEmpty() && stack.hasTag() && stack.getTag().hasUUID(TAG_BOUND);
+    }
+
+    @Nullable
+    public static UUID boundOwner(ItemStack stack) {
+        if (!isBound(stack)) {
+            return null;
+        }
+        return stack.getTag().getUUID(TAG_BOUND);
+    }
+
+    public static boolean isBoundTo(ItemStack stack, ServerPlayer player) {
+        UUID owner = boundOwner(stack);
+        return owner != null && owner.equals(player.getUUID());
+    }
+
+    public static void restoreArmor(ServerPlayer player) {
+        for (int index = 0; index < ARMOR_SLOTS.length; index++) {
+            EquipmentSlot slot = ARMOR_SLOTS[index];
+            ItemStack current = player.getItemBySlot(slot);
+            if (isBoundTo(current, player)) {
+                continue;
+            }
+            ItemStack wanted = piece(player, index);
+            if (wanted == null || wanted.isEmpty()) {
+                continue;
+            }
+            ItemStack restore = bind(wanted.copy(), player);
+            if (!current.isEmpty()) {
+                player.drop(current.copy(), false);
+            }
+            player.setItemSlot(slot, restore);
+        }
+    }
+
+    public static void restoreSword(ServerPlayer player) {
+        if (!granted(player)) {
+            return;
+        }
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            if (isBoundTo(player.getInventory().getItem(slot), player)) {
+                ItemStack held = player.getInventory().getItem(slot);
+                if (held.is(ModItems.STANDARD_ISSUE_SWORD.get())) {
+                    return;
+                }
+            }
+        }
+        ItemStack wanted = piece(player, SIZE - 1);
+        if (wanted == null || wanted.isEmpty()) {
+            return;
+        }
+        ItemStack sword = bind(wanted.copy(), player);
+        if (!player.getInventory().add(sword)) {
+            player.drop(sword, false);
+        }
+    }
+}

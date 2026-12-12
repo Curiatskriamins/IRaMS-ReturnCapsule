@@ -1,11 +1,11 @@
 {
   "values": [
-    "returncapsule:capsule_impact",
-    "returncapsule:boom_impact",
-    "returncapsule:standard_issue_blade",
-    "returncapsule:standard_lock",
-    "returncapsule:standard_reflect",
-    "returncapsule:structural_corrosion",
-    "returncapsule:irms"
+    "iramskr:capsule_impact",
+    "iramskr:boom_impact",
+    "iramskr:standard_issue_blade",
+    "iramskr:standard_lock",
+    "iramskr:standard_reflect",
+    "iramskr:structural_corrosion",
+    "iramskr:irms"
   ]
 }
