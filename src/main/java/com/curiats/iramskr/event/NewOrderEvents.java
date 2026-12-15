@@ -6,6 +6,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.curiats.iramskr.IramskrMod;
+import com.curiats.iramskr.entity.humanoid.HumanoidPathBudget;
 import com.curiats.iramskr.guard.conversion.ConversionGuard;
 import com.curiats.iramskr.registry.ModEffects;
 import com.curiats.iramskr.util.NewOrderControl;
@@ -551,7 +552,9 @@ public final class NewOrderEvents {
             TELEPORT_READY.put(mob.getUUID(), now + TELEPORT_COOLDOWN_TICKS);
             return;
         }
-        mob.getNavigation().moveTo(owner, 1.0D);
+        if (HumanoidPathBudget.tryConsume()) {
+            mob.getNavigation().moveTo(owner.getX(), owner.getY(), owner.getZ(), 1.0D);
+        }
         if (mob.getNavigation().isDone() && distance > 16.0D * 16.0D && canTeleport) {
             teleport(mob, owner);
             TELEPORT_READY.put(mob.getUUID(), now + TELEPORT_COOLDOWN_TICKS);

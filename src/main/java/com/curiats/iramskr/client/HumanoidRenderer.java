@@ -1,6 +1,5 @@
 package com.curiats.iramskr.client;
 
-import com.curiats.iramskr.compat.mobends.MobendsAddon;
 import com.curiats.iramskr.entity.humanoid.NeutralHumanoid;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.PlayerModel;
@@ -25,9 +24,6 @@ public class HumanoidRenderer extends HumanoidMobRenderer<NeutralHumanoid, Playe
     @Override
     public void render(NeutralHumanoid entity, float entityYaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight) {
-        if (MobendsAddon.isNewSwing(entity)) {
-            MobendsAddon.driveAttack(entity);
-        }
         super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
 

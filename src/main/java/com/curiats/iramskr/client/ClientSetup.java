@@ -2,7 +2,6 @@ package com.curiats.iramskr.client;
 
 import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.compat.gecko.GeckoOrderMark;
-import com.curiats.iramskr.compat.mobends.MobendsAddon;
 import com.curiats.iramskr.entity.BoomClientHooks;
 import com.curiats.iramskr.entity.CapsuleClientHooks;
 import com.curiats.iramskr.item.AdvancedDaggerItem;
@@ -63,8 +62,7 @@ public final class ClientSetup {
 
             CapsuleClientHooks.install(ClientTrail::onFallingTick);
             BoomClientHooks.install(BoomClientTrail::onTick);
-            MobendsAddon.registerIfPresent();
-        });
+            });
     }
 
     @SubscribeEvent

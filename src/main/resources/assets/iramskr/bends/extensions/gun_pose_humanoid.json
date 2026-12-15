@@ -1,0 +1,6 @@
+{
+  "formatVersion": 2,
+  "id": "iramskr:gun_pose_humanoid",
+  "type": "iramskr:humanoid",
+  "animator": "iramskr:bends/animators/gun_pose_humanoid.json"
+}

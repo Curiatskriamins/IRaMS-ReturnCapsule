@@ -9,6 +9,7 @@ import javax.annotation.Nullable;
 
 import com.curiats.iramskr.Config;
 import com.curiats.iramskr.IramskrMod;
+import com.curiats.iramskr.nav.NavLod;
 import com.curiats.iramskr.compat.tacz.TaczRifles;
 import com.curiats.iramskr.compat.tacz.TaczShooter;
 import com.curiats.iramskr.compat.vehicle.VehicleDriverCompat;
@@ -140,6 +141,26 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
 
     private String parkourReason = "idle";
 
+    private MoveState moveState = MoveState.IDLE;
+
+    private static final int PATH_TTL_TICKS = 200;
+
+    private static final double PATH_TARGET_SLACK = 4.0D;
+
+    private int pathRequestTick = Integer.MIN_VALUE;
+
+    private static final int ATTACK_ANIM_TICKS = 10;
+
+    private int pathFailures;
+
+    private int pathFailUntil;
+
+    private double pathRequestX;
+
+    private double pathRequestY;
+
+    private double pathRequestZ;
+
     private int parkourBlocked;
 
     private double parkourGap = -1.0D;
@@ -249,6 +270,9 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     SynchedEntityData.defineId(NeutralHumanoid.class,
     EntityDataSerializers.BOOLEAN);
 
+    private static final EntityDataAccessor<Integer> DATA_ATTACK_TICKS =
+            SynchedEntityData.defineId(NeutralHumanoid.class, EntityDataSerializers.INT);
+
     private static final EntityDataAccessor<Boolean> DATA_DOWNED =
     SynchedEntityData.defineId(NeutralHumanoid.class,
     EntityDataSerializers.BOOLEAN);
@@ -262,7 +286,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
 
     private static final double SPRINT_DISTANCE = 20.0D;
 
-    private static final double FOLLOW_RANGE = 512.0D;
+    private static final double FOLLOW_RANGE = 64.0D;
 
     private static final String TAG_LONG_RANGED = "LongRangedWeapon";
     private static final String TAG_RANGED = "RangedWeapon";
@@ -566,8 +590,10 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
                 this.descentCooldown = DESCENT_COOLDOWN_TICKS;
                 return;
             }
-            this.getNavigation().moveTo(this.descentEdge.getX() + 0.5D, this.descentEdge.getY(),
-            this.descentEdge.getZ() + 0.5D, 1.3D);
+            if (HumanoidPathBudget.tryConsume()) {
+                this.getNavigation().moveTo(this.descentEdge.getX() + 0.5D, this.descentEdge.getY(),
+                        this.descentEdge.getZ() + 0.5D, 1.3D);
+            }
             return;
         }
         if (this.descentCooldown > 0) {
@@ -801,10 +827,17 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (this.level().isClientSide) {
             return;
         }
+        if (this.entityData.get(DATA_ATTACK_TICKS) > 0) {
+            this.entityData.set(DATA_ATTACK_TICKS, this.entityData.get(DATA_ATTACK_TICKS) - 1);
+        }
 
         LivingEntity currentTarget = this.getTarget();
         if (currentTarget != null && !currentTarget.isAlive()) {
             this.setTarget(null);
+            this.swinging = false;
+            this.swingTime = 0;
+            this.attackAnim = 0.0F;
+            this.oAttackAnim = 0.0F;
         }
 
         LivingEntity held = this.getTarget();
@@ -813,6 +846,14 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         }
         if (this.lastPosition == null) {
             this.lastPosition = this.position();
+        }
+        if (this.onGround() && this.moveState == MoveState.LEAP) {
+            this.moveState = MoveState.IDLE;
+        }
+        if (this.swinging && this.swingTime <= 0) {
+            this.swinging = false;
+            this.attackAnim = 0.0F;
+            this.oAttackAnim = 0.0F;
         }
         this.tickStuckRecovery();
         this.tickReturnToPlayer();
@@ -1207,6 +1248,12 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         + " leapCd=" + this.leapCooldown
         + " ground=" + this.onGround()
         + " moveCd=" + this.moveCooldown + " prio=" + this.movePriority
+        + " state=" + this.moveState
+        + " swinging=" + this.swinging + "/" + this.swingTime
+        + " attackTicks=" + this.entityData.get(DATA_ATTACK_TICKS)
+        + " anim=" + String.format(java.util.Locale.ROOT, "%.2f", this.attackAnim)
+        + " aggressive=" + this.isAggressive()
+        + " target=" + (this.getTarget() == null ? "none" : this.getTarget().getType().toString())
         + " parkour=" + this.parkourReason + "/" + Math.round(this.parkourGap)
         + " platform=" + this.platformY
         + " combat=" + this.vehicleCombat
@@ -1265,7 +1312,93 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         this.lastMoveZ = z;
         this.movePriority = priority;
         this.moveCooldown = MOVE_INTERVAL;
-        return this.getNavigation().moveTo(x, y, z, speed);
+        this.moveState = this.resolveMoveState(x, y, z);
+        switch (this.moveState) {
+            case VEHICLE -> {
+                this.getNavigation().stop();
+                return true;
+            }
+            case CLIMB, PATH -> {
+                if (!this.consumePathRequest(x, y, z)) {
+                    return true;
+                }
+                if (!HumanoidPathBudget.tryConsume()) {
+                    return false;
+                }
+                if (this.getNavigation().moveTo(x, y, z, speed)) {
+                    this.pathFailures = 0;
+                    return true;
+                }
+                this.onPathFailed();
+                return false;
+            }
+            case DIRECT -> {
+                if (this.walkDirect(x, y, z, speed)) {
+                    return true;
+                }
+                this.moveState = MoveState.PATH;
+                if (!HumanoidPathBudget.tryConsume()) {
+                    return false;
+                }
+                return this.getNavigation().moveTo(x, y, z, speed);
+            }
+            default -> {
+                return false;
+            }
+        }
+    }
+
+    private void onPathFailed() {
+        this.pathFailures = Math.min(5, this.pathFailures + 1);
+        this.pathFailUntil = this.tickCount + 20 * this.pathFailures;
+    }
+
+    private boolean consumePathRequest(double x, double y, double z) {
+        if (this.tickCount < this.pathFailUntil) {
+            return false;
+        }
+        int age = this.tickCount - this.pathRequestTick;
+        if (age >= 0 && age < PATH_TTL_TICKS) {
+            double dx = x - this.pathRequestX;
+            double dy = y - this.pathRequestY;
+            double dz = z - this.pathRequestZ;
+            if (dx * dx + dy * dy + dz * dz < PATH_TARGET_SLACK * PATH_TARGET_SLACK
+                    && !this.getNavigation().isDone()) {
+                return false;
+            }
+        }
+        this.pathRequestTick = this.tickCount;
+        this.pathRequestX = x;
+        this.pathRequestY = y;
+        this.pathRequestZ = z;
+        return true;
+    }
+
+    public MoveState moveState() {
+        return this.moveState;
+    }
+
+    private MoveState resolveMoveState(double x, double y, double z) {
+        if (this.isPassenger() || this.isVehicleCombat()) {
+            return MoveState.VEHICLE;
+        }
+        if (this.onClimbable()
+                || HumanoidTraversal.isClimbable(this.level(), this.blockPosition())
+                || HumanoidTraversal.isClimbable(this.level(), this.blockPosition().above())) {
+            return MoveState.CLIMB;
+        }
+        if (Math.abs(y - this.getY()) > 1.2D) {
+            return MoveState.PATH;
+        }
+        if (!this.onGround() || this.isDowned()) {
+            return MoveState.IDLE;
+        }
+        double dx = x - this.getX();
+        double dz = z - this.getZ();
+        if (dx * dx + dz * dz > 9.0D) {
+            return MoveState.PATH;
+        }
+        return MoveState.DIRECT;
     }
 
     public boolean requestMove(Entity target, double speed, int priority) {
@@ -1278,12 +1411,78 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (this.moveCooldown > 0 && priority <= this.movePriority) {
             return false;
         }
-        this.lastMoveX = target.getX();
+        double dx = target.getX() - this.getX();
+        double dz = target.getZ() - this.getZ();
+        double flat = Math.sqrt(dx * dx + dz * dz);
+        double aimX = target.getX();
+        double aimZ = target.getZ();
+        if (flat > 48.0D) {
+            BlockPos waypoint = NavLod.waypoint(this, target.getX(), target.getZ());
+            if (waypoint != null) {
+                aimX = waypoint.getX() + 0.5D;
+                aimZ = waypoint.getZ() + 0.5D;
+            } else if (flat > DIRECT_RANGE - 1.0D) {
+                double scale = (DIRECT_RANGE - 1.0D) / flat;
+                aimX = this.getX() + dx * scale;
+                aimZ = this.getZ() + dz * scale;
+            }
+        } else if (flat > DIRECT_RANGE - 1.0D) {
+            double scale = (DIRECT_RANGE - 1.0D) / flat;
+            aimX = this.getX() + dx * scale;
+            aimZ = this.getZ() + dz * scale;
+        }
+        this.lastMoveX = aimX;
         this.lastMoveY = target.getY();
-        this.lastMoveZ = target.getZ();
+        this.lastMoveZ = aimZ;
         this.movePriority = priority;
         this.moveCooldown = MOVE_INTERVAL;
-        return this.getNavigation().moveTo(target, speed);
+        if (this.onGround() && target instanceof LivingEntity living && this.gapToward(living)) {
+            this.moveState = MoveState.LEAP;
+            return true;
+        }
+        this.moveState = this.resolveMoveState(aimX, target.getY(), aimZ);
+        switch (this.moveState) {
+            case VEHICLE -> {
+                this.getNavigation().stop();
+                return true;
+            }
+            case CLIMB, PATH -> {
+                if (!this.consumePathRequest(target.getX(), target.getY(), target.getZ())) {
+                    return true;
+                }
+                if (!HumanoidPathBudget.tryConsume()) {
+                    return false;
+                }
+                if (this.getNavigation().moveTo(aimX, target.getY(), aimZ, speed)) {
+                    this.pathFailures = 0;
+                    return true;
+                }
+                this.onPathFailed();
+                return false;
+            }
+            case DIRECT -> {
+                if (this.walkDirect(aimX, target.getY(), aimZ, speed)) {
+                    return true;
+                }
+                this.moveState = MoveState.PATH;
+                if (!this.consumePathRequest(aimX, target.getY(), aimZ)
+                        || !HumanoidPathBudget.tryConsume()) {
+                    if (this.horizontalCollision && this.onGround()) {
+                        this.getJumpControl().jump();
+                    }
+                    return false;
+                }
+                if (this.getNavigation().moveTo(aimX, target.getY(), aimZ, speed)) {
+                    this.pathFailures = 0;
+                    return true;
+                }
+                this.onPathFailed();
+                return false;
+            }
+            default -> {
+                return true;
+            }
+        }
     }
 
     private void tickPlatformState() {
@@ -1579,6 +1778,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         this.hasImpulse = true;
         this.leapCooldown = LEAP_RETRY_COOLDOWN_TICKS;
         this.parkourReason = "jumped";
+        this.moveState = MoveState.LEAP;
     }
 
     private double[] jumpDirection() {
@@ -1976,6 +2176,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_ATTACK_SEQ, 0);
+        this.entityData.define(DATA_ATTACK_TICKS, 0);
         this.entityData.define(DATA_DOWNED, false);
         this.entityData.define(DATA_LEAP, false);
         this.entityData.define(DATA_GRACE, 0);
@@ -1984,7 +2185,13 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     public int markAttack() {
         int next = this.entityData.get(DATA_ATTACK_SEQ) + 1;
         this.entityData.set(DATA_ATTACK_SEQ, next);
+        this.entityData.set(DATA_ATTACK_TICKS, ATTACK_ANIM_TICKS);
         return next;
+    }
+
+    public double attackFrame() {
+        int ticks = this.entityData.get(DATA_ATTACK_TICKS);
+        return ticks > 0 ? ATTACK_ANIM_TICKS - ticks : 0.0D;
     }
 
     public int attackSequence() {

@@ -1,0 +1,31 @@
+{
+  "type": "gensokyolegacy:template",
+  "config": {
+    "footprint_radius": 0,
+    "ground": "#minecraft:dirt",
+    "max_slope": 0,
+    "root_depth": 3,
+    "templates": [
+      {
+        "data": "gensokyolegacy:biome/tree/maple_tree_01",
+        "weight": 1
+      },
+      {
+        "data": "gensokyolegacy:biome/tree/maple_tree_02",
+        "weight": 1
+      },
+      {
+        "data": "gensokyolegacy:biome/tree/maple_tree_03",
+        "weight": 1
+      },
+      {
+        "data": "gensokyolegacy:biome/tree/maple_tree_04",
+        "weight": 1
+      },
+      {
+        "data": "gensokyolegacy:biome/tree/maple_tree_05",
+        "weight": 1
+      }
+    ]
+  }
+}

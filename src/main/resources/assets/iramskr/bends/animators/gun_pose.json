@@ -1,0 +1,99 @@
+{
+  "formatVersion": 2,
+  "layers": [
+    {
+      "select": [
+        {
+          "when": {
+            "iramskr:is_gun": []
+          },
+          "then": "hold",
+          "transitionDuration": 6
+        },
+        {
+          "then": "through",
+          "transitionDuration": 6
+        }
+      ],
+      "nodes": {
+        "through": {
+          "core:fallthrough": {}
+        },
+        "hold": {
+          "core:pose": {
+            "pose": [
+              {
+                "core:rotate": {
+                  "bone": "rightArm",
+                  "axis": "x",
+                  "angle": {
+                    "add": [
+                      "entityHeadPitch",
+                      -85.8
+                    ]
+                  }
+                },
+                "@space": "override"
+              },
+              {
+                "core:rotate": {
+                  "bone": "rightArm",
+                  "axis": "y",
+                  "angle": {
+                    "add": [
+                      "entityHeadYaw",
+                      -0.3
+                    ]
+                  }
+                },
+                "@space": "pre"
+              },
+              {
+                "core:rotate": {
+                  "bone": "leftArm",
+                  "axis": "x",
+                  "angle": {
+                    "add": [
+                      "entityHeadPitch",
+                      -85.9
+                    ]
+                  }
+                },
+                "@space": "override"
+              },
+              {
+                "core:rotate": {
+                  "bone": "leftArm",
+                  "axis": "y",
+                  "angle": {
+                    "add": [
+                      "entityHeadYaw",
+                      0.6
+                    ]
+                  }
+                },
+                "@space": "pre"
+              },
+              {
+                "core:rotate": {
+                  "bone": "rightForeArm",
+                  "axis": "x",
+                  "angle": -5
+                },
+                "@space": "override"
+              },
+              {
+                "core:rotate": {
+                  "bone": "leftForeArm",
+                  "axis": "x",
+                  "angle": -20
+                },
+                "@space": "override"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "formatVersion": 2,
+  "id": "iramskr:lean_override",
+  "type": "mobends:player",
+  "animator": "iramskr:bends/animators/lean_override.json"
+}

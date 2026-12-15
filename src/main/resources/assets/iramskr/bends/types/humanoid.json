@@ -1,0 +1,10 @@
+{
+  "formatVersion": 2,
+  "id": "iramskr:humanoid",
+  "selector": {
+    "core:entity_type": [
+      "iramskr:base_humanoid"
+    ]
+  },
+  "model": "iramskr:bends/models/humanoid.json"
+}

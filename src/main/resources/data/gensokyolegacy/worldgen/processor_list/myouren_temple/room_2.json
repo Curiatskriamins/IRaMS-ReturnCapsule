@@ -1,0 +1,8 @@
+{
+  "processors": [
+    {
+      "map": {},
+      "processor_type": "gensokyolegacy:set_data"
+    }
+  ]
+}

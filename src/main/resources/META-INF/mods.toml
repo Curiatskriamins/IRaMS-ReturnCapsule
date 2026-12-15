@@ -8,7 +8,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
 description='''
-A mod that adds a simple supply return capsule along with other items
+Let the sky boil with excitement
 '''
 
 [[dependencies.iramskr]]

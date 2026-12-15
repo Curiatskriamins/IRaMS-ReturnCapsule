@@ -4,7 +4,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.curiats.iramskr.IramskrMod;
-import com.curiats.iramskr.compat.mobends.MobendsAddon;
 import com.curiats.iramskr.compat.ragdoll.RagdollReactions;
 import com.curiats.iramskr.entity.humanoid.BaseHumanoid;
 import net.minecraft.client.Minecraft;
@@ -33,8 +32,7 @@ public final class HumanoidAnimationTicker {
             if (previous == null) {
                 }
             if (previous == null ? sequence > 0 : sequence != previous) {
-                MobendsAddon.driveAttack(humanoid);
-            }
+                    }
             RagdollReactions.sync(humanoid);
             HumanoidImpactDetector.tick(humanoid);
         }

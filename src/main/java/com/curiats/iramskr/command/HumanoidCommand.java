@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.curiats.iramskr.IramskrMod;
-import com.curiats.iramskr.compat.mobends.MobendsAddon;
 import com.curiats.iramskr.entity.humanoid.HumanoidToggles;
 import com.curiats.iramskr.entity.humanoid.NeutralHumanoid;
 import com.curiats.iramskr.util.BoundLoadout;
@@ -170,15 +169,6 @@ public final class HumanoidCommand {
         String slotName = StringArgumentType.getString(context, "slot");
         int enabled = IntegerArgumentType.getInteger(context, "enabled");
 
-        if ("mobends".equalsIgnoreCase(slotName)) {
-            if (FMLEnvironment.dist.isClient()) {
-                MobendsAddon.setAnimationEnabled(enabled == 1);
-                source.sendSuccess(() -> Component.literal("[iramskr] mobends animation=" + enabled), true);
-                return 1;
-            }
-            source.sendFailure(Component.literal("[iramskr] mobends toggle is client only"));
-            return 0;
-        }
         if ("fists".equalsIgnoreCase(slotName)) {
             HumanoidToggles.set(HumanoidToggles.Slot.ITEM, false);
             List<NeutralHumanoid> affected = collect(source, target);

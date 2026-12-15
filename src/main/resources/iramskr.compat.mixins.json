@@ -8,14 +8,12 @@
         "VehicleAmmoChunkLoadMixin",
         "HariumPaletteNullStateMixin",
         "EyelibSpawnGuardMixin",
-        "DataMapDuplicateKeyMixin"
+        "ForgeRegistryIdGuardMixin"
     ],
     "client": [
-        "TaczPlayerAnimatorMixin",
         "RagdollifiedSkinLayerMixin",
-        "MobendsLoadedCrossbowMixin",
-        "MobendsGunLayerMixin",
-        "ReactionsVehicleMixin"
+        "ReactionsVehicleMixin",
+        "HumanoidArmorLayerBendsMixin"
     ],
     "injectors": {
         "defaultRequire": 1

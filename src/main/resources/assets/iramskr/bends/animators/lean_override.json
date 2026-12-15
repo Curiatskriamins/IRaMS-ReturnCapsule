@@ -1,0 +1,15 @@
+{
+  "formatVersion": 2,
+  "layers": [
+    {
+      "select": [
+        {"when": {"iramskr:leaning": []}, "then": "vanilla", "transitionDuration": 4},
+        {"then": "through", "transitionDuration": 4}
+      ],
+      "nodes": {
+        "through": {"core:fallthrough": {}},
+        "vanilla": {"core:vanilla": {}}
+      }
+    }
+  ]
+}

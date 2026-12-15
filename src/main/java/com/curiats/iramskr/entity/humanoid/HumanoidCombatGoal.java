@@ -305,7 +305,9 @@ public class HumanoidCombatGoal extends Goal {
             this.fallbackCooldown = FALLBACK_COOLDOWN;
             return false;
         }
-        this.mob.getNavigation().moveTo(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D, 1.3D);
+        if (HumanoidPathBudget.tryConsume()) {
+            this.mob.getNavigation().moveTo(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D, 1.3D);
+        }
         this.fallbackTicks = FALLBACK_TICKS;
         this.fallbackCooldown = FALLBACK_COOLDOWN;
         return true;
@@ -396,7 +398,9 @@ public class HumanoidCombatGoal extends Goal {
         }
         double x = this.mob.getX() + dx / length * REPOSITION_STEP;
         double z = this.mob.getZ() + dz / length * REPOSITION_STEP;
-        this.mob.getNavigation().moveTo(x, this.mob.getY(), z, 1.4D);
+        if (HumanoidPathBudget.tryConsume()) {
+            this.mob.getNavigation().moveTo(x, this.mob.getY(), z, 1.4D);
+        }
         this.mob.setSpeed(1.0F);
     }
 
@@ -446,11 +450,11 @@ public class HumanoidCombatGoal extends Goal {
     }
 
     private boolean shouldRepath() {
-        if (this.mob.getNavigation().isDone() || this.repathCooldown <= 0) {
-            this.repathCooldown = REPATH_INTERVAL;
-            return true;
+        if (this.repathCooldown > 0) {
+            return false;
         }
-        return false;
+        this.repathCooldown = REPATH_INTERVAL;
+        return true;
     }
 
     private boolean steerDirectly(LivingEntity target, double speed) {
@@ -464,6 +468,9 @@ public class HumanoidCombatGoal extends Goal {
     }
 
     private void navigateTo(LivingEntity target, double speed) {
+        if (this.mob.distanceToSqr(target) <= HumanoidCombatRules.MELEE_REACH * HumanoidCombatRules.MELEE_REACH) {
+            return;
+        }
         if (this.shouldRepath()) {
             this.mob.requestMove(target, speed, 3);
         }
@@ -519,9 +526,20 @@ public class HumanoidCombatGoal extends Goal {
         this.stepBackTicks = STEP_BACK_TICKS;
         this.mob.setAggressive(true);
         this.mob.markAttack();
-        this.mob.swing(InteractionHand.MAIN_HAND);
+        if (!this.mob.swinging && this.mob.swingTime <= 0) {
+            this.mob.swing(InteractionHand.MAIN_HAND);
+        }
         this.mob.doHurtTarget(target);
         this.sweep(target);
+        if (!target.isAlive()) {
+            this.mob.setTarget(null);
+            this.mob.swinging = false;
+            this.mob.swingTime = 0;
+            this.mob.attackAnim = 0.0F;
+            this.mob.oAttackAnim = 0.0F;
+            this.mob.setAggressive(false);
+            this.attackCooldown = this.meleeInterval();
+        }
     }
 
     private void sweep(LivingEntity target) {
@@ -578,7 +596,9 @@ public class HumanoidCombatGoal extends Goal {
             if (this.mob.onHighPlatform() && Math.abs(spot.getY() - this.mob.platformY()) > 1) {
                 continue;
             }
+            if (HumanoidPathBudget.tryConsume()) {
             this.mob.getNavigation().moveTo(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D, 1.3D);
+        }
             return true;
         }
         return false;
@@ -622,7 +642,7 @@ public class HumanoidCombatGoal extends Goal {
 
     private int meleeInterval() {
         double speed = BASE_ATTACK_SPEED + HumanoidWeapons.attackSpeedBonus(this.mob.getMainHandItem());
-        return Math.max(2, (int) Math.round(TICKS_PER_SECOND / Math.max(0.1D, speed)));
+        return Math.max(6, (int) Math.round(TICKS_PER_SECOND / Math.max(0.1D, speed)));
     }
 
     @Override

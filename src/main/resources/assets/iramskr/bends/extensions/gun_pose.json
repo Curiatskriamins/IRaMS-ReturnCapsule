@@ -1,0 +1,6 @@
+{
+  "formatVersion": 2,
+  "id": "iramskr:gun_pose",
+  "type": "mobends:player",
+  "animator": "iramskr:bends/animators/gun_pose.json"
+}

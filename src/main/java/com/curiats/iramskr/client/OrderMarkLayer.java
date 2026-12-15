@@ -27,8 +27,7 @@ public class OrderMarkLayer extends RenderLayer<LivingEntity, EntityModel<Living
     private static final ResourceLocation WITHER_ARMOR =
             ResourceLocation.tryBuild("minecraft", "textures/entity/wither/wither_armor.png");
 
-    private static final ResourceLocation SOLID_TEXTURE =
-            IramskrMod.id("textures/entity/order_mark_solid.png");
+    private static final ResourceLocation SOLID_TEXTURE = MARK_TEXTURE;
 
     private static final float SOLID_ALPHA = 0.55F;
 
