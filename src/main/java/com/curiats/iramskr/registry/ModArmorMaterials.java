@@ -10,7 +10,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 
 public enum ModArmorMaterials implements ArmorMaterial {
-    BASE_HUMANOID("base_humanoid", 40, 10.0F, 0.15F, 15, SoundEvents.ARMOR_EQUIP_NETHERITE);
+    STANDARD_ISSUE("standard_issue", 40, 10.0F, 0.15F, 15, SoundEvents.ARMOR_EQUIP_NETHERITE);
 
     private final String name;
     private final int durabilityMultiplier;

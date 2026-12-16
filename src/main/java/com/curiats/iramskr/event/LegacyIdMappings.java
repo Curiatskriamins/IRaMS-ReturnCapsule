@@ -31,6 +31,14 @@ public final class LegacyIdMappings {
             if (LEGACY_CONSOLE.equals(mapping.getKey())) {
                 mapping.remap(ModItems.INTEGRATED_SPACE_CENTER_CONSOLE.get());
             }
+            switch (mapping.getKey().getPath()) {
+                case "base_humanoid_helmet" -> mapping.remap(ModItems.STANDARD_ISSUE_HELMET.get());
+                case "base_humanoid_chestplate" -> mapping.remap(ModItems.STANDARD_ISSUE_CHESTPLATE.get());
+                case "base_humanoid_leggings" -> mapping.remap(ModItems.STANDARD_ISSUE_LEGGINGS.get());
+                case "base_humanoid_boots" -> mapping.remap(ModItems.STANDARD_ISSUE_BOOTS.get());
+                default -> {
+                }
+            }
         }
     }
 }

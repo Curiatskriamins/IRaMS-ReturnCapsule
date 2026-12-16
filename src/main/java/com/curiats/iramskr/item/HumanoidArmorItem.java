@@ -16,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class HumanoidArmorItem extends ArmorItem implements ProtectionSetMarker {
     public HumanoidArmorItem(ArmorItem.Type type, Item.Properties properties) {
-        super(ModArmorMaterials.BASE_HUMANOID, type, properties);
+        super(ModArmorMaterials.STANDARD_ISSUE, type, properties);
     }
 
     @Override
@@ -25,7 +25,7 @@ public class HumanoidArmorItem extends ArmorItem implements ProtectionSetMarker 
         int layer = slot == EquipmentSlot.LEGS ? 2 : 1;
         boolean downed = entity instanceof LivingEntity living
                 && DownedState.isDowned(living);
-        return IramskrMod.MODID + ":textures/models/armor/base_humanoid_layer_" + layer
+        return IramskrMod.MODID + ":textures/models/armor/standard_issue_layer_" + layer
                 + (downed ? "_downed" : "") + ".png";
     }
 

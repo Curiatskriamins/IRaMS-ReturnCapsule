@@ -13,7 +13,11 @@
     "client": [
         "RagdollifiedSkinLayerMixin",
         "ReactionsVehicleMixin",
-        "HumanoidArmorLayerBendsMixin"
+        "HumanoidArmorLayerBendsMixin",
+        "GearCurioRendererMixin",
+        "MobendsPlayerArmPoseMixin",
+        "PackEngineBoneTrackerMixin",
+        "CuriosLayerMixin"
     ],
     "injectors": {
         "defaultRequire": 1

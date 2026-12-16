@@ -26,7 +26,10 @@ public abstract class LivingEntityHealthGuardMixin {
             return;
         }
         float health = self.getHealth();
-        if (Float.isNaN(health) || health <= 0.0F) {
+        if (Float.isNaN(health)) {
+            return;
+        }
+        if (health <= 0.0F) {
             self.invulnerableTime = 0;
             self.die(self.damageSources().generic());
         }

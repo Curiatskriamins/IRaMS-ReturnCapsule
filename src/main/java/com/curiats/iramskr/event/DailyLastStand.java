@@ -5,6 +5,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.curiats.iramskr.IramskrMod;
+import com.curiats.iramskr.guard.health.DirectHealthWriteGuard;
 import com.curiats.iramskr.mixin.LivingEntityHealthAccessor;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -75,8 +76,13 @@ public final class DailyLastStand {
     }
 
     public static void lockHealth(ServerPlayer player, float health) {
-        player.getEntityData().set(
-                LivingEntityHealthAccessor.iramskr$healthData(), health);
+        DirectHealthWriteGuard.enter();
+        try {
+            player.getEntityData().set(
+                    LivingEntityHealthAccessor.iramskr$healthData(), health);
+        } finally {
+            DirectHealthWriteGuard.exit();
+        }
     }
 
     public static void cancel(ServerPlayer player) {

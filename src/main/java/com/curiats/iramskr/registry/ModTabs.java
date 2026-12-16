@@ -28,10 +28,10 @@ public final class ModTabs {
                         output.accept(ModItems.INHIBITOR_REMAINS.get());
         output.accept(ModItems.POLYCRYSTALLINE_MATRIX_CORE.get());
                         output.accept(ModItems.BASE_HUMANOID_SPAWN_EGG.get());
-                        output.accept(ModItems.BASE_HUMANOID_HELMET.get());
-                        output.accept(ModItems.BASE_HUMANOID_CHESTPLATE.get());
-                        output.accept(ModItems.BASE_HUMANOID_LEGGINGS.get());
-                        output.accept(ModItems.BASE_HUMANOID_BOOTS.get());
+                        output.accept(ModItems.STANDARD_ISSUE_HELMET.get());
+                        output.accept(ModItems.STANDARD_ISSUE_CHESTPLATE.get());
+                        output.accept(ModItems.STANDARD_ISSUE_LEGGINGS.get());
+                        output.accept(ModItems.STANDARD_ISSUE_BOOTS.get());
                         output.accept(StandardIssueSwordItem.createStack());
                         output.accept(ModItems.ADVANCED_DAGGER.get());
                         output.accept(ModItems.NEW_ORDER.get());

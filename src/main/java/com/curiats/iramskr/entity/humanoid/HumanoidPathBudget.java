@@ -7,7 +7,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = IramskrMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class HumanoidPathBudget {
-    private static final int PER_TICK = 16;
+    private static final int PER_TICK = 8;
 
     private static int remaining = PER_TICK;
 

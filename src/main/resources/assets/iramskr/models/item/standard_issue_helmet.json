@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:item/generated",
     "textures": {
-        "layer0": "iramskr:item/base_humanoid_helmet"
+        "layer0": "iramskr:item/standard_issue_helmet"
     }
 }

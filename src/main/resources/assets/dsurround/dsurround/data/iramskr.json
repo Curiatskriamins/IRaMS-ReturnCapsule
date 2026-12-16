@@ -4,10 +4,10 @@
       "iramskr:standard_issue_sword"
     ],
     "PLATE": [
-      "iramskr:base_humanoid_helmet",
-      "iramskr:base_humanoid_chestplate",
-      "iramskr:base_humanoid_leggings",
-      "iramskr:base_humanoid_boots"
+      "iramskr:standard_issue_helmet",
+      "iramskr:standard_issue_chestplate",
+      "iramskr:standard_issue_leggings",
+      "iramskr:standard_issue_boots"
     ]
   }
 }

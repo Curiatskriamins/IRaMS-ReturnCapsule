@@ -381,6 +381,11 @@ public class BoomEntity extends Entity {
         return this.entityData.get(DATA_TARGET);
     }
 
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return super.getBoundingBoxForCulling().inflate(6.0D);
+    }
+
     public Vec3 clientTargetPoint() {
         return new Vec3(this.entityData.get(DATA_TARGET_X),
                 this.entityData.get(DATA_TARGET_Y), this.entityData.get(DATA_TARGET_Z));

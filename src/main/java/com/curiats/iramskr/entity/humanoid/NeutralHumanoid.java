@@ -40,6 +40,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.FlyingMob;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -281,7 +282,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     SynchedEntityData.defineId(NeutralHumanoid.class,
     EntityDataSerializers.INT);
 
-    private static final double GUN_DRAW_DISTANCE = 3.0D;
     private static final float EYE_HEIGHT = 1.62F;
 
     private static final double SPRINT_DISTANCE = 20.0D;
@@ -305,7 +305,8 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     private ItemStack shield = ItemStack.EMPTY;
 
     private String lastOffhand = "";
-    private Stance stance = Stance.MELEE;
+    private Stance stance = Stance.RANGED;
+    private String gunDebug = "idle";
 
     @Nullable
     private BlockPos destination;
@@ -611,22 +612,36 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     }
 
     public boolean shouldHoldGun(double distance, double hysteresis) {
-        if (this.isPassenger() || gunSuppressed()) {
+        if (this.isPassenger()) {
             return false;
         }
         if (this.rangedWeapon.isEmpty() || !HumanoidToggles.isEnabled(HumanoidToggles.Slot.RANGED)) {
             return false;
         }
+        LivingEntity target = this.getTarget();
+        if (target != null && targetAirborne(target)) {
+            return true;
+        }
+        if (gunSuppressed()) {
+            return false;
+        }
         if (!HumanoidToggles.isEnabled(HumanoidToggles.Slot.MELEE)) {
             return true;
         }
+        double keepGun = HumanoidCombatRules.MELEE_REACH;
+        double drawGun = keepGun + Math.max(0.5D, hysteresis);
+        return distance > (this.stance == Stance.RANGED ? keepGun : drawGun);
+    }
 
-        if (this.getTarget() != null && this.getTarget().getY() - this.getY() > AIRBORNE_SWITCH_HEIGHT) {
+    public boolean targetAirborne(LivingEntity target) {
+        if (target instanceof FlyingMob || target.getY() - this.getY() > AIRBORNE_SWITCH_HEIGHT) {
             return true;
         }
-        double keepGun = HumanoidCombatRules.MELEE_SWITCH_DISTANCE;
-        double drawGun = HumanoidCombatRules.MELEE_SWITCH_DISTANCE + GUN_DRAW_DISTANCE;
-        return distance > (this.stance == Stance.RANGED ? keepGun : drawGun);
+        return !target.onGround();
+    }
+
+    public boolean aimingGun() {
+        return this.holdsGun && this.getTarget() != null;
     }
 
     public void useStance(Stance next) {
@@ -641,11 +656,22 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         double dx = point.x - this.getX();
         double dz = point.z - this.getZ();
         double horizontal = Math.sqrt(dx * dx + dz * dz);
-        if (horizontal < 1.0E-4D) {
+        double dy = point.y - this.getEyeY();
+        if (steep(horizontal, dy)) {
+            float desiredYaw = horizontal < 1.0E-4D
+                    ? this.getYRot()
+                    : (float) Math.toDegrees(Math.atan2(-dx, dz));
+            float desiredPitch = horizontal < 1.0E-4D
+                    ? (dy >= 0.0D ? -90.0F : 90.0F)
+                    : (float) -Math.toDegrees(Math.atan2(dy, horizontal));
+            this.setYRot(desiredYaw);
+            this.yBodyRot = this.getYRot();
+            this.setYHeadRot(this.getYRot());
+            this.setXRot(desiredPitch);
             return true;
         }
         float desiredYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        float desiredPitch = (float) -Math.toDegrees(Math.atan2(point.y - this.getEyeY(), horizontal));
+        float desiredPitch = (float) -Math.toDegrees(Math.atan2(dy, horizontal));
         float yawDelta = Mth.wrapDegrees(desiredYaw - this.getYRot());
         float pitchDelta = Mth.wrapDegrees(desiredPitch - this.getXRot());
         this.setYRot(this.getYRot() + Mth.clamp(yawDelta, -14.0F, 14.0F));
@@ -664,11 +690,22 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         double dx = target.getX() - this.getX();
         double dz = target.getZ() - this.getZ();
         double horizontal = Math.sqrt(dx * dx + dz * dz);
-        if (horizontal < 1.0E-4D) {
+        double dy = target.getEyeY() - this.getEyeY();
+        if (steep(horizontal, dy)) {
+            float desiredYaw = horizontal < 1.0E-4D
+                    ? this.getYRot()
+                    : (float) Math.toDegrees(Math.atan2(-dx, dz));
+            float desiredPitch = horizontal < 1.0E-4D
+                    ? (dy >= 0.0D ? -90.0F : 90.0F)
+                    : (float) -Math.toDegrees(Math.atan2(dy, horizontal));
+            this.setYRot(desiredYaw);
+            this.yBodyRot = this.getYRot();
+            this.setYHeadRot(this.getYRot());
+            this.setXRot(desiredPitch);
             return true;
         }
         float desiredYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        float desiredPitch = (float) -Math.toDegrees(Math.atan2(target.getEyeY() - this.getEyeY(), horizontal));
+        float desiredPitch = (float) -Math.toDegrees(Math.atan2(dy, horizontal));
         float yawDelta = Mth.wrapDegrees(desiredYaw - this.getYRot());
         float pitchDelta = Mth.wrapDegrees(desiredPitch - this.getXRot());
         this.setYRot(this.getYRot() + Mth.clamp(yawDelta, -10.0F, 10.0F));
@@ -678,14 +715,20 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         return Math.abs(yawDelta) < AIM_TOLERANCE_YAW && Math.abs(pitchDelta) < AIM_TOLERANCE_PITCH;
     }
 
+    private static boolean steep(double horizontal, double vertical) {
+        return horizontal < 1.0E-4D || Math.abs(vertical) > horizontal * 5.0D;
+    }
+
     public boolean fireGun(LivingEntity target) {
         if (friendlyOnLine(target)) {
+            this.setGunDebug("friendly");
             return false;
         }        GunAim aim = this.gunAim;
         aim.track(target);
         double distance = Math.sqrt(this.distanceToSqr(target));
         aim.resolveExpired(this.level().getGameTime(), distance);
         boolean fired = TaczShooter.fire(this, target);
+        this.setGunDebug(fired ? "fired" : "failed");
         if (!fired) {
             return false;
         }
@@ -701,6 +744,10 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         return this.tickCount < this.meleeOnlyUntil;
     }
 
+    public void setGunDebug(String value) {
+        this.gunDebug = value;
+    }
+
     private boolean friendlyOnLine(LivingEntity target) {
         Vec3 from = this.getEyePosition();
         Vec3 to = target.getEyePosition();
@@ -709,6 +756,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (length < 1.0E-3D) {
             return false;
         }
+        double minAhead = Math.min(0.75D, length * 0.25D);
         for (Player player : this.level().getEntitiesOfClass(
         Player.class,
         this.getBoundingBox().inflate(length + 4.0D))) {
@@ -720,13 +768,13 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
                     return true;
                 }
             }
-            if (distanceToSegment(from, to, player.getEyePosition()) < 1.2D) {
+            if (distanceToSegment(from, to, player.getEyePosition(), minAhead) < 1.2D) {
                 return true;
             }
         }
         for (NeutralHumanoid other : this.level().getEntitiesOfClass(NeutralHumanoid.class,
         this.getBoundingBox().inflate(length + 4.0D))) {
-            if (other != this && distanceToSegment(from, to, other.getEyePosition()) < 1.2D) {
+            if (other != this && distanceToSegment(from, to, other.getEyePosition(), minAhead) < 1.2D) {
                 return true;
             }
         }
@@ -734,13 +782,17 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     }
 
     private static double distanceToSegment(Vec3 from,
-    Vec3 to, Vec3 point) {
+            Vec3 to, Vec3 point, double minAhead) {
         Vec3 segment = to.subtract(from);
         double lengthSqr = segment.lengthSqr();
         if (lengthSqr < 1.0E-6D) {
             return point.distanceTo(from);
         }
-        double t = Mth.clamp(point.subtract(from).dot(segment) / lengthSqr, 0.0D, 1.0D);
+        double raw = point.subtract(from).dot(segment) / lengthSqr;
+        if (raw * Math.sqrt(lengthSqr) < minAhead) {
+            return Double.MAX_VALUE;
+        }
+        double t = Mth.clamp(raw, 0.0D, 1.0D);
         return point.distanceTo(from.add(segment.scale(t)));
     }
 
@@ -822,6 +874,12 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
     }
 
     @Override
+    public void aiStep() {
+        this.updateSwingTime();
+        super.aiStep();
+    }
+
+    @Override
     public void tick() {
         super.tick();
         if (this.level().isClientSide) {
@@ -849,11 +907,6 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         }
         if (this.onGround() && this.moveState == MoveState.LEAP) {
             this.moveState = MoveState.IDLE;
-        }
-        if (this.swinging && this.swingTime <= 0) {
-            this.swinging = false;
-            this.attackAnim = 0.0F;
-            this.oAttackAnim = 0.0F;
         }
         this.tickStuckRecovery();
         this.tickReturnToPlayer();
@@ -1254,6 +1307,7 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         + " anim=" + String.format(java.util.Locale.ROOT, "%.2f", this.attackAnim)
         + " aggressive=" + this.isAggressive()
         + " target=" + (this.getTarget() == null ? "none" : this.getTarget().getType().toString())
+        + " gun=" + this.gunDebug
         + " parkour=" + this.parkourReason + "/" + Math.round(this.parkourGap)
         + " platform=" + this.platformY
         + " combat=" + this.vehicleCombat

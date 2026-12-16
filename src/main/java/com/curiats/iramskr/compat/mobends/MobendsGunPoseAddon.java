@@ -21,6 +21,9 @@ public final class MobendsGunPoseAddon implements IAddon {
         registry.registerEntityBooleanReader("leaning", Player.class, LeaningOrNotState::isLeaning);
         registry.registerEntityBooleanReader("armed", LivingEntity.class,
                 (LivingEntity entity) -> !entity.getMainHandItem().isEmpty());
+        registry.registerEntityBooleanReader("aiming", LivingEntity.class,
+                (LivingEntity entity) -> entity instanceof com.curiats.iramskr.entity.humanoid.NeutralHumanoid humanoid
+                        && humanoid.aimingGun());
         registry.registerEntityBooleanReader("attack_alternate", LivingEntity.class,
                 (LivingEntity entity) -> entity instanceof com.curiats.iramskr.entity.humanoid.NeutralHumanoid humanoid
                         && humanoid.attackSequence() % 2 != 0);

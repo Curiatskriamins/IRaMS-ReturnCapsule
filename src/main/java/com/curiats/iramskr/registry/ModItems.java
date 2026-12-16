@@ -53,16 +53,16 @@ public final class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.BASE_HUMANOID, 0xE4E4E4, 0x2A2A2A,
                     new Item.Properties()));
 
-    public static final RegistryObject<Item> BASE_HUMANOID_HELMET = ITEMS.register("base_humanoid_helmet",
+    public static final RegistryObject<Item> STANDARD_ISSUE_HELMET = ITEMS.register("standard_issue_helmet",
             () -> new HumanoidArmorItem(ArmorItem.Type.HELMET, new Item.Properties()));
 
-    public static final RegistryObject<Item> BASE_HUMANOID_CHESTPLATE = ITEMS.register("base_humanoid_chestplate",
+    public static final RegistryObject<Item> STANDARD_ISSUE_CHESTPLATE = ITEMS.register("standard_issue_chestplate",
             () -> new HumanoidArmorItem(ArmorItem.Type.CHESTPLATE, new Item.Properties()));
 
-    public static final RegistryObject<Item> BASE_HUMANOID_LEGGINGS = ITEMS.register("base_humanoid_leggings",
+    public static final RegistryObject<Item> STANDARD_ISSUE_LEGGINGS = ITEMS.register("standard_issue_leggings",
             () -> new HumanoidArmorItem(ArmorItem.Type.LEGGINGS, new Item.Properties()));
 
-    public static final RegistryObject<Item> BASE_HUMANOID_BOOTS = ITEMS.register("base_humanoid_boots",
+    public static final RegistryObject<Item> STANDARD_ISSUE_BOOTS = ITEMS.register("standard_issue_boots",
             () -> new HumanoidArmorItem(ArmorItem.Type.BOOTS, new Item.Properties()));
 
     public static final RegistryObject<Item> STANDARD_ISSUE_SWORD = ITEMS.register("standard_issue_sword",

@@ -1,6 +1,7 @@
 package com.curiats.iramskr.mixin.guard;
 
 import com.curiats.iramskr.compat.PlayerEquipment;
+import com.curiats.iramskr.guard.anchor.AnchorGuardHealth;
 import com.curiats.iramskr.guard.damage.PlayerEquipmentDamage;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -15,6 +16,11 @@ public abstract class PlayerHurtMixin {
     @Inject(method = "hurt", at = @At("HEAD"), cancellable = true, require = 1)
     private void iramskr$beginHurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         if ((Object) this instanceof ServerPlayer player) {
+            AnchorGuardHealth.ensureState(player);
+            if (AnchorGuardHealth.enabled(player)) {
+                cir.setReturnValue(false);
+                return;
+            }
             if (PlayerEquipmentDamage
                     .isLowDamageImmune(player, source, amount)) {
                 cir.setReturnValue(false);

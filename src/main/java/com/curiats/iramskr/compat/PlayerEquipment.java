@@ -101,7 +101,8 @@ public final class PlayerEquipment {
 
         DamageSource source =
                 PlayerEquipmentDamage.lastSource(player);
-        if (source == null || source.getEntity() instanceof ServerPlayer) {
+        if (source == null || source.getEntity() instanceof ServerPlayer
+                || PlayerEquipmentDamage.isProtectionExcluded(source)) {
             source = player.damageSources().generic();
         }
         CONVERTING.set(true);

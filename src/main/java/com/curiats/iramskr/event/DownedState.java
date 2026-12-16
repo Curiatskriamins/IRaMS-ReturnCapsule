@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.curiats.iramskr.Config;
 import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.compat.PlayerEquipment;
+import com.curiats.iramskr.guard.health.DirectHealthWriteGuard;
 import com.curiats.iramskr.mixin.LivingEntityHealthAccessor;
 import com.curiats.iramskr.registry.ModEffects;
 import net.minecraft.network.chat.Component;
@@ -60,7 +61,12 @@ public final class DownedState {
     }
 
     private static void setRawHealth(ServerPlayer player, float health) {
-        player.getEntityData().set(LivingEntityHealthAccessor.iramskr$healthData(), health);
+        DirectHealthWriteGuard.enter();
+        try {
+            player.getEntityData().set(LivingEntityHealthAccessor.iramskr$healthData(), health);
+        } finally {
+            DirectHealthWriteGuard.exit();
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

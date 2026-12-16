@@ -9,6 +9,7 @@ import com.curiats.iramskr.entity.MannedCapsuleEntity;
 import com.curiats.iramskr.entity.humanoid.NeutralHumanoid;
 import com.curiats.iramskr.event.DailyLastStand;
 import com.curiats.iramskr.event.StandardLock;
+import com.curiats.iramskr.guard.anchor.AnchorGuardHealth;
 import com.curiats.iramskr.guard.damage.PlayerEquipmentDamage;
 import com.curiats.iramskr.guard.health.HealthProtection;
 import com.curiats.iramskr.guard.position.ForcedDisplacementGuard;
@@ -30,6 +31,12 @@ public abstract class LivingEntitySetHealthMixin {
         Object self = this;
         if (self instanceof ServerPlayer player) {
             if (player.level().isClientSide) {
+                return;
+            }
+            AnchorGuardHealth.ensureState(player);
+            if (AnchorGuardHealth.enabled(player)) {
+                HealthProtection.cancelExpected(player);
+                ci.cancel();
                 return;
             }
             if (player.getVehicle() instanceof MannedCapsuleEntity) {

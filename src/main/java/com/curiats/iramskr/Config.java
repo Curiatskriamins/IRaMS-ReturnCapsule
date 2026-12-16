@@ -202,7 +202,7 @@ public final class Config {
                 .comment("破坏方块(break Blocks)")
                 .define("breakBlocks", true);
         HEALTH_GUARD = builder
-                .comment("实体生命值为 0 或 NaN 时强制调用 die()(Force die() on a living entity whose health ended up zero or NaN; some modpacks leave such bodies standing)",
+                .comment("实体生命值为 0 时强制调用 die()；NaN 允许存在且不视为死亡(Force die() on zero health; NaN is kept alive)",
                         "只作为整合包兼容的兜底，默认开启(Only a compatibility fallback for packs; on by default)")
                 .define("killInvalidHealth", true);
         SMASH_INNER_RADIUS = builder

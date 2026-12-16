@@ -80,10 +80,10 @@ public final class BoundLoadout {
 
     @Nullable
     private static ItemStack[] freshSet() {
-        ItemStack helmet = new ItemStack(ModItems.BASE_HUMANOID_HELMET.get());
-        ItemStack chest = new ItemStack(ModItems.BASE_HUMANOID_CHESTPLATE.get());
-        ItemStack legs = new ItemStack(ModItems.BASE_HUMANOID_LEGGINGS.get());
-        ItemStack boots = new ItemStack(ModItems.BASE_HUMANOID_BOOTS.get());
+        ItemStack helmet = new ItemStack(ModItems.STANDARD_ISSUE_HELMET.get());
+        ItemStack chest = new ItemStack(ModItems.STANDARD_ISSUE_CHESTPLATE.get());
+        ItemStack legs = new ItemStack(ModItems.STANDARD_ISSUE_LEGGINGS.get());
+        ItemStack boots = new ItemStack(ModItems.STANDARD_ISSUE_BOOTS.get());
         ItemStack sword = StandardIssueSwordItem.createStack();
         return new ItemStack[]{helmet, chest, legs, boots, sword};
     }

@@ -60,6 +60,7 @@ public final class TaczShooter {
         }
         ItemStack gun = mob.getMainHandItem();
         if (!TaczRifles.isServiceGun(gun)) {
+            mob.setGunDebug("not-service-gun");
             reportOutcome("NOT_A_SERVICE_GUN", target);
             return false;
         }
@@ -68,10 +69,12 @@ public final class TaczShooter {
             if (!mob.isGunDrawn()) {
                 draw.invoke(operator, (Supplier<ItemStack>) () -> mob.getMainHandItem());
                 mob.setGunDrawn(true);
+                mob.setGunDebug("drawing");
                 return false;
             }
 
             if (!ready(operator)) {
+                mob.setGunDebug("cooldown");
                 return false;
             }
             TaczRifles.prepareForMob(gun);
@@ -80,6 +83,7 @@ public final class TaczShooter {
             Object result = shoot.invoke(operator,
                     (Supplier<Float>) mob::getXRot, (Supplier<Float>) mob::getYHeadRot);
             String outcome = result instanceof Enum<?> value ? value.name() : "UNKNOWN";
+            mob.setGunDebug("shoot:" + outcome);
             reportOutcome(outcome, target);
             if (!"SUCCESS".equals(outcome)) {
                 recover(outcome, mob, gun);

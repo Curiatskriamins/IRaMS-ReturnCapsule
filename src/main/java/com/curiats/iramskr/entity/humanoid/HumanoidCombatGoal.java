@@ -177,6 +177,9 @@ public class HumanoidCombatGoal extends Goal {
         double distance = Math.sqrt(this.mob.distanceToSqr(target));
 
         boolean gun = this.mob.shouldHoldGun(distance, STANCE_HYSTERESIS);
+        if (this.mob.isMeleeStance() && this.mob.attackFrame() > 0.0D) {
+            gun = false;
+        }
         this.mob.useStance(gun ? NeutralHumanoid.Stance.RANGED : NeutralHumanoid.Stance.MELEE);
 
         if (!visible) {
@@ -215,6 +218,7 @@ public class HumanoidCombatGoal extends Goal {
             this.holdRange(target, distance);
             HumanoidGrenadier.tryThrow(this.mob, target, false);
             if (!clearLineToTarget(target)) {
+                this.mob.setGunDebug("line");
                 this.attackCooldown = 5;
                 return;
             }
@@ -351,6 +355,18 @@ public class HumanoidCombatGoal extends Goal {
     private static final double CHASE_DROP_LIMIT = 5.0D;
 
     private void holdRange(LivingEntity target, double distance) {
+        if (this.mob.targetAirborne(target)) {
+            this.faceTarget(target);
+            this.mob.getNavigation().stop();
+            this.mob.getMoveControl().strafe(0.0F, 0.0F);
+            if (distance < MIN_GUN_RANGE) {
+                this.mob.getMoveControl().strafe(-1.0F, 0.0F);
+                this.mob.setSpeed(RETREAT_SPEED_FACTOR);
+            } else {
+                this.mob.setSpeed(1.0F);
+            }
+            return;
+        }
         if (distance < MIN_GUN_RANGE) {
             this.faceTarget(target);
             this.mob.getNavigation().stop();
@@ -479,6 +495,7 @@ public class HumanoidCombatGoal extends Goal {
     private void attack(LivingEntity target, double distance) {
         if (this.mob.isRangedStance()) {
             if (!clearLineToTarget(target)) {
+                this.mob.setGunDebug("line");
                 return;
             }
             boolean precision = this.mob.precisionWeapon();
@@ -494,6 +511,7 @@ public class HumanoidCombatGoal extends Goal {
                 aligned = this.mob.aimAtPoint(point, this.mob.cluster() != null ? 12.0F : 7.0F);
             }
             if (!aligned) {
+                this.mob.setGunDebug("aim");
                 this.aimTicks = 0;
                 return;
             }
@@ -526,9 +544,7 @@ public class HumanoidCombatGoal extends Goal {
         this.stepBackTicks = STEP_BACK_TICKS;
         this.mob.setAggressive(true);
         this.mob.markAttack();
-        if (!this.mob.swinging && this.mob.swingTime <= 0) {
-            this.mob.swing(InteractionHand.MAIN_HAND);
-        }
+        this.mob.swing(InteractionHand.MAIN_HAND);
         this.mob.doHurtTarget(target);
         this.sweep(target);
         if (!target.isAlive()) {
