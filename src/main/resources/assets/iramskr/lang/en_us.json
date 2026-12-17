@@ -129,7 +129,7 @@
   "message.iramskr.new_order.archived": "Recorded into the special archive",
   "tooltip.iramskr.polycrystalline_matrix_core.shift": "Hold shift for more information",
   "tooltip.iramskr.polycrystalline_matrix_core.ability.header": "While you carry it, you gain the following abilities:",
-  "tooltip.iramskr.polycrystalline_matrix_core.ability.0": "While sneaking, your view is no longer controlled",
+  "tooltip.iramskr.polycrystalline_matrix_core.ability.0": "Creatures conquered by you will submit to you.",
   "tooltip.iramskr.polycrystalline_matrix_core.ability.1": "Your vision remains clear",
   "tooltip.iramskr.polycrystalline_matrix_core.ability.2": "When you kill a creature, the core records its species",
   "tooltip.iramskr.polycrystalline_matrix_core.ability.3": "Storage is limited to 128 species",
@@ -139,5 +139,7 @@
   "message.iramskr.new_order.special_full": "The special archive already holds a creature",
   "message.iramskr.new_order.withdrawn": "Withdrew the archived storage body",
   "block.iramskr.integrated_space_center_console": "Integrated Space Center Console",
-  "item.iramskr.integrated_space_center_console": "Integrated Space Center Console"
+  "item.iramskr.integrated_space_center_console": "Integrated Space Center Console",
+  "block.iramskr.global_steel_beating_center": "Global Steel Beating Center",
+  "item.iramskr.global_steel_beating_center": "Global Steel Beating Center"
 }

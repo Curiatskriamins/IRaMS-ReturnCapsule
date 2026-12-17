@@ -46,6 +46,9 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> INTEGRATED_SPACE_CENTER_CONSOLE = ITEMS.register("integrated_space_center_console",
             () -> new BlockItem(ModBlocks.INTEGRATED_SPACE_CENTER_CONSOLE.get(), new Item.Properties()));
 
+    public static final RegistryObject<BlockItem> GLOBAL_STEEL_BEATING_CENTER = ITEMS.register("global_steel_beating_center",
+            () -> new BlockItem(ModBlocks.GLOBAL_STEEL_BEATING_CENTER.get(), new Item.Properties()));
+
     public static final RegistryObject<Item> KILL_MARKER_INDICATOR = ITEMS.register("kill_marker_indicator",
             () -> new KillMarkerItem(new Item.Properties().stacksTo(1)));
 

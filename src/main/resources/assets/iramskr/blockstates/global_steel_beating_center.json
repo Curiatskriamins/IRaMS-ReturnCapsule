@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "iramskr:block/global_steel_beating_center", "y": 90 },
+    "facing=east":  { "model": "iramskr:block/global_steel_beating_center", "y": 180 },
+    "facing=south": { "model": "iramskr:block/global_steel_beating_center", "y": 270 },
+    "facing=west":  { "model": "iramskr:block/global_steel_beating_center", "y": 0 }
+  }
+}

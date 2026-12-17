@@ -24,6 +24,7 @@ public final class ModTabs {
                         output.accept(ModItems.CAPSULE.get());
                         output.accept(ModItems.MANNED_CAPSULE.get());
                         output.accept(ModItems.INTEGRATED_SPACE_CENTER_CONSOLE.get());
+                        output.accept(ModItems.GLOBAL_STEEL_BEATING_CENTER.get());
                         output.accept(ModItems.STANDARD_STORAGE_ANCHOR.get());
                         output.accept(ModItems.INHIBITOR_REMAINS.get());
         output.accept(ModItems.POLYCRYSTALLINE_MATRIX_CORE.get());

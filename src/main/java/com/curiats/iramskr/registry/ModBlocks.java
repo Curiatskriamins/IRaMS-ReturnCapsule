@@ -3,6 +3,7 @@ package com.curiats.iramskr.registry;
 import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.block.SupplyCapsuleBlock;
 import com.curiats.iramskr.block.CapsulePartBlock;
+import com.curiats.iramskr.block.GlobalSteelBeatingCenterBlock;
 import com.curiats.iramskr.block.IntegratedSpaceCenterConsoleBlock;
 import com.curiats.iramskr.block.MannedCapsuleBlock;
 import com.curiats.iramskr.block.TransportMarkerBlock;
@@ -67,6 +68,15 @@ public final class ModBlocks {
 
     public static final RegistryObject<IntegratedSpaceCenterConsoleBlock> INTEGRATED_SPACE_CENTER_CONSOLE =
             BLOCKS.register("integrated_space_center_console", () -> new IntegratedSpaceCenterConsoleBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.METAL)
+                            .strength(5.0F, 6.0F)
+                            .requiresCorrectToolForDrops()
+                            .sound(SoundType.METAL)
+                            .noOcclusion()));
+
+    public static final RegistryObject<GlobalSteelBeatingCenterBlock> GLOBAL_STEEL_BEATING_CENTER =
+            BLOCKS.register("global_steel_beating_center", () -> new GlobalSteelBeatingCenterBlock(
                     BlockBehaviour.Properties.of()
                             .mapColor(MapColor.METAL)
                             .strength(5.0F, 6.0F)

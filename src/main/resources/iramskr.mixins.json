@@ -64,8 +64,8 @@
   },
   "client": [
     "packfix.KeyMappingLookupMixin",
-    "OrderMarkSwirlMixin",
-    "CubeInflateMixin",
+    "OrderMarkRenderTypeMixin",
+    "EnderDragonOrderMarkMixin",
     "guard.LocalPlayerMovementContextMixin",
     "guard.ClientEntityMotionGuardMixin",
     "DownedPhasingClientMixin",

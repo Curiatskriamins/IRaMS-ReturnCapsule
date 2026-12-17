@@ -17,7 +17,11 @@
         "GearCurioRendererMixin",
         "MobendsPlayerArmPoseMixin",
         "PackEngineBoneTrackerMixin",
-        "CuriosLayerMixin"
+        "CuriosLayerMixin",
+        "BadycamEventsNaNHealthMixin",
+        "BadycamDamageNaNHealthMixin",
+        "BadycamSpatialGuiCameraMixin",
+        "GeckoOrderMarkRenderTypeMixin"
     ],
     "injectors": {
         "defaultRequire": 1

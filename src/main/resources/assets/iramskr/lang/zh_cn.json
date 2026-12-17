@@ -139,5 +139,7 @@
   "message.iramskr.new_order.special_full": "特殊归档已有实体，无法再存储",
   "message.iramskr.new_order.withdrawn": "已取出特殊归档的聚晶存储体",
   "block.iramskr.integrated_space_center_console": "集成式航天中心控制台",
-  "item.iramskr.integrated_space_center_console": "集成式航天中心控制台"
+  "item.iramskr.integrated_space_center_console": "集成式航天中心控制台",
+  "block.iramskr.global_steel_beating_center": "全球钢铁殴打中心",
+  "item.iramskr.global_steel_beating_center": "全球钢铁殴打中心"
 }
