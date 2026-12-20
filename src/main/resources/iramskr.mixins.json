@@ -66,6 +66,8 @@
     "packfix.KeyMappingLookupMixin",
     "OrderMarkRenderTypeMixin",
     "EnderDragonOrderMarkMixin",
+    "OrderMarkSwirlMixin",
+    "CubeInflateMixin",
     "guard.LocalPlayerMovementContextMixin",
     "guard.ClientEntityMotionGuardMixin",
     "DownedPhasingClientMixin",

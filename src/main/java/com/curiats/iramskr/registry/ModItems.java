@@ -3,6 +3,7 @@ package com.curiats.iramskr.registry;
 import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.item.AdvancedDaggerItem;
 import com.curiats.iramskr.item.CapsuleCallerItem;
+import com.curiats.iramskr.item.FusionKernelCoreItem;
 import com.curiats.iramskr.item.GeneralSteelItem;
 import com.curiats.iramskr.item.HumanoidArmorItem;
 import com.curiats.iramskr.item.InhibitorRemainsItem;
@@ -79,6 +80,9 @@ public final class ModItems {
 
     public static final RegistryObject<Item> POLYCRYSTALLINE_MATRIX_CORE = ITEMS.register("polycrystalline_matrix_core",
             () -> new PolycrystallineMatrixCoreItem(new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> FUSION_KERNEL = ITEMS.register("fusion_kernel",
+            () -> new FusionKernelCoreItem(new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<Item> NEW_ORDER = ITEMS.register("new_order",
             () -> new NewOrderItem(new Item.Properties().stacksTo(1).fireResistant()));

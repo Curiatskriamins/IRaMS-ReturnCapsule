@@ -8,6 +8,7 @@ import java.util.Map;
 import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.event.InhibitorRemains;
 import com.curiats.iramskr.registry.ModItems;
+import com.curiats.iramskr.util.FusionKernelCore;
 import com.curiats.iramskr.util.PolycrystallineMatrixCore;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,11 +33,11 @@ public final class CuriosBridge {
             Class<?> api = Class.forName("top.theillusivec4.curios.api.CuriosApi");
             Class<?> curioInterface = Class.forName("top.theillusivec4.curios.api.type.capability.ICurioItem");
             Method register = api.getMethod("registerCurio", Item.class, curioInterface);
-            Item[] items = {ModItems.INHIBITOR_REMAINS.get(), ModItems.POLYCRYSTALLINE_MATRIX_CORE.get()};
-            for (int index = 0; index < items.length; index++) {
-                Item item = items[index];
+            Item[] items = {ModItems.INHIBITOR_REMAINS.get(), ModItems.POLYCRYSTALLINE_MATRIX_CORE.get(),
+                    ModItems.FUSION_KERNEL.get()};
+            for (Item item : items) {
                 Object proxy = Proxy.newProxyInstance(curioInterface.getClassLoader(), new Class<?>[]{curioInterface},
-                        new Handler(item.getDescriptionId(), index == 1));
+                        new Handler(item));
                 register.invoke(null, item, proxy);
             }
             initialized = true;
@@ -46,19 +47,17 @@ public final class CuriosBridge {
     }
 
     private static final class Handler implements InvocationHandler {
-        private final String label;
-        private final boolean core;
+        private final Item item;
 
-        private Handler(String label, boolean core) {
-            this.label = label;
-            this.core = core;
+        private Handler(Item item) {
+            this.item = item;
         }
 
         @Override
         public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
             String name = method.getName();
             if ("toString".equals(name)) {
-                return label;
+                return item.getDescriptionId();
             }
             if ("hashCode".equals(name)) {
                 return System.identityHashCode(proxy);
@@ -123,8 +122,10 @@ public final class CuriosBridge {
         }
 
         private void note(Player player) {
-            if (core) {
+            if (item == ModItems.POLYCRYSTALLINE_MATRIX_CORE.get()) {
                 PolycrystallineMatrixCore.noteCurio(player);
+            } else if (item == ModItems.FUSION_KERNEL.get()) {
+                FusionKernelCore.noteCurio(player);
             } else {
                 InhibitorRemains.noteCurio(player);
             }

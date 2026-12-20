@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
 @Mixin(targets = "com.github.gorilla.badycam.client.BodycamClient", remap = false)
-public abstract class BadycamSpatialGuiCameraMixin {
+public abstract class BodycamSpatialGuiCameraMixin {
     @Inject(method = "onCameraAngles", at = @At("HEAD"), cancellable = true, require = 0)
     private static void iramskr$keepSpatialFirstPersonAngles(ViewportEvent.ComputeCameraAngles event,
             CallbackInfo ci) {

@@ -48,6 +48,10 @@ public final class ModEffects {
             EFFECTS.register("order_mark", () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x2FD3F0) {
             });
 
+    public static final RegistryObject<MobEffect> ORDER_MARK_VISUAL =
+            EFFECTS.register("order_mark_visual", () -> new MobEffect(MobEffectCategory.NEUTRAL, 0x2FD3F0) {
+            });
+
     public static final String TAG_PURSUIT_ACTIVATIONS = "iramskr_pursuit_activations";
 
     private static final String TAG_DRAINED = "iramskr_pursuit_drained";

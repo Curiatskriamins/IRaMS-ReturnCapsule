@@ -8,7 +8,8 @@
         "VehicleAmmoChunkLoadMixin",
         "HariumPaletteNullStateMixin",
         "EyelibSpawnGuardMixin",
-        "ForgeRegistryIdGuardMixin"
+        "ForgeRegistryIdGuardMixin",
+        "SporeHohlfresserPartsGuardMixin"
     ],
     "client": [
         "RagdollifiedSkinLayerMixin",
@@ -18,10 +19,12 @@
         "MobendsPlayerArmPoseMixin",
         "PackEngineBoneTrackerMixin",
         "CuriosLayerMixin",
-        "BadycamEventsNaNHealthMixin",
-        "BadycamDamageNaNHealthMixin",
-        "BadycamSpatialGuiCameraMixin",
-        "GeckoOrderMarkRenderTypeMixin"
+        "BodycamEventsNaNHealthMixin",
+        "BodycamDamageNaNHealthMixin",
+        "BodycamSpatialGuiCameraMixin",
+        "GeckoOrderMarkRenderTypeMixin",
+        "LegacyEntityRendererOrderMarkMixin",
+        "LegacyRenderContextOrderMarkMixin"
     ],
     "injectors": {
         "defaultRequire": 1

@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "iramskr:inhibitor_remains",
-    "iramskr:polycrystalline_matrix_core"
+    "iramskr:polycrystalline_matrix_core",
+    "iramskr:fusion_kernel"
   ]
 }

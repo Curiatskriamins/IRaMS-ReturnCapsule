@@ -1,7 +1,6 @@
 package com.curiats.iramskr.mixin;
 
 import com.curiats.iramskr.client.OrderMarkRender;
-import com.curiats.iramskr.registry.ModEffects;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -46,7 +45,7 @@ public abstract class EnderDragonOrderMarkMixin {
 
     private static VertexConsumer iramskr$orderMarkBuffer(MultiBufferSource source, RenderType original,
             EnderDragon dragon, float partialTicks) {
-        if (!dragon.isInvisible() && dragon.hasEffect(ModEffects.ORDER_MARK.get())) {
+        if (!dragon.isInvisible() && OrderMarkRender.isMarked(dragon)) {
             return source.getBuffer(OrderMarkRender.renderType(dragon, partialTicks));
         }
         return source.getBuffer(original);

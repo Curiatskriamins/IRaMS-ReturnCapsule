@@ -21,6 +21,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -626,6 +627,24 @@ public final class NewOrderStorage {
     public static void markSummon(ServerLevel level, LivingEntity entity) {
         applyMark(entity);
         syncMark(level, entity);
+    }
+
+    public static void markLinkedVisual(ServerLevel level, LivingEntity entity) {
+        MobEffectInstance instance = new MobEffectInstance(
+                ModEffects.ORDER_MARK_VISUAL.get(), -1, 0, false, false, false);
+        ClientboundUpdateMobEffectPacket packet =
+                new ClientboundUpdateMobEffectPacket(entity.getId(), instance);
+        for (ServerPlayer viewer : level.players()) {
+            viewer.connection.send(packet);
+        }
+    }
+
+    public static void clearLinkedVisual(ServerLevel level, LivingEntity entity) {
+        ClientboundRemoveMobEffectPacket packet = new ClientboundRemoveMobEffectPacket(
+                entity.getId(), ModEffects.ORDER_MARK_VISUAL.get());
+        for (ServerPlayer viewer : level.players()) {
+            viewer.connection.send(packet);
+        }
     }
 
     public static void markOwner(ServerPlayer player) {

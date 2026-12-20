@@ -157,7 +157,10 @@ public final class Config {
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> ANCHOR_GUARD_BOSSES;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> EQUIPMENT_BLOCKED_EFFECTS;
     public static final ForgeConfigSpec.BooleanValue ORDER_MARK_SOLID;
+    public static final ForgeConfigSpec.DoubleValue ORDER_MARK_THICKNESS;
     public static final ForgeConfigSpec.BooleanValue POLYCRYSTAL_CAMERA_LOCK;
+    public static final ForgeConfigSpec.IntValue ORDER_MARK_TINT;
+    public static final ForgeConfigSpec.DoubleValue ORDER_MARK_ALPHA;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -269,9 +272,18 @@ public final class Config {
         ORDER_MARK_SOLID = builder
                 .comment("调试用：以纯纹理代替能量流渲染秩序烙印(Solid texture instead of the energy swirl)")
                 .define("orderMarkSolid", false);
+        ORDER_MARK_THICKNESS = builder
+                .comment("玩家秩序烙印外壳的膨胀厚度，单位为格，16 模型单位 = 1 格；0 表示与本体同面(Shell thickness of the Order Mark overlay for players, in blocks; 0 hugs the model)")
+                .defineInRange("orderMarkThickness", 0.02D, 0.0D, 0.5D);
         POLYCRYSTAL_CAMERA_LOCK = builder
                 .comment("聚晶核生效且潜行时拒绝相机偏移，把视角强制对齐玩家朝向；默认关闭(While the core is active and the player sneaks, refuse camera offsets and snap the view to the player's rotation; off by default)")
                 .define("polycrystalCameraLock", false);
+        ORDER_MARK_TINT = builder
+                .comment("orderMarkSolid 为 true 时玩家秩序烙印的纯色，0xRRGGBB(Solid overlay color used for players when orderMarkSolid is true, 0xRRGGBB)")
+                .defineInRange("orderMarkTint", 0x8FC7FF, 0, 0xFFFFFF);
+        ORDER_MARK_ALPHA = builder
+                .comment("玩家秩序烙印能量流层的不透明度，越低本体越清晰(Opacity of the Order Mark energy layer for players; lower keeps the player readable)")
+                .defineInRange("orderMarkAlpha", 0.45D, 0.05D, 1.0D);
         builder.pop();
 
         builder.push("new_order");

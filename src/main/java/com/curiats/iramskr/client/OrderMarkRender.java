@@ -2,6 +2,8 @@ package com.curiats.iramskr.client;
 
 import com.curiats.iramskr.Config;
 import com.curiats.iramskr.IramskrMod;
+import com.curiats.iramskr.compat.SporeHohlfresserOrderMark;
+import com.curiats.iramskr.registry.ModEffects;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
@@ -11,6 +13,12 @@ public final class OrderMarkRender {
             IramskrMod.id("textures/entity/order_mark_pale.png");
 
     private static final float SWIRL_SPEED = 0.01F;
+
+    public static boolean isMarked(LivingEntity entity) {
+        return entity.hasEffect(ModEffects.ORDER_MARK.get())
+                || entity.hasEffect(ModEffects.ORDER_MARK_VISUAL.get())
+                || SporeHohlfresserOrderMark.isPartOfMarked(entity);
+    }
 
     public static RenderType renderType(LivingEntity entity, float partialTicks) {
         if (Config.ORDER_MARK_SOLID.get()) {

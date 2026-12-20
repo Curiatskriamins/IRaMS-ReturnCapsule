@@ -6,6 +6,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.curiats.iramskr.IramskrMod;
+import com.curiats.iramskr.compat.LegacyOrderMarkLinks;
 import com.curiats.iramskr.entity.humanoid.HumanoidPathBudget;
 import com.curiats.iramskr.guard.conversion.ConversionGuard;
 import com.curiats.iramskr.registry.ModEffects;
@@ -236,6 +237,9 @@ public final class NewOrderEvents {
                     }
                     NewOrderStorage.syncMark(level, marked,
                             marked.getEffect(ModEffects.ORDER_MARK.get()));
+                    if (marked.hasEffect(ModEffects.ORDER_MARK.get())) {
+                        LegacyOrderMarkLinks.propagate(level, marked);
+                    }
                 }
                 if (viewer.getVehicle() instanceof Mob ridden
                         && NewOrderStorage.isSummon(ridden)
@@ -243,6 +247,16 @@ public final class NewOrderEvents {
                     NewOrderStorage.markOwner(viewer);
                 }
             }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onEffectRemoved(MobEffectEvent.Remove event) {
+        if (event.getEffect() != ModEffects.ORDER_MARK.get()) {
+            return;
+        }
+        if (event.getEntity().level() instanceof ServerLevel level) {
+            LegacyOrderMarkLinks.clearDescendants(level, event.getEntity());
         }
     }
 
