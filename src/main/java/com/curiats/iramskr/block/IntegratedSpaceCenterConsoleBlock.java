@@ -5,6 +5,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -12,7 +14,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -23,11 +24,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * The shape is symmetric around the Y axis, so only the model needs the facing
  * property; collision and outline stay identical for every direction.
  */
-public class IntegratedSpaceCenterConsoleBlock extends HorizontalDirectionalBlock {
+public class IntegratedSpaceCenterConsoleBlock extends HorizontalDirectionalBlock implements EntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-
-    private static final VoxelShape SHAPE =
-            Shapes.box(0.0D, 0.0D, 0.0D, 1.0D, 1.5D, 1.0D);
 
     public IntegratedSpaceCenterConsoleBlock(Properties properties) {
         super(properties);
@@ -56,14 +54,19 @@ public class IntegratedSpaceCenterConsoleBlock extends HorizontalDirectionalBloc
     }
 
     @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new GlowBlockEntity(pos, state);
+    }
+
+    @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos,
                                CollisionContext context) {
-        return SHAPE;
+        return MachineCollisionShapes.console(state.getValue(FACING));
     }
 
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos,
                                         CollisionContext context) {
-        return SHAPE;
+        return MachineCollisionShapes.console(state.getValue(FACING));
     }
 }

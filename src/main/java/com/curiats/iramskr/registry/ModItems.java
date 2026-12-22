@@ -13,6 +13,7 @@ import com.curiats.iramskr.item.PolycrystallineMatrixCoreItem;
 import com.curiats.iramskr.item.StandardIssueSwordItem;
 import com.curiats.iramskr.item.StandardStorageAnchorItem;
 import com.curiats.iramskr.item.StorageCrystalItem;
+import com.curiats.iramskr.item.StigmataVisceranatheItem;
 import com.curiats.iramskr.item.SupplyCapsuleBlockItem;
 import com.curiats.iramskr.item.TransportDesignatorItem;
 import net.minecraft.world.item.ArmorItem;
@@ -83,6 +84,9 @@ public final class ModItems {
 
     public static final RegistryObject<Item> FUSION_KERNEL = ITEMS.register("fusion_kernel",
             () -> new FusionKernelCoreItem(new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> STIGMATA_VISCERANATHE = ITEMS.register("stigmata_visceranathe",
+            () -> new StigmataVisceranatheItem(new Item.Properties()));
 
     public static final RegistryObject<Item> NEW_ORDER = ITEMS.register("new_order",
             () -> new NewOrderItem(new Item.Properties().stacksTo(1).fireResistant()));

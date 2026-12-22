@@ -27,8 +27,9 @@ public final class ModTabs {
                         output.accept(ModItems.GLOBAL_STEEL_BEATING_CENTER.get());
                         output.accept(ModItems.STANDARD_STORAGE_ANCHOR.get());
                         output.accept(ModItems.INHIBITOR_REMAINS.get());
-        output.accept(ModItems.POLYCRYSTALLINE_MATRIX_CORE.get());
+                        output.accept(ModItems.POLYCRYSTALLINE_MATRIX_CORE.get());
                         output.accept(ModItems.FUSION_KERNEL.get());
+                        output.accept(ModItems.STIGMATA_VISCERANATHE.get());
                         output.accept(ModItems.BASE_HUMANOID_SPAWN_EGG.get());
                         output.accept(ModItems.STANDARD_ISSUE_HELMET.get());
                         output.accept(ModItems.STANDARD_ISSUE_CHESTPLATE.get());

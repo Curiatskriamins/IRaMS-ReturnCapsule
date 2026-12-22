@@ -74,9 +74,9 @@ public final class ClientFreezeDrones {
             Player origin = originFor(minecraft, living);
             Vec3 start = origin == null
                     ? living.position().add(0.0D, living.getBbHeight() * 0.5D, 0.0D)
-                    : origin.getEyePosition().add(origin.getLookAngle().scale(-0.3D));
+                    : origin.getEyePosition().add(origin.getLookAngle().scale(0.6D));
             double baseAngle = level.random.nextDouble() * Math.PI * 2.0D;
-            minecraft.particleEngine.add(new SpikeParticle(level, start.x, start.y, start.z, id,
+            minecraft.particleEngine.add(new SpikeParticle(level, start.x, start.y, start.z, living,
                     baseAngle, ClientParticles.spikeSprites));
             remaining--;
             REMAINING.put(id, remaining);

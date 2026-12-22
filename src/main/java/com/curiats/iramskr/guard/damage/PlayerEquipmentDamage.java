@@ -177,10 +177,15 @@ public final class PlayerEquipmentDamage {
                 }
 
             DamageSource source = LAST_DAMAGE_SOURCE.get(player.getUUID());
-            if (source != null && (ProtectionSets.isProtected(player) || InhibitorRemains.isActive(player))
+            if (source != null && ProtectionSets.isProtected(player)
+                    && InhibitorRemains.isUnprotectedDamage(source)
                     && source.getEntity() instanceof LivingEntity attacker
                     && !(attacker instanceof Player)) {
                 InhibitorRemains.onProtectionFailure(player, attacker, last - now);
+            }
+            if (source != null && (ProtectionSets.isProtected(player) || InhibitorRemains.isActive(player))
+                    && source.getEntity() instanceof LivingEntity attacker
+                    && !(attacker instanceof Player)) {
                 if (!GuardBypass.isBypassed(source)) {
                     ForcedDisplacementGuard
                             .reflectDirect(player, last - now);

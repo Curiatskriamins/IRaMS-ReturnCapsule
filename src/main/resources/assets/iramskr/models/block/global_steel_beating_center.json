@@ -1,5 +1,6 @@
 {
   "parent": "block/block",
+  "render_type": "minecraft:cutout",
   "textures": {
     "0": "iramskr:block/global_steel_beating_center",
     "particle": "iramskr:block/global_steel_beating_center"

@@ -44,8 +44,6 @@ public final class Config {
     public static final FixedValue<Boolean> EQUIPMENT_REGEN_ENABLED = new FixedValue<>(true);
     public static final FixedValue<Integer> EQUIPMENT_REGEN_AMPLIFIER = new FixedValue<>(1);
     public static final FixedValue<Boolean> EQUIPMENT_BLADE_ENABLED = new FixedValue<>(true);
-    public static final FixedValue<Double> EQUIPMENT_BLADE_PERCENT = new FixedValue<>(5.0D);
-    public static final FixedValue<Double> EQUIPMENT_BLADE_MAX_HEALTH_CAP = new FixedValue<>(20.0D);
     public static final FixedValue<Double> EQUIPMENT_SUPPORT_HEAL_PERCENT = new FixedValue<>(5.0D);
     public static final FixedValue<Double> EQUIPMENT_ARMOR_TOUGHNESS = new FixedValue<>(10.0D);
     public static final FixedValue<Double> EQUIPMENT_BLADE_PLAYER_FLOOR = new FixedValue<>(1.0D);

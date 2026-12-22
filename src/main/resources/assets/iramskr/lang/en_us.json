@@ -148,5 +148,8 @@
   "block.iramskr.integrated_space_center_console": "Integrated Space Center Console",
   "item.iramskr.integrated_space_center_console": "Integrated Space Center Console",
   "block.iramskr.global_steel_beating_center": "Global Steel Beating Center",
-  "item.iramskr.global_steel_beating_center": "Global Steel Beating Center"
+  "item.iramskr.global_steel_beating_center": "Global Steel Beating Center",
+  "item.iramskr.stigmata_visceranathe": "Stigmata Visceranathe",
+  "tooltip.iramskr.stigmata_visceranathe.0": "It is a scourge...",
+  "tooltip.iramskr.stigmata_visceranathe.1": "§kabc"
 }

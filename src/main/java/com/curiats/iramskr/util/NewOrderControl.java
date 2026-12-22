@@ -7,9 +7,16 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.curiats.iramskr.registry.ModEffects;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.FlyingMob;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.FlyingAnimal;
+import net.minecraft.world.entity.animal.allay.Allay;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -106,17 +113,25 @@ public final class NewOrderControl {
             dz /= length;
         }
         boolean idle = Math.abs(forward) < 0.01D && Math.abs(strafe) < 0.01D;
-        boolean airborne = !mob.onGround() || mob.isNoGravity() || mob.isInWaterOrBubble();
+        boolean swimming = mob.isInWaterOrBubble();
+        boolean flying = canFly(mob);
+        boolean airborne = !mob.onGround() || mob.isNoGravity() || swimming;
 
         if (idle) {
             mob.getMoveControl().setWantedPosition(mob.getX(), mob.getY(), mob.getZ(), 0.0D);
-            if (airborne) {
+            if (airborne && (flying || swimming)) {
                 mob.setDeltaMovement(mob.getDeltaMovement().scale(0.55D));
                 mob.hasImpulse = true;
             }
             return;
         }
         if (airborne) {
+            if (!flying && !swimming) {
+                double speed = Math.max(0.14D, mob.getAttributeValue(Attributes.MOVEMENT_SPEED) * 2.2D);
+                mob.setDeltaMovement(dx * speed, mob.getDeltaMovement().y, dz * speed);
+                mob.hasImpulse = true;
+                return;
+            }
             double speed = Math.max(0.14D, mob.getAttributeValue(Attributes.MOVEMENT_SPEED) * 2.2D);
             double lift = -Math.sin(Math.toRadians(rider.getXRot()));
             double vy = input.jump() ? 0.20D : lift * speed;
@@ -143,6 +158,17 @@ public final class NewOrderControl {
         if (input.jump() && mob.onGround()) {
             mob.getJumpControl().jump();
         }
+    }
+
+    private static boolean canFly(Mob mob) {
+        return mob instanceof FlyingMob
+                || mob instanceof FlyingAnimal
+                || mob instanceof Vex
+                || mob instanceof Bat
+                || mob instanceof Allay
+                || mob instanceof WitherBoss
+                || mob instanceof EnderDragon
+                || mob.isNoGravity();
     }
 
     private static LivingEntity aimTarget(ServerPlayer rider, Mob mob) {

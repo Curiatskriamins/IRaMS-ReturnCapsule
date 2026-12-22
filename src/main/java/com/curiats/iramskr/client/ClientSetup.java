@@ -35,6 +35,7 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.CAPSULE.get(), CapsuleBlockRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.MANNED_CAPSULE.get(), CapsuleBlockRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.TRANSPORT_MARKER.get(), TransportMarkerRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.GLOW.get(), BlockGlowRenderer::new);
     }
 
     @SubscribeEvent

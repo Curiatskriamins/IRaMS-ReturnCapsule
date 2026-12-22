@@ -8,7 +8,6 @@ import com.curiats.iramskr.Config;
 import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.compat.PlayerEquipment;
 import com.curiats.iramskr.guard.damage.DamageLock;
-import com.curiats.iramskr.guard.damage.MaxHealthStrip;
 import com.curiats.iramskr.registry.ModEffects;
 import com.curiats.iramskr.registry.ModItems;
 import com.curiats.iramskr.util.Pets;
@@ -32,8 +31,6 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = IramskrMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class StandardIssueBladeEvents {
-    private static boolean applying;
-
     private static final Map<UUID, Long> GUARD_UNTIL = new ConcurrentHashMap<>();
 
     private static final Map<UUID, Long> BLADE_HIT_UNTIL = new ConcurrentHashMap<>();
@@ -71,7 +68,9 @@ public final class StandardIssueBladeEvents {
         long now = target.level().getGameTime();
         UUID id = target.getUUID();
         BLADE_HIT_UNTIL.put(id, now + BLADE_ANTI_HEAL_TICKS);
-        if (target.hasEffect(ModEffects.PURSUIT.get())
+        if (!StandardLock.isLocked(target)
+                || target.getMaxHealth() < ModEffects.PURSUIT_MIN_HEALTH
+                || target.hasEffect(ModEffects.PURSUIT.get())
                 || wielder.getAttackStrengthScale(0.5F) < 0.9F) {
             return;
         }
@@ -167,7 +166,7 @@ public final class StandardIssueBladeEvents {
     }
     @SubscribeEvent
     public static void onHurt(LivingHurtEvent event) {
-        if (applying || !Config.EQUIPMENT_BLADE_ENABLED.get()) {
+        if (!Config.EQUIPMENT_BLADE_ENABLED.get()) {
             return;
         }
         LivingEntity target = event.getEntity();
@@ -217,21 +216,6 @@ public final class StandardIssueBladeEvents {
         }
         if (target instanceof Player) {
             return;
-        }
-        float percent = (float) (Config.EQUIPMENT_BLADE_PERCENT.get() / 100.0D);
-        if (percent <= 0.0F) {
-            return;
-        }
-        float strip = target.getMaxHealth() * percent;
-        if (strip <= 0.0F) {
-            return;
-        }
-        applying = true;
-        try {
-            MaxHealthStrip.apply(target, percent,
-                    (float) (Config.EQUIPMENT_BLADE_MAX_HEALTH_CAP.get() / 100.0D));
-        } finally {
-            applying = false;
         }
     }
 

@@ -11,7 +11,6 @@ import com.curiats.iramskr.Config;
 import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.event.PolycrystallineMatrixCoreEvents;
 import com.curiats.iramskr.guard.conversion.ConversionGuard;
-import com.curiats.iramskr.guard.motion.FrozenDisplay;
 import com.curiats.iramskr.registry.ModEffects;
 import com.curiats.iramskr.registry.ModItems;
 import com.curiats.iramskr.entity.humanoid.NeutralHumanoid;
@@ -47,6 +46,7 @@ import net.minecraft.world.phys.Vec3;
 public final class NewOrderStorage {
 
     public static final String TAG_ENTITY = "iramskr_new_order_entity";
+    public static final String TAG_ENTITY_NAME = "entityname";
     public static final String TAG_OWNER = "iramskr_new_order_owner";
     public static final String TAG_SUMMON = "iramskr_new_order_summon";
     public static final String TAG_NAME = "iramskr_new_order_name";
@@ -152,9 +152,8 @@ public final class NewOrderStorage {
 
     public static ItemStack createCrystal(LivingEntity target) {
         if (target == null || !(target instanceof Mob)
-                || !isArchivable(target)
-                || isExcluded(target.getType())
-                || FrozenDisplay.isDisplay(target)) {
+            || !isArchivable(target)
+            || isExcluded(target.getType())) {
             return ItemStack.EMPTY;
         }
         ItemStack crystal = new ItemStack(ModItems.STORAGE_CRYSTAL.get());
@@ -179,7 +178,6 @@ public final class NewOrderStorage {
             CompoundTag forge = full.getCompound("ForgeData");
             forge.remove(TAG_OWNER);
             forge.remove(TAG_SUMMON);
-            forge.remove(FrozenDisplay.TAG_DISPLAY);
             full.put("ForgeData", forge);
             if (full.toString().length() <= MAX_SERIALIZED_CHARS) {
                 stored = full;
@@ -238,6 +236,38 @@ public final class NewOrderStorage {
                 && stack.getTag().contains(TAG_ENTITY, CompoundTag.TAG_COMPOUND);
     }
 
+    public static boolean hasEntityNameTag(ItemStack stack) {
+        return stack.is(ModItems.STORAGE_CRYSTAL.get()) && stack.hasTag()
+                && stack.getTag().contains(TAG_ENTITY_NAME, Tag.TAG_STRING);
+    }
+
+    public static boolean normalizeEntityName(ItemStack stack) {
+        if (!hasEntityNameTag(stack)) {
+            return false;
+        }
+        if (hasStoredData(stack)) {
+            return hasStored(stack);
+        }
+        CompoundTag data = stack.getTag();
+        ResourceLocation id = ResourceLocation.tryParse(data.getString(TAG_ENTITY_NAME).trim());
+        if (id == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {
+            return false;
+        }
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(id);
+        if (type == null) {
+            return false;
+        }
+        CompoundTag stored = new CompoundTag();
+        stored.putString("id", id.toString());
+        data.put(TAG_ENTITY, stored);
+        data.putString(TAG_TYPE, id.toString());
+        if (data.getString(TAG_NAME).isEmpty()) {
+            data.putString(TAG_NAME, type.getDescription().getString());
+        }
+        data.remove(TAG_ENTITY_NAME);
+        return true;
+    }
+
     private static CompoundTag entityNbt(CompoundTag holder) {
         if (holder == null || holder.isEmpty()) {
             return new CompoundTag();
@@ -284,6 +314,15 @@ public final class NewOrderStorage {
 
     public static Component storedDisplayName(ItemStack stack) {
         if (!hasStoredData(stack)) {
+            if (hasEntityNameTag(stack)) {
+                ResourceLocation id = ResourceLocation.tryParse(
+                        stack.getTag().getString(TAG_ENTITY_NAME).trim());
+                EntityType<?> type = id != null && BuiltInRegistries.ENTITY_TYPE.containsKey(id)
+                        ? BuiltInRegistries.ENTITY_TYPE.get(id) : null;
+                if (type != null) {
+                    return type.getDescription();
+                }
+            }
             return null;
         }
         CompoundTag entity = entityNbt(stack.getTag().getCompound(TAG_ENTITY));
@@ -498,8 +537,7 @@ public final class NewOrderStorage {
         }
         for (ServerLevel level : server.getServer().getAllLevels()) {
             for (Entity entity : level.getAllEntities()) {
-                if (!entity.isAlive() || entity.isRemoved()
-                        || FrozenDisplay.isDisplay(entity)) {
+                if (!entity.isAlive() || entity.isRemoved()) {
                     continue;
                 }
                 if (isSummon(entity) && !isTemporary(entity) && player.getUUID().equals(ownerOf(entity))) {

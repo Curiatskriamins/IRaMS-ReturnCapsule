@@ -10,7 +10,6 @@ import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.compat.BossBars;
 import com.curiats.iramskr.entity.humanoid.NeutralHumanoid;
 import com.curiats.iramskr.guard.damage.PlayerEquipmentDamage;
-import com.curiats.iramskr.guard.motion.FrozenDisplay;
 import com.curiats.iramskr.registry.ModEffects;
 import com.curiats.iramskr.registry.ModItems;
 import net.minecraft.core.registries.Registries;
@@ -100,6 +99,25 @@ public final class InhibitorRemains {
         return false;
     }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDamageTaken(LivingDamageEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)
+                || (event.isCancelable() && event.isCanceled())) {
+            return;
+        }
+        if (!isActive(player) || event.getAmount() <= 0.0F) {
+            return;
+        }
+        Entity source = event.getSource().getEntity();
+        if (!(source instanceof LivingEntity attacker) || attacker instanceof Player || attacker == player) {
+            return;
+        }
+        if (player.getRandom().nextDouble() >= TRIGGER_CHANCE) {
+            return;
+        }
+        suppress(player, attacker, event.getAmount());
+    }
+
     private static void suppress(ServerPlayer player, LivingEntity attacker, float damage) {
         float maxHealth = Math.max(1.0F, player.getMaxHealth());
         int weaknessLevel = (int) Math.ceil(damage * 5.0F / maxHealth);
@@ -136,10 +154,9 @@ public final class InhibitorRemains {
         if (lost <= 0.0F || attacker == null || attacker instanceof Player || !isActive(player)) {
             return;
         }
-        if (!ProtectionSets.isProtected(player) && !isActive(player)) {
+        if (!ProtectionSets.isProtected(player)) {
             return;
         }
-        suppress(player, attacker, lost);
         Map<UUID, Overflow> map = OVERFLOW.computeIfAbsent(player.getUUID(), key -> new HashMap<>());
         Overflow overflow = map.computeIfAbsent(attacker.getUUID(), key -> new Overflow());
         long now = player.level().getGameTime();
@@ -265,7 +282,12 @@ public final class InhibitorRemains {
             return;
         }
         if (attacker instanceof Mob mob) {
-            mob.addEffect(new MobEffectInstance(ModEffects.INHIBITED.get(), ticks, 0, false, true, false));
+            boolean alreadyInhibited = mob.hasEffect(ModEffects.INHIBITED.get());
+            boolean applied = mob.addEffect(new MobEffectInstance(
+                    ModEffects.INHIBITED.get(), ticks, 0, false, true, false));
+            if (!applied && !alreadyInhibited) {
+                return;
+            }
             FROZEN.put(mob.getUUID(), mob);
             mob.setNoAi(true);
             AttributeInstance speed = mob.getAttribute(Attributes.MOVEMENT_SPEED);
@@ -274,7 +296,6 @@ public final class InhibitorRemains {
                 speed.addTransientModifier(new AttributeModifier(FREEZE_SPEED_ID,
                         "iramskr:inhibitor_freeze", -1.0D, AttributeModifier.Operation.MULTIPLY_TOTAL));
             }
-            FrozenDisplay.spawn(mob);
             return;
         }
         attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks,
@@ -297,7 +318,6 @@ public final class InhibitorRemains {
         }
         if (!mob.hasEffect(ModEffects.INHIBITED.get())) {
             FROZEN.remove(mob.getUUID());
-            FrozenDisplay.release(mob);
             unfreeze(mob);
             return;
         }
@@ -308,7 +328,6 @@ public final class InhibitorRemains {
         mob.getNavigation().stop();
         mob.setDeltaMovement(0.0D, 0.0D, 0.0D);
         mob.hasImpulse = false;
-        FrozenDisplay.sync(mob);
         if (mob.tickCount % 5 == 0 && mob.level() instanceof ServerLevel level) {
             for (Projectile projectile : level.getEntitiesOfClass(Projectile.class, mob.getBoundingBox().inflate(PROJECTILE_SCAN_RADIUS))) {
                 if (projectile.getOwner() == mob) {
@@ -320,15 +339,6 @@ public final class InhibitorRemains {
 
     @SubscribeEvent
     public static void onFrozenHurt(LivingHurtEvent event) {
-        if (FrozenDisplay.isDisplay(event.getEntity())) {
-            Mob original = FrozenDisplay.originalOf(event.getEntity());
-            if (original != null && !original.isRemoved() && !original.isDeadOrDying()) {
-                event.setCanceled(true);
-                original.invulnerableTime = 0;
-                original.hurt(event.getSource(), event.getAmount());
-            }
-            return;
-        }
         if (event.getSource().getEntity() instanceof Mob attacker
                 && FROZEN.containsKey(attacker.getUUID())) {
             event.setCanceled(true);
@@ -350,7 +360,6 @@ public final class InhibitorRemains {
             if (mob == null || mob.isRemoved() || mob.isDeadOrDying()
                     || !mob.hasEffect(ModEffects.INHIBITED.get())) {
                 if (mob != null) {
-                    FrozenDisplay.release(mob);
                     if (!mob.isRemoved()) {
                         unfreeze(mob);
                     }
@@ -370,16 +379,14 @@ public final class InhibitorRemains {
         if (event.getLevel().isClientSide()) {
             return;
         }
-        if (!FrozenDisplay.isSpawning()
-                && event.getEntity().getPersistentData()
-                        .getBoolean(FrozenDisplay.TAG_DISPLAY)) {
+        if (event.getEntity().getPersistentData().getBoolean("iramskr_frozen_display")) {
             event.setCanceled(true);
             return;
         }
         if (event.getEntity() instanceof Mob mob
-                && !FrozenDisplay.isDisplay(mob)
                 && mob.hasEffect(ModEffects.INHIBITED.get())) {
             FROZEN.put(mob.getUUID(), mob);
+            mob.setInvisible(false);
             mob.setNoAi(true);
         }
     }

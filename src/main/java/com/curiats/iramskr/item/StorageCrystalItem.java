@@ -30,6 +30,12 @@ public class StorageCrystalItem extends Item {
         if (hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer server)) {
             return InteractionResultHolder.pass(stack);
         }
+        if (NewOrderStorage.hasEntityNameTag(stack)
+                && !NewOrderStorage.normalizeEntityName(stack)) {
+            server.displayClientMessage(
+                    Component.translatable("message.iramskr.new_order.summon_failed"), true);
+            return InteractionResultHolder.fail(stack);
+        }
         if (NewOrderStorage.findActive(server) != null) {
             server.displayClientMessage(
                     Component.translatable("message.iramskr.new_order.busy"), true);
@@ -83,5 +89,12 @@ public class StorageCrystalItem extends Item {
         }
         tooltip.add(Component.translatable("tooltip.iramskr.storage_crystal.special")
                 .withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+        if (!level.isClientSide && NewOrderStorage.hasEntityNameTag(stack)) {
+            NewOrderStorage.normalizeEntityName(stack);
+        }
     }
 }

@@ -34,7 +34,7 @@ public final class CuriosBridge {
             Class<?> curioInterface = Class.forName("top.theillusivec4.curios.api.type.capability.ICurioItem");
             Method register = api.getMethod("registerCurio", Item.class, curioInterface);
             Item[] items = {ModItems.INHIBITOR_REMAINS.get(), ModItems.POLYCRYSTALLINE_MATRIX_CORE.get(),
-                    ModItems.FUSION_KERNEL.get()};
+                    ModItems.FUSION_KERNEL.get(), ModItems.STIGMATA_VISCERANATHE.get()};
             for (Item item : items) {
                 Object proxy = Proxy.newProxyInstance(curioInterface.getClassLoader(), new Class<?>[]{curioInterface},
                         new Handler(item));
@@ -126,6 +126,8 @@ public final class CuriosBridge {
                 PolycrystallineMatrixCore.noteCurio(player);
             } else if (item == ModItems.FUSION_KERNEL.get()) {
                 FusionKernelCore.noteCurio(player);
+            } else if (item == ModItems.STIGMATA_VISCERANATHE.get()) {
+                return;
             } else {
                 InhibitorRemains.noteCurio(player);
             }

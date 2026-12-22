@@ -4,6 +4,7 @@ import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.block.SupplyCapsuleBlockEntity;
 import com.curiats.iramskr.block.MannedCapsuleBlockEntity;
 import com.curiats.iramskr.block.TransportMarkerBlockEntity;
+import com.curiats.iramskr.block.GlowBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -26,6 +27,13 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<TransportMarkerBlockEntity>> TRANSPORT_MARKER =
             BLOCK_ENTITIES.register("transport_marker", () -> BlockEntityType.Builder
                     .of(TransportMarkerBlockEntity::new, ModBlocks.TRANSPORT_MARKER.get())
+                    .build(null));
+
+    public static final RegistryObject<BlockEntityType<GlowBlockEntity>> GLOW =
+            BLOCK_ENTITIES.register("glow", () -> BlockEntityType.Builder
+                    .of(GlowBlockEntity::new,
+                            ModBlocks.GLOBAL_STEEL_BEATING_CENTER.get(),
+                            ModBlocks.INTEGRATED_SPACE_CENTER_CONSOLE.get())
                     .build(null));
 
     private ModBlockEntities() {

@@ -53,8 +53,6 @@
     "guard.FrozenMobAnimationMixin",
     "guard.FrozenMobTravelGuardMixin",
     "guard.FrozenMobAttackGuardMixin",
-    "guard.SlashBladeDisplayTargetMixin",
-    "guard.FrozenDisplayPickGuardMixin",
     "guard.LivingEntityLootAccessor",
     "guard.ServerLevelEntityManagerAccessor",
     "guard.PersistentEntitySectionManagerAccessor"

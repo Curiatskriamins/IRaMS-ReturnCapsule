@@ -5,26 +5,25 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
 public final class SpikeParticle extends TextureSheetParticle {
-    private final int targetId;
+    private final LivingEntity target;
     private final double baseAngle;
     private final double radius;
     private final double phase;
 
-    public SpikeParticle(ClientLevel level, double x, double y, double z, int targetId,
+    public SpikeParticle(ClientLevel level, double x, double y, double z, LivingEntity target,
             double baseAngle, SpriteSet sprites) {
         super(level, x, y, z);
-        this.targetId = targetId;
+        this.target = target;
         this.baseAngle = baseAngle;
         this.radius = 0.55D + this.random.nextDouble() * 0.25D;
         this.phase = this.random.nextDouble() * Math.PI * 2.0D;
         this.setSprite(sprites.get(this.random));
         this.setLifetime(20000);
         this.gravity = 0.0F;
-        this.hasPhysics = true;
+        this.hasPhysics = false;
         this.quadSize = 0.18F;
         this.xd = 0.0D;
         this.yd = 0.0D;
@@ -33,12 +32,12 @@ public final class SpikeParticle extends TextureSheetParticle {
 
     @Override
     public void tick() {
-        Entity entity = this.level.getEntity(this.targetId);
-        if (!(entity instanceof LivingEntity living) || !living.isAlive()
-                || !living.hasEffect(ModEffects.INHIBITED.get())) {
+        if (!this.target.isAlive() || this.target.level() != this.level
+                || !this.target.hasEffect(ModEffects.INHIBITED.get())) {
             this.remove();
             return;
         }
+        LivingEntity living = this.target;
         double t = this.age * 0.045D + this.phase;
         double angle = this.baseAngle + Math.sin(t * 0.8D) * 0.55D + this.age * 0.004D;
         double r = this.radius + Math.sin(t * 1.4D) * 0.12D;
