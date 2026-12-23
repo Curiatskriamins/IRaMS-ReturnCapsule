@@ -3,6 +3,7 @@ package com.curiats.iramskr.mixin;
 import java.lang.reflect.Field;
 import java.util.function.Predicate;
 
+import net.minecraft.core.IdMap;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,6 +15,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class HariumPaletteNullStateMixin {
     private static Field iramskr$entries;
 
+    private static Field iramskr$idList;
+
     private static boolean iramskr$resolved;
 
     @Inject(method = {"valueFor", "m_5795_"}, at = @At("HEAD"), cancellable = true, require = 0)
@@ -22,7 +25,7 @@ public class HariumPaletteNullStateMixin {
         if (entries == null || id < 0 || id >= entries.length) {
             return;
         }
-        if (entries[id] != null || !iramskr$isBlockPalette(entries)) {
+        if (entries[id] != null || !iramskr$isBlockPalette(this, entries)) {
             return;
         }
         BlockState air = Blocks.AIR.defaultBlockState();
@@ -34,7 +37,7 @@ public class HariumPaletteNullStateMixin {
     private void iramskr$fillNullEntries(Predicate<Object> predicate,
                                                CallbackInfoReturnable<Boolean> info) {
         Object[] entries = iramskr$entries(this);
-        if (entries == null || !iramskr$isBlockPalette(entries)) {
+        if (entries == null || !iramskr$isBlockPalette(this, entries)) {
             return;
         }
         BlockState air = Blocks.AIR.defaultBlockState();
@@ -52,11 +55,14 @@ public class HariumPaletteNullStateMixin {
                 Class<?> type = palette.getClass();
                 while (type != null && iramskr$entries == null) {
                     for (Field field : type.getDeclaredFields()) {
-                        if (field.getType().isArray()
+                        if (iramskr$entries == null && field.getType().isArray()
                                 && !field.getType().getComponentType().isPrimitive()) {
                             field.setAccessible(true);
                             iramskr$entries = field;
-                            break;
+                        }
+                        if (iramskr$idList == null && IdMap.class.isAssignableFrom(field.getType())) {
+                            field.setAccessible(true);
+                            iramskr$idList = field;
                         }
                     }
                     type = type.getSuperclass();
@@ -73,10 +79,19 @@ public class HariumPaletteNullStateMixin {
         }
     }
 
-    private static boolean iramskr$isBlockPalette(Object[] entries) {
+    private static boolean iramskr$isBlockPalette(Object palette, Object[] entries) {
         for (Object entry : entries) {
             if (entry != null) {
                 return entry instanceof BlockState;
+            }
+        }
+        if (iramskr$idList != null) {
+            try {
+                Object idList = iramskr$idList.get(palette);
+                if (idList instanceof IdMap<?> idMap) {
+                    return idMap.byId(0) instanceof BlockState;
+                }
+            } catch (Throwable ignored) {
             }
         }
         return false;

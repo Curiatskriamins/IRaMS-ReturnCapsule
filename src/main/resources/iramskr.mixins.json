@@ -20,6 +20,7 @@
     "ThunderConversionMixin",
     "guard.ServerLevelTickContextMixin",
     "guard.FrozenMobSaveMixin",
+    "PaletteReadFallbackMixin",
     "ServerSwingAuraMixin",
     "guard.EntityMotionGuardMixin",
     "guard.CorrodedTeleportGuardMixin",
