@@ -12,6 +12,7 @@ import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.nav.NavLod;
 import com.curiats.iramskr.compat.tacz.TaczRifles;
 import com.curiats.iramskr.compat.tacz.TaczShooter;
+import com.curiats.iramskr.entity.BoomEntity;
 import com.curiats.iramskr.compat.vehicle.VehicleDriverCompat;
 import com.curiats.iramskr.compat.vehicle.VehicleGunner;
 import com.curiats.iramskr.compat.vehicle.VehicleRider;
@@ -58,6 +59,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -1042,10 +1044,10 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         if (this.tickCount < this.lastStandUntil) {
             return false;
         }
-
         if (isFriendlySource(source)) {
             return false;
         }
+
         if (source.getEntity() instanceof LivingEntity attacker) {
             this.rememberAttacker(attacker);
         }
@@ -2073,13 +2075,31 @@ public class NeutralHumanoid extends PathfinderMob implements RangedAttackMob {
         return !(entity instanceof Enemy);
     }
 
-    private static boolean isFriendlySource(DamageSource source) {
+    public static boolean isFriendlySource(DamageSource source) {
         String id = source.getMsgId();
         if (id != null && (id.contains("slashblade") || id.contains("slash_blade"))) {
             return true;
         }
         Entity attacker = source.getEntity();
         Entity direct = source.getDirectEntity();
+        if (direct instanceof BoomEntity bomb) {
+            Entity bombOwner = bomb.owner();
+            if (bombOwner instanceof NeutralHumanoid) {
+                return true;
+            }
+            if (bombOwner instanceof Player player) {
+                return !player.isCreative();
+            }
+        }
+        if (direct instanceof Projectile projectile) {
+            Entity projectileOwner = projectile.getOwner();
+            if (projectileOwner instanceof NeutralHumanoid) {
+                return true;
+            }
+            if (projectileOwner instanceof Player player) {
+                return !player.isCreative();
+            }
+        }
         if (attacker instanceof NeutralHumanoid || direct instanceof NeutralHumanoid) {
             return true;
         }

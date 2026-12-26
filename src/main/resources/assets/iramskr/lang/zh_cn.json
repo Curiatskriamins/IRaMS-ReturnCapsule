@@ -151,5 +151,8 @@
   "item.iramskr.global_steel_beating_center": "全球钢铁殴打中心",
   "item.iramskr.stigmata_visceranathe": "圣痕浮骸",
   "tooltip.iramskr.stigmata_visceranathe.0": "祂是个祸害……",
-  "tooltip.iramskr.stigmata_visceranathe.1": "§kabc"
+  "tooltip.iramskr.stigmata_visceranathe.1": "§kabc",
+  "tooltip.iramskr.stigmata_visceranathe.shift": "按住 shift 查看憎恶值",
+  "tooltip.iramskr.stigmata_visceranathe.hatred": "当前憎恶值：%s",
+  "effect.iramskr.blasphemous_compensation": "亵渎代偿"
 }

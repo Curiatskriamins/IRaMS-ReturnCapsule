@@ -4,7 +4,9 @@ import java.util.UUID;
 
 import com.curiats.iramskr.Config;
 import com.curiats.iramskr.IramskrMod;
+import com.curiats.iramskr.event.StigmataEvents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -44,6 +46,10 @@ public final class ModEffects {
             EFFECTS.register("inhibited", () -> new MobEffect(MobEffectCategory.HARMFUL, 0x8A0303) {
             });
 
+    public static final RegistryObject<MobEffect> BLASPHEMOUS_COMPENSATION =
+            EFFECTS.register("blasphemous_compensation", () -> new MobEffect(MobEffectCategory.HARMFUL, 0x8B0000) {
+            });
+
     public static final RegistryObject<MobEffect> ORDER_MARK =
             EFFECTS.register("order_mark", () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x2FD3F0) {
             });
@@ -53,6 +59,8 @@ public final class ModEffects {
             });
 
     public static final String TAG_PURSUIT_ACTIVATIONS = "iramskr_pursuit_activations";
+
+    public static final String TAG_PURSUIT_OWNER = "iramskr_pursuit_owner";
 
     private static final String TAG_DRAINED = "iramskr_pursuit_drained";
 
@@ -81,6 +89,20 @@ public final class ModEffects {
                     }
 
                     float damage = PURSUIT_TICK_DAMAGE;
+                    String ownerId = entity.getPersistentData().getString(TAG_PURSUIT_OWNER);
+                    if (!ownerId.isEmpty() && entity.level().getServer() != null) {
+                        try {
+                            ServerPlayer owner = entity.level().getServer().getPlayerList()
+                                    .getPlayer(UUID.fromString(ownerId));
+                            if (owner != null && StigmataEvents.wearing(owner)) {
+                                int hatred = StigmataEvents.hatred(owner);
+                                if (hatred >= 100) {
+                                    damage += (float) (hatred * 0.7D * PURSUIT_TICK_DAMAGE);
+                                }
+                            }
+                        } catch (IllegalArgumentException ignored) {
+                        }
+                    }
                     entity.invulnerableTime = 0;
                     float before = entity.getHealth();
                     DamageSource source = entity.damageSources().magic();

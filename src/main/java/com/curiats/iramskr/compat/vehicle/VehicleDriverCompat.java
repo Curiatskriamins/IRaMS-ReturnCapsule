@@ -1145,7 +1145,7 @@ public final class VehicleDriverCompat {
         AABB box = vehicle.getBoundingBox();
         for (double distance = 3.0D; distance <= 9.0D; distance += 3.0D) {
             AABB moved = box.move(direction.x * distance, 0.0D, direction.z * distance);
-            if (!HullTerrain.groundUnder(vehicle, moved, 2.0D)) {
+            if (!HullTerrain.groundUnder(vehicle, moved, 2.0D, stepHeight(vehicle))) {
                 return false;
             }
         }
@@ -1195,7 +1195,7 @@ public final class VehicleDriverCompat {
     }
 
     private static double stepHeight(Entity vehicle) {
-        return isTracked(vehicle) ? 2.0D : 1.0D;
+        return Math.max(0.0D, vehicle.maxUpStep());
     }
 
     private static double horizontalSpeed(Entity vehicle) {

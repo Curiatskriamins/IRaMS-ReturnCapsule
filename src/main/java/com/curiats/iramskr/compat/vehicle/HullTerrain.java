@@ -129,13 +129,13 @@ public final class HullTerrain {
         return max;
     }
 
-    public static boolean groundUnder(Entity vehicle, AABB box, double maxDrop) {
+    public static boolean groundUnder(Entity vehicle, AABB box, double maxDrop, double stepHeight) {
         Cache cache = CACHES.get(vehicle.getId());
         if (cache == null) {
             return VehicleTerrain.groundUnder(vehicle.level(), box, maxDrop);
         }
         int dropUnits = (int) Math.ceil(maxDrop * UNITS);
-        int aboveUnits = UNITS;
+        int aboveUnits = UNITS + (int) Math.ceil(stepHeight * UNITS);
         double[][] samples = {
                 {(box.minX + box.maxX) * 0.5D, (box.minZ + box.maxZ) * 0.5D},
                 {box.minX + 0.3D, box.minZ + 0.3D},

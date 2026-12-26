@@ -47,6 +47,8 @@ public final class VehicleGunner {
 
     private static final Map<Integer, Integer> AIM_TICKS = new ConcurrentHashMap<>();
 
+    private static final Map<Class<?>, Optional<Method>> GRAVITY_METHODS = new ConcurrentHashMap<>();
+
     private static final int AIM_SETTLE = 6;
     private static final int FAIL_OPEN_AFTER = 30;
 
@@ -80,8 +82,6 @@ public final class VehicleGunner {
     private static Method getWeaponData;
     private static Method getVelocity;
     private static Method setOwner;
-    private static Method getGravity;
-
     private VehicleGunner() {
     }
 
@@ -225,7 +225,7 @@ public final class VehicleGunner {
     }
 
     private static double weaponGravity(Object unit) {
-        if (getGravity == null || getWeaponData == null || getCurrentWeapon == null) {
+        if (getWeaponData == null || getCurrentWeapon == null) {
             return 0.0D;
         }
         try {
@@ -234,7 +234,17 @@ public final class VehicleGunner {
                 return 0.0D;
             }
             Object data = getWeaponData.invoke(present.get());
-            Object value = data == null ? null : getGravity.invoke(data);
+            if (data == null) {
+                return 0.0D;
+            }
+            Optional<Method> accessor = GRAVITY_METHODS.computeIfAbsent(data.getClass(), type -> {
+                try {
+                    return Optional.of(type.getMethod("getGravity"));
+                } catch (NoSuchMethodException exception) {
+                    return Optional.empty();
+                }
+            });
+            Object value = accessor.isEmpty() ? null : accessor.get().invoke(data);
             return value instanceof Number number ? Math.max(0.0D, number.doubleValue()) : 0.0D;
         } catch (ReflectiveOperationException | RuntimeException exception) {
             return 0.0D;
@@ -638,12 +648,6 @@ public final class VehicleGunner {
                         .getMethod("getVelocity");
             } catch (ReflectiveOperationException | RuntimeException ignored) {
                 getVelocity = null;
-            }
-            try {
-                getGravity = Class.forName("org.ywzj.vehicle.custom.weapon.data.BaseVehicleWeaponData")
-                        .getMethod("getGravity");
-            } catch (ReflectiveOperationException | RuntimeException ignored) {
-                getGravity = null;
             }
             return true;
         } catch (ReflectiveOperationException | RuntimeException exception) {

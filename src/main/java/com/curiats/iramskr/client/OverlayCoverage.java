@@ -2,6 +2,7 @@ package com.curiats.iramskr.client;
 
 import java.io.InputStream;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.curiats.iramskr.util.PolycrystallineMatrixCore;
@@ -14,6 +15,7 @@ public final class OverlayCoverage {
     private static final float TOTAL_THRESHOLD = 0.35F;
     private static final float CENTRE_THRESHOLD = 0.30F;
     private static final Map<ResourceLocation, Sample> CACHE = new ConcurrentHashMap<>();
+    private static final Set<ResourceLocation> SUPPRESSED = ConcurrentHashMap.newKeySet();
 
     private static int activeTick = Integer.MIN_VALUE;
     private static boolean active;
@@ -23,8 +25,11 @@ public final class OverlayCoverage {
 
     public static boolean shouldSuppress(ResourceLocation texture, double width, double height) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.screen != null || minecraft.player == null || !isActive(minecraft)) {
+        if (!shouldSuppressOverlay()) {
             return false;
+        }
+        if (SUPPRESSED.contains(texture)) {
+            return true;
         }
         double screen = (double) minecraft.getWindow().getGuiScaledWidth()
                 * minecraft.getWindow().getGuiScaledHeight();
@@ -32,7 +37,17 @@ public final class OverlayCoverage {
             return false;
         }
         Sample sample = CACHE.computeIfAbsent(texture, OverlayCoverage::sample);
-        return sample != null && sample.total() >= TOTAL_THRESHOLD && sample.centre() >= CENTRE_THRESHOLD;
+        boolean suppress = sample != null
+                && sample.total() >= TOTAL_THRESHOLD && sample.centre() >= CENTRE_THRESHOLD;
+        if (suppress) {
+            SUPPRESSED.add(texture);
+        }
+        return suppress;
+    }
+
+    public static boolean shouldSuppressOverlay() {
+        Minecraft minecraft = Minecraft.getInstance();
+        return minecraft.screen == null && minecraft.player != null && isActive(minecraft);
     }
 
     private static boolean isActive(Minecraft minecraft) {
@@ -40,6 +55,9 @@ public final class OverlayCoverage {
         if (tick != activeTick) {
             activeTick = tick;
             active = PolycrystallineMatrixCore.isActive(minecraft.player);
+            if (!active) {
+                SUPPRESSED.clear();
+            }
         }
         return active;
     }

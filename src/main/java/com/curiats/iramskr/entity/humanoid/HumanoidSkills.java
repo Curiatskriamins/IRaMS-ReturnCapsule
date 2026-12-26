@@ -128,7 +128,7 @@ public final class HumanoidSkills {
         if (!(humanoid.level() instanceof ServerLevel level)) {
             return;
         }
-        level.explode(null, point.x, point.y, point.z, (float) BLAST_RADIUS, Level.ExplosionInteraction.NONE);
+        level.explode(humanoid, point.x, point.y, point.z, (float) BLAST_RADIUS, Level.ExplosionInteraction.NONE);
         DamageSource source = TrueDamage
                 .boom(level, humanoid, humanoid);
         for (LivingEntity other : level.getEntitiesOfClass(LivingEntity.class,
@@ -137,7 +137,7 @@ public final class HumanoidSkills {
                 continue;
             }
 
-            if (other instanceof NeutralHumanoid && other != humanoid) {
+            if (other instanceof NeutralHumanoid) {
                 continue;
             }
             if (Math.sqrt(other.distanceToSqr(point)) > BLAST_RADIUS) {
@@ -231,7 +231,7 @@ public final class HumanoidSkills {
             SuperBigCup controller = SuperBigCup.create(level, mark.getBoundingBox().getCenter(), mark.getUUID(),
                     SuperBigCup.nextIncidence(), approach, humanoid.position(), null, level.random);
             level.getChunkAt(BlockPos.containing(controller.launchPoint()));
-            BoomEntity bomb = new BoomEntity(level, controller, null);
+            BoomEntity bomb = new BoomEntity(level, controller, humanoid);
             if (!level.addFreshEntity(bomb)) {
                 return false;
             }

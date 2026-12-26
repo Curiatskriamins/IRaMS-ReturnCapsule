@@ -151,5 +151,8 @@
   "item.iramskr.global_steel_beating_center": "Global Steel Beating Center",
   "item.iramskr.stigmata_visceranathe": "Stigmata Visceranathe",
   "tooltip.iramskr.stigmata_visceranathe.0": "It is a scourge...",
-  "tooltip.iramskr.stigmata_visceranathe.1": "§kabc"
+  "tooltip.iramskr.stigmata_visceranathe.1": "§kabc",
+  "tooltip.iramskr.stigmata_visceranathe.shift": "Hold Shift to view Hatred",
+  "tooltip.iramskr.stigmata_visceranathe.hatred": "Current Hatred: %s",
+  "effect.iramskr.blasphemous_compensation": "Blasphemous Compensation"
 }

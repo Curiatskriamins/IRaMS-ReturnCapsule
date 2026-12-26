@@ -78,6 +78,7 @@ public final class StandardIssueBladeEvents {
         var data = target.getPersistentData();
         data.putInt(ModEffects.TAG_PURSUIT_ACTIVATIONS,
                 data.getInt(ModEffects.TAG_PURSUIT_ACTIVATIONS) + 1);
+        data.putString(ModEffects.TAG_PURSUIT_OWNER, wielder.getUUID().toString());
         target.addEffect(new MobEffectInstance(ModEffects.PURSUIT.get(),
                 ModEffects.PURSUIT_DURATION_TICKS, 0), wielder);
         applyMaxHealthPenalty(target, now);

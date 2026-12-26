@@ -55,6 +55,9 @@ public final class PlayerEquipmentEffects {
         if (effect == ModEffects.DOWNED.get()) {
             return false;
         }
+        if (effect == ModEffects.BLASPHEMOUS_COMPENSATION.get()) {
+            return false;
+        }
         ResourceLocation id = BuiltInRegistries.MOB_EFFECT.getKey(effect);
         String key = id == null ? "" : id.toString();
         List<? extends String> blocked = Config.EQUIPMENT_BLOCKED_EFFECTS.get();

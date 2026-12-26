@@ -12,6 +12,7 @@ import com.curiats.iramskr.compat.PlayerEquipment;
 import com.curiats.iramskr.event.InhibitorRemains;
 import com.curiats.iramskr.event.ProtectionSets;
 import com.curiats.iramskr.event.StandardLock;
+import com.curiats.iramskr.event.StigmataEvents;
 import com.curiats.iramskr.guard.health.HealthProtection;
 import com.curiats.iramskr.guard.position.ForcedDisplacementGuard;
 import com.curiats.iramskr.util.TrueDamage;
@@ -226,8 +227,10 @@ public final class PlayerEquipmentDamage {
         UUID id = player.getUUID();
         boolean excluded = isProtectionExcluded(event.getSource());
         if (excluded) {
-            StandardLock.credit(player, event.getAmount());
-            HealthProtection.expect(player, event.getAmount());
+            float amount = StigmataEvents.amplifyFinalDamage(player, event);
+            event.setAmount(amount);
+            StandardLock.credit(player, amount);
+            HealthProtection.expect(player, amount);
             return;
         }
         float ceiling = player.getMaxHealth() * 0.5F;
@@ -244,8 +247,10 @@ public final class PlayerEquipmentDamage {
             event.setAmount(allowance);
         }
         LANDED_TOTAL.put(id, landed + Math.min(event.getAmount(), allowance));
-        StandardLock.credit(player, event.getAmount());
-        HealthProtection.expect(player, event.getAmount());
+        float amount = StigmataEvents.amplifyFinalDamage(player, event);
+        event.setAmount(amount);
+        StandardLock.credit(player, amount);
+        HealthProtection.expect(player, amount);
     }
 
     public static void forget(ServerPlayer player) {

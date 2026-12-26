@@ -73,7 +73,8 @@
     "PhasingVisionClientMixin",
     "PhasingXrayClientMixin",
     "guard.ClientVelocityPacketContextMixin",
-    "GuiGraphicsOverlayMixin"
+    "GuiGraphicsOverlayMixin",
+    "GuiEffectOverlayMixin"
   ],
   "server": []
 }

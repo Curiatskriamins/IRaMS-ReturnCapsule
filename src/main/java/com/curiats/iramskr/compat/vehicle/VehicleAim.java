@@ -16,6 +16,8 @@ public final class VehicleAim {
     private static Field ySelfRotField;
     private static Method getCurrentWeapon;
     private static Method getData;
+    private static Method getUnitXRotMin;
+    private static Method getUnitXRotMax;
     private static Method getXRotMin;
     private static Method getXRotMax;
     private static Method worldSeatPosition;
@@ -50,15 +52,27 @@ public final class VehicleAim {
     }
 
     public static float minPitch(Object unit) {
-        return limit(unit, getXRotMin, -90.0F);
+        return limit(unit, getUnitXRotMin, getXRotMin, -90.0F);
     }
 
     public static float maxPitch(Object unit) {
-        return limit(unit, getXRotMax, 90.0F);
+        return limit(unit, getUnitXRotMax, getXRotMax, 90.0F);
     }
 
-    private static float limit(Object unit, Method accessor, float fallback) {
-        if (!resolve() || accessor == null || getCurrentWeapon == null || getData == null) {
+    private static float limit(Object unit, Method unitAccessor, Method dataAccessor, float fallback) {
+        if (!resolve()) {
+            return fallback;
+        }
+        if (unitAccessor != null) {
+            try {
+                Object value = unitAccessor.invoke(unit);
+                if (value instanceof Number number) {
+                    return number.floatValue();
+                }
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+            }
+        }
+        if (dataAccessor == null || getCurrentWeapon == null || getData == null) {
             return fallback;
         }
         try {
@@ -71,7 +85,7 @@ public final class VehicleAim {
             if (data == null) {
                 return fallback;
             }
-            Object value = accessor.invoke(data);
+            Object value = dataAccessor.invoke(data);
             return value instanceof Number number ? number.floatValue() : fallback;
         } catch (ReflectiveOperationException | RuntimeException exception) {
             return fallback;
@@ -167,6 +181,8 @@ public final class VehicleAim {
                 worldRot = null;
             }
             getCurrentWeapon = unitClass.getMethod("getCurrentWeapon");
+            getUnitXRotMin = unitClass.getMethod("getXRotMin");
+            getUnitXRotMax = unitClass.getMethod("getXRotMax");
             Class<?> weaponClass = Class.forName("org.ywzj.vehicle.vehicle.weapon.AbstractVehicleWeapon");
             getData = weaponClass.getMethod("getData");
             Class<?> dataClass = Class.forName("org.ywzj.vehicle.custom.weapon.data.BaseVehicleWeaponData");

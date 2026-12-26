@@ -8,6 +8,7 @@ import com.curiats.iramskr.Config;
 import com.curiats.iramskr.compat.ShockManager;
 import com.curiats.iramskr.entity.fall.CapsuleParticles;
 import com.curiats.iramskr.entity.fall.ShakeBurst;
+import com.curiats.iramskr.entity.humanoid.NeutralHumanoid;
 import com.curiats.iramskr.registry.ModSounds;
 import com.curiats.iramskr.util.TrueDamage;
 import com.curiats.iramskr.util.TrueDot;
@@ -96,9 +97,14 @@ public final class BoomExplosion {
         if (damage <= 0.0F) {
             return;
         }
+        boolean friendlyHumanoid = target instanceof NeutralHumanoid
+                && NeutralHumanoid.isFriendlySource(source);
         float before = target.getHealth();
         target.invulnerableTime = 0;
         target.hurt(source, damage);
+        if (friendlyHumanoid) {
+            return;
+        }
         if (!target.isAlive() || target.isRemoved()) {
             return;
         }

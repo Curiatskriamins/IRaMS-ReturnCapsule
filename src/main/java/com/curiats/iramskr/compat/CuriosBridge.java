@@ -4,6 +4,7 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Map;
+import java.util.UUID;
 
 import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.event.InhibitorRemains;
@@ -12,6 +13,8 @@ import com.curiats.iramskr.util.FusionKernelCore;
 import com.curiats.iramskr.util.PolycrystallineMatrixCore;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -169,6 +172,75 @@ public final class CuriosBridge {
         } catch (Throwable ignored) {
         }
         return ItemStack.EMPTY;
+    }
+
+    public static double curioAttackFactor(Player player, double baseAttack) {
+        if (player == null || baseAttack <= 0.0D || !ModList.get().isLoaded("curios")) {
+            return 1.0D;
+        }
+        try {
+            Class<?> api = Class.forName("top.theillusivec4.curios.api.CuriosApi");
+            Class<?> living = Class.forName("net.minecraft.world.entity.LivingEntity");
+            Object optional = api.getMethod("getCuriosInventory", living).invoke(null, player);
+            if (optional == null) {
+                return 1.0D;
+            }
+            Object handler = optional.getClass().getMethod("orElse", Object.class).invoke(optional, (Object) null);
+            if (handler == null) {
+                return 1.0D;
+            }
+            Class<?> inventory = Class.forName("top.theillusivec4.curios.api.type.capability.ICuriosItemHandler");
+            Map<?, ?> curios = (Map<?, ?>) inventory.getMethod("getCurios").invoke(handler);
+            Class<?> stacksHandler = Class.forName("top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler");
+            Class<?> dynamic = Class.forName("top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler");
+            Method getStacks = stacksHandler.getMethod("getStacks");
+            Method getSlots = dynamic.getMethod("getSlots");
+            Method getStack = dynamic.getMethod("getStackInSlot", int.class);
+            Class<?> slotContextClass = Class.forName("top.theillusivec4.curios.api.SlotContext");
+            java.lang.reflect.Constructor<?> slotContext = slotContextClass.getConstructor(
+                    String.class, living, int.class, boolean.class, boolean.class);
+            Method getAttributeModifiers = api.getMethod("getAttributeModifiers",
+                    slotContextClass, UUID.class, ItemStack.class);
+            double addition = 0.0D;
+            double multiplyBase = 0.0D;
+            double multiplyTotal = 1.0D;
+            for (Map.Entry<?, ?> entry : curios.entrySet()) {
+                String identifier = String.valueOf(entry.getKey());
+                Object stacks = getStacks.invoke(entry.getValue());
+                int slots = (Integer) getSlots.invoke(stacks);
+                for (int index = 0; index < slots; index++) {
+                    ItemStack stack = (ItemStack) getStack.invoke(stacks, index);
+                    if (stack == null || stack.isEmpty()) {
+                        continue;
+                    }
+                    try {
+                        Object context = slotContext.newInstance(identifier, player, index, false, true);
+                        Object result = getAttributeModifiers.invoke(null, context, player.getUUID(), stack);
+                        if (!(result instanceof com.google.common.collect.Multimap<?, ?> raw)) {
+                            continue;
+                        }
+                        for (Object value : ((com.google.common.collect.Multimap) raw)
+                                .get(Attributes.ATTACK_DAMAGE)) {
+                            if (!(value instanceof AttributeModifier modifier)) {
+                                continue;
+                            }
+                            if (modifier.getOperation() == AttributeModifier.Operation.ADDITION) {
+                                addition += modifier.getAmount();
+                            } else if (modifier.getOperation() == AttributeModifier.Operation.MULTIPLY_BASE) {
+                                multiplyBase += modifier.getAmount();
+                            } else if (modifier.getOperation() == AttributeModifier.Operation.MULTIPLY_TOTAL) {
+                                multiplyTotal *= 1.0D + modifier.getAmount();
+                            }
+                        }
+                    } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    }
+                }
+            }
+            double factor = (baseAttack + addition + baseAttack * multiplyBase) * multiplyTotal / baseAttack;
+            return Double.isFinite(factor) && factor > 0.0D ? factor : 1.0D;
+        } catch (Throwable ignored) {
+            return 1.0D;
+        }
     }
 
     private CuriosBridge() {

@@ -1,6 +1,7 @@
 package com.curiats.iramskr;
 
 import com.curiats.iramskr.compat.CuriosBridge;
+import com.curiats.iramskr.compat.BunkerCoreCompat;
 import com.curiats.iramskr.network.ModNetwork;
 import com.curiats.iramskr.registry.ModBlockEntities;
 import com.curiats.iramskr.registry.ModBlocks;
@@ -43,6 +44,7 @@ public final class IramskrMod {
         ModNetwork.register();
 
         modBus.addListener(CuriosBridge::bootstrap);
+        modBus.addListener(BunkerCoreCompat::bootstrap);
 
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         MinecraftForge.EVENT_BUS.register(this);

@@ -7,11 +7,15 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class VehiclePathPlanner {
     private static final double STEP = 2.0D;
@@ -120,7 +124,7 @@ public final class VehiclePathPlanner {
         Arrays.fill(HEAP_POSITION, -1);
         heapSize = 0;
 
-        double stepUp = isTracked(vehicle) ? 2.0D : 1.0D;
+        double stepUp = Math.max(0.0D, vehicle.maxUpStep());
         int startCell = cell(0, 0);
         CELL_Y[startCell] = (float) start.y;
         HEIGHT_KNOWN[startCell] = 1;
@@ -290,28 +294,33 @@ public final class VehiclePathPlanner {
     private static Double probe(Level level, Entity vehicle, int localX, int localZ, double stepUp) {
         double x = (originX + localX) * STEP;
         double z = (originZ + localZ) * STEP;
-        BlockPos surface = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                BlockPos.containing(x, 0.0D, z));
-        int y = surface.getY();
-        BlockPos ground = BlockPos.containing(x, y - 1, z);
-        if (level.getBlockState(ground).getCollisionShape(level, ground).isEmpty()
-                || !level.getBlockState(ground).getFluidState().isEmpty()) {
-            return null;
+        int xFloor = Mth.floor(x);
+        int zFloor = Mth.floor(z);
+        int height = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, xFloor, zFloor);
+        BlockPos.MutableBlockPos ground = new BlockPos.MutableBlockPos();
+        for (int y = height + 2; y >= Math.max(level.getMinBuildHeight(), height - 64); y--) {
+            ground.set(xFloor, y, zFloor);
+            BlockState state = level.getBlockState(ground);
+            if (!state.getFluidState().isEmpty()) {
+                return null;
+            }
+            VoxelShape shape = state.getCollisionShape(level, ground);
+            if (shape.isEmpty()) {
+                continue;
+            }
+            BlockPos above = ground.above();
+            BlockPos above2 = ground.above(2);
+            if (!level.getBlockState(above).getCollisionShape(level, above).isEmpty()
+                    || !level.getBlockState(above2).getCollisionShape(level, above2).isEmpty()) {
+                return null;
+            }
+            double top = y + shape.max(Direction.Axis.Y);
+            if (top < level.getMinBuildHeight() + 1 || top > level.getMaxBuildHeight() - 4) {
+                return null;
+            }
+            return top;
         }
-        if (!level.getFluidState(surface).isEmpty() || !level.getFluidState(surface.above()).isEmpty()) {
-            return null;
-        }
-        if (y < level.getMinBuildHeight() + 1 || y > level.getMaxBuildHeight() - 4) {
-            return null;
-        }
-
-        BlockPos head1 = surface;
-        BlockPos head2 = surface.above();
-        if (!level.getBlockState(head1).getCollisionShape(level, head1).isEmpty()
-                || !level.getBlockState(head2).getCollisionShape(level, head2).isEmpty()) {
-            return null;
-        }
-        return (double) y;
+        return null;
     }
 
     private static double heuristic(int localX, int localZ, int goalLocalX, int goalLocalZ) {
@@ -397,15 +406,6 @@ public final class VehiclePathPlanner {
         HEAP_KEY[index] = lastKey;
         HEAP_POSITION[lastCell] = index;
         return result;
-    }
-
-    private static boolean isTracked(Entity vehicle) {
-        for (Class<?> type = vehicle.getClass(); type != null; type = type.getSuperclass()) {
-            if (type.getSimpleName().contains("Tracked")) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private record Cached(List<Vec3> points, Vec3 goal, long stamp) {

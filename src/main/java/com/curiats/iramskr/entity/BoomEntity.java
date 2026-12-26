@@ -18,7 +18,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -93,7 +92,7 @@ public class BoomEntity extends Entity {
         this.faceDirection(this.moveDir);
     }
 
-    public BoomEntity(Level level, SuperBigCup controller, @Nullable Player owner) {
+    public BoomEntity(Level level, SuperBigCup controller, @Nullable Entity owner) {
         this(ModEntities.BOOM.get(), level);
         this.controller = controller;
         this.ownerUuid = owner == null ? null : owner.getUUID();
@@ -224,7 +223,7 @@ public class BoomEntity extends Entity {
     }
 
     @Nullable
-    private Entity owner() {
+    public Entity owner() {
         if (this.ownerUuid == null || !(this.level() instanceof ServerLevel server)) {
             return null;
         }

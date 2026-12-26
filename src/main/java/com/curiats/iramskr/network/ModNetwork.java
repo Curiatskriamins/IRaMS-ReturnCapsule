@@ -6,6 +6,7 @@ import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.entity.MannedCapsuleEntity;
 import com.curiats.iramskr.entity.humanoid.HumanoidTraversal;
 import com.curiats.iramskr.entity.humanoid.NeutralHumanoid;
+import com.curiats.iramskr.event.StigmataEvents;
 import com.curiats.iramskr.item.AdvancedDaggerItem;
 import com.curiats.iramskr.item.StandardStorageAnchorItem;
 import com.curiats.iramskr.util.NewOrderControl;
@@ -18,10 +19,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String VERSION = "3";
+    private static final String VERSION = "4";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             IramskrMod.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -43,6 +45,9 @@ public final class ModNetwork {
         CHANNEL.registerMessage(id++, ControlInputMessage.class,
                 ControlInputMessage::encode, ControlInputMessage::decode,
                 ControlInputMessage::handle);
+        CHANNEL.registerMessage(id++, StigmataHatredMessage.class,
+                StigmataHatredMessage::encode, StigmataHatredMessage::decode,
+                StigmataHatredMessage::handle);
     }
 
     public static void sendControlInput(int entityId, float forward, float strafe, boolean jump) {
@@ -59,6 +64,10 @@ public final class ModNetwork {
 
     public static void toggleItemAbility(int inventorySlot) {
         CHANNEL.sendToServer(new ToggleAnchorGuardMessage(inventorySlot, true));
+    }
+
+    public static void syncStigmataHatred(ServerPlayer player, int hatred) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StigmataHatredMessage(hatred));
     }
 
     public static void switchDaggerMode(int inventorySlot) {
@@ -223,6 +232,23 @@ public final class ModNetwork {
                     player.openMenu(capsule);
                 }
             });
+            context.setPacketHandled(true);
+        }
+    }
+
+    public record StigmataHatredMessage(int hatred) {
+        public static void encode(StigmataHatredMessage message, FriendlyByteBuf buffer) {
+            buffer.writeVarInt(message.hatred);
+        }
+
+        public static StigmataHatredMessage decode(FriendlyByteBuf buffer) {
+            return new StigmataHatredMessage(buffer.readVarInt());
+        }
+
+        public static void handle(StigmataHatredMessage message,
+                                  Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> StigmataEvents.setClientHatred(message.hatred));
             context.setPacketHandled(true);
         }
     }

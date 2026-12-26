@@ -5,6 +5,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import com.curiats.iramskr.Config;
 import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.compat.PlayerEquipment;
+import com.curiats.iramskr.compat.vehicle.VehicleAbnormalDamageGuard;
 import com.curiats.iramskr.entity.MannedCapsuleEntity;
 import com.curiats.iramskr.entity.humanoid.NeutralHumanoid;
 import com.curiats.iramskr.event.DailyLastStand;
@@ -12,6 +13,8 @@ import com.curiats.iramskr.event.StandardLock;
 import com.curiats.iramskr.guard.anchor.AnchorGuardHealth;
 import com.curiats.iramskr.guard.damage.PlayerEquipmentDamage;
 import com.curiats.iramskr.guard.health.HealthProtection;
+import com.curiats.iramskr.guard.health.DirectHealthWriteGuard;
+import com.curiats.iramskr.guard.context.ServerHurtContext;
 import com.curiats.iramskr.guard.position.ForcedDisplacementGuard;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -31,6 +34,15 @@ public abstract class LivingEntitySetHealthMixin {
         Object self = this;
         if (self instanceof ServerPlayer player) {
             if (player.level().isClientSide) {
+                return;
+            }
+            if (!ServerHurtContext.inside() && !PlayerEquipment.isPaying(player)
+                    && !DirectHealthWriteGuard.isAllowed() && !AnchorGuardHealth.isApplying()
+                    && VehicleAbnormalDamageGuard.isYwzjVehicle(player.getVehicle())
+                    && health < player.getHealth() - 0.0001F) {
+                VehicleAbnormalDamageGuard.onDirectHealthLoss(player);
+                HealthProtection.cancelExpected(player);
+                ci.cancel();
                 return;
             }
             AnchorGuardHealth.ensureState(player);
