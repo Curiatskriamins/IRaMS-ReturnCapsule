@@ -3,12 +3,14 @@ package com.curiats.iramskr.client;
 import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.entity.BoomClientHooks;
 import com.curiats.iramskr.entity.CapsuleClientHooks;
+import com.curiats.iramskr.item.BrokenCrystalTooltipData;
 import com.curiats.iramskr.item.AdvancedDaggerItem;
 import com.curiats.iramskr.registry.ModBlockEntities;
 import com.curiats.iramskr.registry.ModEntities;
 import com.curiats.iramskr.registry.ModItems;
 import com.curiats.iramskr.registry.ModMenus;
 import com.curiats.iramskr.util.AnchorStorage;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -17,6 +19,7 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
+import net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
@@ -24,6 +27,13 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 @Mod.EventBusSubscriber(modid = IramskrMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientSetup {
     private ClientSetup() {
+    }
+
+    @SubscribeEvent
+    public static void registerTooltipFactories(RegisterClientTooltipComponentFactoriesEvent event) {
+        event.register(BrokenCrystalTooltipData.class,
+                data -> new BrokenCrystalTooltip.Renderer(Minecraft.getInstance().font));
+        BrokenCrystalTooltip.setCustomTooltipAvailable(true);
     }
 
     @SubscribeEvent
@@ -70,6 +80,7 @@ public final class ClientSetup {
                 SupplyCapsuleGeoModel.reload();
                 MannedCapsuleGeoModel.reload();
                 BoomGeoModel.reload();
+                BrokenCrystalTooltip.reload(resourceManager);
             }
         });
     }

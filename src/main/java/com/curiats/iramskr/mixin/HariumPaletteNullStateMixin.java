@@ -22,14 +22,16 @@ public class HariumPaletteNullStateMixin {
     @Inject(method = {"valueFor", "m_5795_"}, at = @At("HEAD"), cancellable = true, require = 0)
     private void iramskr$airForMissingEntry(int id, CallbackInfoReturnable<Object> info) {
         Object[] entries = iramskr$entries(this);
-        if (entries == null || id < 0 || id >= entries.length) {
+        if (entries == null || !iramskr$isBlockPalette(this, entries)) {
             return;
         }
-        if (entries[id] != null || !iramskr$isBlockPalette(this, entries)) {
+        if (id >= 0 && id < entries.length && entries[id] != null) {
             return;
         }
         BlockState air = Blocks.AIR.defaultBlockState();
-        entries[id] = air;
+        if (id >= 0 && id < entries.length) {
+            entries[id] = air;
+        }
         info.setReturnValue(air);
     }
 

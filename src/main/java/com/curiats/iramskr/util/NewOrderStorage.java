@@ -9,7 +9,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import com.curiats.iramskr.Config;
 import com.curiats.iramskr.IramskrMod;
-import com.curiats.iramskr.event.PolycrystallineMatrixCoreEvents;
 import com.curiats.iramskr.guard.conversion.ConversionGuard;
 import com.curiats.iramskr.registry.ModEffects;
 import com.curiats.iramskr.registry.ModItems;
@@ -51,9 +50,8 @@ public final class NewOrderStorage {
     public static final String TAG_SUMMON = "iramskr_new_order_summon";
     public static final String TAG_NAME = "iramskr_new_order_name";
     public static final String TAG_TYPE = "iramskr_new_order_type";
-    public static final String TAG_SPECIAL = "iramskr_new_order_special";
-    private static final String TAG_SPECIAL_ARCHIVE = "iramskr_new_order_special_archive";
-    private static final int MAX_SPECIAL_RECORDS = 128;
+    private static final String TAG_ARCHIVE_RECORDS = "iramskr_new_order_records";
+    public static final int MAX_ARCHIVE_RECORDS = 5;
     private static final String TAG_TEMP = "iramskr_new_order_temp";
     private static final String TAG_TEMP_UNTIL = "iramskr_new_order_temp_until";
     public static final String TAG_FLOATING = "iramskr_new_order_floating";
@@ -190,7 +188,144 @@ public final class NewOrderStorage {
         data.put(TAG_ENTITY, stored);
         data.putString(TAG_NAME, target.getName().getString());
         data.putString(TAG_TYPE, type == null ? "" : type.toString());
+        crystal.setDamageValue(crystal.getMaxDamage());
         return crystal;
+    }
+
+    public static int archiveCount(ItemStack holder) {
+        if (holder == null || !holder.hasTag()) {
+            return 0;
+        }
+        return holder.getTag().getList(TAG_ARCHIVE_RECORDS, Tag.TAG_COMPOUND).size();
+    }
+
+    public static Component archiveDisplayNames(ItemStack holder) {
+        if (holder == null || !holder.hasTag()) {
+            return Component.empty();
+        }
+        ListTag list = holder.getTag().getList(TAG_ARCHIVE_RECORDS, Tag.TAG_COMPOUND);
+        StringBuilder builder = new StringBuilder();
+        for (int i = 0; i < list.size(); i++) {
+            Component name = recordDisplayName(list.getCompound(i));
+            if (name == null) {
+                continue;
+            }
+            if (builder.length() > 0) {
+                builder.append(", ");
+            }
+            builder.append(name.getString());
+        }
+        return Component.literal(builder.toString());
+    }
+
+    public static boolean recordKill(ServerPlayer player, LivingEntity victim) {
+        if (player == null || victim == null || player.level().isClientSide
+                || victim.level().isClientSide || victim instanceof Player) {
+            return false;
+        }
+        ItemStack holder = player.getOffhandItem();
+        if (!holder.is(ModItems.NEW_ORDER.get())) {
+            return false;
+        }
+        if (!(victim instanceof Mob) || !isArchivable(victim) || isExcluded(victim.getType())) {
+            return false;
+        }
+        ResourceLocation type = BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType());
+        if (type == null) {
+            return false;
+        }
+        CompoundTag record = new CompoundTag();
+        record.putString("type", type.toString());
+        CompoundTag saved = victim.saveWithoutId(new CompoundTag());
+        saved.putString("id", type.toString());
+        sanitize(saved);
+        stripVolatileForgeData(saved);
+        record.put("nbt", saved);
+        if (record.toString().length() > MAX_SERIALIZED_CHARS) {
+            return false;
+        }
+        return addArchiveRecord(holder, record);
+    }
+
+    private static void stripVolatileForgeData(CompoundTag saved) {
+        if (!saved.contains("ForgeData", Tag.TAG_COMPOUND)) {
+            return;
+        }
+        CompoundTag forge = saved.getCompound("ForgeData").copy();
+        forge.remove(TAG_OWNER);
+        forge.remove(TAG_SUMMON);
+        forge.remove(TAG_TEMP);
+        forge.remove(TAG_TEMP_UNTIL);
+        forge.remove(TAG_FLOATING);
+        forge.remove(TAG_TARGET);
+        forge.remove("iramskr_malicious_attacker");
+        if (forge.isEmpty()) {
+            saved.remove("ForgeData");
+        } else {
+            saved.put("ForgeData", forge);
+        }
+    }
+
+    public static boolean addArchiveRecord(ItemStack holder, CompoundTag record) {
+        if (holder == null || holder.isEmpty() || record == null) {
+            return false;
+        }
+        CompoundTag wrapped = wrapRecord(record);
+        if (wrapped == null) {
+            return false;
+        }
+        CompoundTag data = holder.getOrCreateTag();
+        ListTag list = data.getList(TAG_ARCHIVE_RECORDS, Tag.TAG_COMPOUND);
+        CompoundTag entry = wrapped.getCompound("nbt");
+        for (int i = 0; i < list.size(); i++) {
+            if (list.getCompound(i).getCompound("nbt").equals(entry)) {
+                return false;
+            }
+        }
+        list.add(wrapped);
+        int total = 0;
+        for (int i = 0; i < list.size(); i++) {
+            total += list.getCompound(i).toString().length();
+        }
+        while (list.size() > MAX_ARCHIVE_RECORDS) {
+            total -= list.getCompound(0).toString().length();
+            list.remove(0);
+        }
+        while (total > MAX_SERIALIZED_CHARS && list.size() > 1) {
+            total -= list.getCompound(0).toString().length();
+            list.remove(0);
+        }
+        if (total > MAX_SERIALIZED_CHARS) {
+            list.remove(list.size() - 1);
+        }
+        data.put(TAG_ARCHIVE_RECORDS, list);
+        return true;
+    }
+
+    public static CompoundTag randomArchiveRecord(ItemStack holder) {
+        if (holder == null || !holder.hasTag()) {
+            return null;
+        }
+        ListTag list = holder.getTag().getList(TAG_ARCHIVE_RECORDS, Tag.TAG_COMPOUND);
+        if (list.isEmpty()) {
+            return null;
+        }
+        return list.getCompound(java.util.concurrent.ThreadLocalRandom.current().nextInt(list.size())).copy();
+    }
+
+    public static CompoundTag takeLastArchiveRecord(ItemStack holder) {
+        if (holder == null || !holder.hasTag()) {
+            return null;
+        }
+        CompoundTag data = holder.getTag();
+        ListTag list = data.getList(TAG_ARCHIVE_RECORDS, Tag.TAG_COMPOUND);
+        if (list.isEmpty()) {
+            return null;
+        }
+        CompoundTag record = list.getCompound(list.size() - 1).copy();
+        list.remove(list.size() - 1);
+        data.put(TAG_ARCHIVE_RECORDS, list);
+        return record;
     }
 
     public static void sanitize(CompoundTag tag) {
@@ -392,16 +527,6 @@ public final class NewOrderStorage {
         return stack.is(ModItems.STORAGE_CRYSTAL.get()) && stack.getDamageValue() == 0;
     }
 
-    public static void markSpecial(Entity entity) {
-        if (entity != null) {
-            entity.getPersistentData().putBoolean(TAG_SPECIAL, true);
-        }
-    }
-
-    public static boolean isSpecial(Entity entity) {
-        return entity != null && entity.getPersistentData().getBoolean(TAG_SPECIAL);
-    }
-
     public static ItemStack crystalFromRecord(CompoundTag record) {
         if (record == null || record.isEmpty()) {
             return ItemStack.EMPTY;
@@ -425,59 +550,6 @@ public final class NewOrderStorage {
         tag.putString(TAG_TYPE, id);
         tag.putString(TAG_NAME, "");
         return crystal;
-    }
-
-    public static String specialRecordName(CompoundTag record) {
-        if (record == null || record.isEmpty()) {
-            return "";
-        }
-        return displayName(entityNbt(record).getString("id"));
-    }
-
-    public static ItemStack findNewOrderStack(Player player) {
-        if (player == null) {
-            return ItemStack.EMPTY;
-        }
-        for (ItemStack stack : player.getInventory().items) {
-            if (stack.is(ModItems.NEW_ORDER.get())) {
-                return stack;
-            }
-        }
-        ItemStack offhand = player.getOffhandItem();
-        return offhand.is(ModItems.NEW_ORDER.get()) ? offhand : ItemStack.EMPTY;
-    }
-
-    public static boolean addSpecialRecord(ItemStack holder, CompoundTag record) {
-        if (holder == null || holder.isEmpty() || record == null) {
-            return false;
-        }
-        CompoundTag wrapped = wrapRecord(record);
-        if (wrapped == null) {
-            return false;
-        }
-        CompoundTag data = holder.getOrCreateTag();
-        if (data.contains(TAG_SPECIAL_ARCHIVE, Tag.TAG_COMPOUND)) {
-            return false;
-        }
-        data.put(TAG_SPECIAL_ARCHIVE, wrapped);
-        return true;
-    }
-
-    public static CompoundTag specialRecord(ItemStack holder) {
-        if (holder == null || !holder.hasTag()) {
-            return null;
-        }
-        CompoundTag data = holder.getTag();
-        if (!data.contains(TAG_SPECIAL_ARCHIVE, Tag.TAG_COMPOUND)) {
-            return null;
-        }
-        return data.getCompound(TAG_SPECIAL_ARCHIVE).copy();
-    }
-
-    public static void clearSpecialRecord(ItemStack holder) {
-        if (holder != null && holder.hasTag()) {
-            holder.getTag().remove(TAG_SPECIAL_ARCHIVE);
-        }
     }
 
     public static String storedName(ItemStack stack) {
@@ -918,59 +990,6 @@ public final class NewOrderStorage {
 
     public static long tempUntil(Entity entity) {
         return entity == null ? 0L : entity.getPersistentData().getLong(TAG_TEMP_UNTIL);
-    }
-
-    public static CompoundTag takeLastRecord(ServerPlayer player) {
-        if (player == null) {
-            return null;
-        }
-        ItemStack core =
-                PolycrystallineMatrixCore.findActiveStack(player);
-        CompoundTag data = core.isEmpty() ? player.getPersistentData() : core.getOrCreateTag();
-        ListTag list = data.getList(
-                PolycrystallineMatrixCoreEvents.TAG_RECORDS,
-                Tag.TAG_COMPOUND);
-        if (list.isEmpty()) {
-            return null;
-        }
-        CompoundTag record = list.getCompound(list.size() - 1).copy();
-        list.remove(list.size() - 1);
-        data.put(PolycrystallineMatrixCoreEvents.TAG_RECORDS, list);
-        return record;
-    }
-    public static CompoundTag takeRandomRecord(ServerPlayer player) {
-        ItemStack core =
-                PolycrystallineMatrixCore.findActiveStack(player);
-        CompoundTag data = core.isEmpty() ? player.getPersistentData() : core.getOrCreateTag();
-        ListTag list = data.getList(
-                PolycrystallineMatrixCoreEvents.TAG_RECORDS,
-                Tag.TAG_COMPOUND);
-        if (list.isEmpty()) {
-            return null;
-        }
-        return list.getCompound(player.getRandom().nextInt(list.size())).copy();
-    }
-
-    public static void removeRecord(ServerPlayer player, CompoundTag record) {
-        if (record == null) {
-            return;
-        }
-        ItemStack core =
-                PolycrystallineMatrixCore.findActiveStack(player);
-        CompoundTag data = core.isEmpty() ? player.getPersistentData() : core.getOrCreateTag();
-        ListTag list = data.getList(
-                PolycrystallineMatrixCoreEvents.TAG_RECORDS,
-                Tag.TAG_COMPOUND);
-        for (int index = 0; index < list.size(); index++) {
-            if (list.getCompound(index).equals(record)) {
-                list.remove(index);
-                data.put(PolycrystallineMatrixCoreEvents.TAG_RECORDS, list);
-                if (!core.isEmpty()) {
-                    player.getInventory().setChanged();
-                }
-                return;
-            }
-        }
     }
 
     public static void forget(UUID player) {

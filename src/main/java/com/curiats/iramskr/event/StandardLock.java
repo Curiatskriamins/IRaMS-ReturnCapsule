@@ -105,7 +105,8 @@ public final class StandardLock {
             return;
         }
         if (event.getSource().is(TrueDamage.STRUCTURAL_CORROSION)
-                || event.getSource().is(TrueDamage.IRAMS)) {
+                || event.getSource().is(TrueDamage.IRAMS)
+                || event.getSource().is(TrueDamage.STIGMATA_PURSUIT)) {
             return;
         }
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) {
@@ -121,6 +122,7 @@ public final class StandardLock {
             return;
         }
 
+        StandardIssueBladeEvents.onLockedBladeHit(player, event.getEntity());
         event.setCanceled(true);
         applyLockHit(player, event.getEntity());
     }

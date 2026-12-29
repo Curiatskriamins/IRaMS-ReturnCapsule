@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.curiats.iramskr.IramskrMod;
+import com.curiats.iramskr.event.BrokenCrystalEvents;
 import com.curiats.iramskr.event.InhibitorRemains;
 import com.curiats.iramskr.registry.ModItems;
 import com.curiats.iramskr.util.FusionKernelCore;
@@ -37,7 +38,8 @@ public final class CuriosBridge {
             Class<?> curioInterface = Class.forName("top.theillusivec4.curios.api.type.capability.ICurioItem");
             Method register = api.getMethod("registerCurio", Item.class, curioInterface);
             Item[] items = {ModItems.INHIBITOR_REMAINS.get(), ModItems.POLYCRYSTALLINE_MATRIX_CORE.get(),
-                    ModItems.FUSION_KERNEL.get(), ModItems.STIGMATA_VISCERANATHE.get()};
+                    ModItems.FUSION_KERNEL.get(), ModItems.STIGMATA_VISCERANATHE.get(),
+                    ModItems.BROKEN_CRYSTAL.get()};
             for (Item item : items) {
                 Object proxy = Proxy.newProxyInstance(curioInterface.getClassLoader(), new Class<?>[]{curioInterface},
                         new Handler(item));
@@ -72,6 +74,10 @@ public final class CuriosBridge {
                 note(args);
                 return null;
             }
+            if ("canUnequip".equals(name) && item == ModItems.BROKEN_CRYSTAL.get()) {
+                Player player = playerFrom(args);
+                return player == null || player.getRandom().nextFloat() < 0.5F;
+            }
             if ("hasCurioCapability".equals(name) || "canEquip".equals(name)
                     || "canUnequip".equals(name) || "canRightClickEquip".equals(name)
                     || "canSync".equals(name)) {
@@ -103,13 +109,19 @@ public final class CuriosBridge {
         }
 
         private void note(Object[] args) {
+            Player player = playerFrom(args);
+            if (player != null) {
+                note(player);
+            }
+        }
+
+        private static Player playerFrom(Object[] args) {
             if (args == null) {
-                return;
+                return null;
             }
             for (Object arg : args) {
                 if (arg instanceof Player player) {
-                    note(player);
-                    return;
+                    return player;
                 }
             }
             if (args.length > 0 && args[0] != null) {
@@ -117,15 +129,18 @@ public final class CuriosBridge {
                     Method entity = args[0].getClass().getMethod("entity");
                     Object value = entity.invoke(args[0]);
                     if (value instanceof Player player) {
-                        note(player);
+                        return player;
                     }
                 } catch (ReflectiveOperationException ignored) {
                 }
             }
+            return null;
         }
 
         private void note(Player player) {
-            if (item == ModItems.POLYCRYSTALLINE_MATRIX_CORE.get()) {
+            if (item == ModItems.BROKEN_CRYSTAL.get()) {
+                BrokenCrystalEvents.noteCurio(player);
+            } else if (item == ModItems.POLYCRYSTALLINE_MATRIX_CORE.get()) {
                 PolycrystallineMatrixCore.noteCurio(player);
             } else if (item == ModItems.FUSION_KERNEL.get()) {
                 FusionKernelCore.noteCurio(player);

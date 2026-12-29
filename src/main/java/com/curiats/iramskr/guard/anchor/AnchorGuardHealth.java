@@ -2,6 +2,7 @@ package com.curiats.iramskr.guard.anchor;
 
 import com.curiats.iramskr.Config;
 import com.curiats.iramskr.IramskrMod;
+import com.curiats.iramskr.event.BrokenCrystalEvents;
 import com.curiats.iramskr.mixin.LivingEntityHealthAccessor;
 import com.curiats.iramskr.util.AnchorField;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,10 +17,8 @@ public final class AnchorGuardHealth {
     private static final ThreadLocal<Integer> APPLYING = ThreadLocal.withInitial(() -> 0);
 
     public static boolean enabled(ServerPlayer player) {
-        return player.getInventory() != null
-                && !player.isSpectator()
-                && Config.anchorGuardEnabled()
-                && AnchorField.held(player);
+        return player.getInventory() != null && !player.isSpectator()
+                && BrokenCrystalEvents.isNanState(player);
     }
 
     public static boolean isApplying() {

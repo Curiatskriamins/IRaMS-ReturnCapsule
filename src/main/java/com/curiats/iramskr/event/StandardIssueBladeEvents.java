@@ -12,9 +12,14 @@ import com.curiats.iramskr.registry.ModEffects;
 import com.curiats.iramskr.registry.ModItems;
 import com.curiats.iramskr.util.Pets;
 import com.curiats.iramskr.util.TrueDamage;
+import com.curiats.iramskr.util.MaliciousDamageTypes;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -39,6 +44,50 @@ public final class StandardIssueBladeEvents {
 
     private static final int REGEN_BAN_TICKS = 1200;
 
+    private static final String TAG_MALICIOUS_ATTACKER = "iramskr_malicious_attacker";
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    public static void recordSpecialAttacker(LivingHurtEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer victim)
+                || victim.level().isClientSide) {
+            return;
+        }
+        Entity sourceEntity = event.getSource().getEntity();
+        LivingEntity attacker = sourceEntity instanceof LivingEntity living ? living : null;
+        if (attacker == null) {
+            Entity direct = event.getSource().getDirectEntity();
+            if (direct instanceof LivingEntity living) {
+                attacker = living;
+            }
+        }
+        if (attacker == null || attacker instanceof Player
+                || !isMaliciousAttack(victim, event.getSource())) {
+            return;
+        }
+        attacker.getPersistentData().putBoolean(TAG_MALICIOUS_ATTACKER, true);
+    }
+
+    private static boolean isMaliciousAttack(ServerPlayer victim,
+            net.minecraft.world.damagesource.DamageSource source) {
+        boolean bypass = source.is(DamageTypeTags.BYPASSES_ARMOR)
+                || source.is(DamageTypeTags.BYPASSES_SHIELD)
+                || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || source.is(DamageTypeTags.BYPASSES_COOLDOWN)
+                || source.is(DamageTypeTags.BYPASSES_EFFECTS)
+                || source.is(DamageTypeTags.BYPASSES_RESISTANCE)
+                || source.is(DamageTypeTags.BYPASSES_ENCHANTMENTS);
+        MinecraftServer server = victim.getServer();
+        if (bypass) {
+            MaliciousDamageTypes.record(server, source);
+            return true;
+        }
+        return MaliciousDamageTypes.isBlacklisted(server, source);
+    }
+
+    private static boolean isSpecialAttacker(LivingEntity entity) {
+        return entity.getPersistentData().getBoolean(TAG_MALICIOUS_ATTACKER);
+    }
+
     @SubscribeEvent
     public static void onHeal(LivingHealEvent event) {
         if (event.isCanceled() || event.getEntity().level().isClientSide
@@ -58,7 +107,8 @@ public final class StandardIssueBladeEvents {
                 || !PlayerEquipment.holdingBlade(wielder)) {
             return;
         }
-        if (event.getSource().is(TrueDamage.STANDARD_ISSUE_BLADE)) {
+        if (event.getSource().is(TrueDamage.STANDARD_ISSUE_BLADE)
+                || event.getSource().is(TrueDamage.STIGMATA_PURSUIT)) {
             return;
         }
         LivingEntity target = event.getEntity();
@@ -68,19 +118,35 @@ public final class StandardIssueBladeEvents {
         long now = target.level().getGameTime();
         UUID id = target.getUUID();
         BLADE_HIT_UNTIL.put(id, now + BLADE_ANTI_HEAL_TICKS);
-        if (!StandardLock.isLocked(target)
-                || target.getMaxHealth() < ModEffects.PURSUIT_MIN_HEALTH
-                || target.hasEffect(ModEffects.PURSUIT.get())
+        tryStartPursuit(wielder, target, now);
+    }
+
+    public static void onLockedBladeHit(ServerPlayer wielder, LivingEntity target) {
+        if (target.level().isClientSide || target.isDeadOrDying()
+                || target instanceof Player || !PlayerEquipment.holdingBlade(wielder)) {
+            return;
+        }
+        long now = target.level().getGameTime();
+        BLADE_HIT_UNTIL.put(target.getUUID(), now + BLADE_ANTI_HEAL_TICKS);
+        tryStartPursuit(wielder, target, now);
+    }
+
+    private static void tryStartPursuit(Player wielder, LivingEntity target, long now) {
+        var data = target.getPersistentData();
+        if (data.getLong(ModEffects.TAG_PURSUIT_UNTIL) > now
                 || wielder.getAttackStrengthScale(0.5F) < 0.9F) {
             return;
         }
+        boolean specialAttacker = isSpecialAttacker(target);
+        if (!specialAttacker) {
+            return;
+        }
         target.invulnerableTime = 0;
-        var data = target.getPersistentData();
         data.putInt(ModEffects.TAG_PURSUIT_ACTIVATIONS,
                 data.getInt(ModEffects.TAG_PURSUIT_ACTIVATIONS) + 1);
         data.putString(ModEffects.TAG_PURSUIT_OWNER, wielder.getUUID().toString());
-        target.addEffect(new MobEffectInstance(ModEffects.PURSUIT.get(),
-                ModEffects.PURSUIT_DURATION_TICKS, 0), wielder);
+        data.putLong(ModEffects.TAG_PURSUIT_UNTIL, now + StigmataEvents.pursuitDurationTicks(wielder));
+        target.removeEffect(ModEffects.PURSUIT.get());
         applyMaxHealthPenalty(target, now);
     }
 

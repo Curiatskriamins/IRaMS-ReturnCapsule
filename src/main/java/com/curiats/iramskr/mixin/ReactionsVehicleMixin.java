@@ -1,5 +1,6 @@
 package com.curiats.iramskr.mixin;
 
+import com.curiats.iramskr.event.DownedState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,7 +16,7 @@ public class ReactionsVehicleMixin {
     private static void iramskr$skipWhileRiding(CallbackInfo ci) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
-        if (player != null && player.isPassenger()) {
+        if (player != null && (player.isPassenger() || DownedState.isDowned(player))) {
             ci.cancel();
         }
     }

@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
+import java.lang.reflect.Method;
 
 import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.util.TrueDamage;
@@ -37,6 +38,27 @@ public final class VehicleAbnormalDamageGuard {
             if (type.getSimpleName().equals("AbstractVehicle")) {
                 return true;
             }
+        }
+        return false;
+    }
+
+    public static boolean isVehicleLost(Entity vehicle) {
+        if (vehicle == null || vehicle.isRemoved()) {
+            return true;
+        }
+        try {
+            Method destroyed = vehicle.getClass().getMethod("isDestroyed");
+            if (Boolean.TRUE.equals(destroyed.invoke(vehicle))) {
+                return true;
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+        }
+        try {
+            Method health = vehicle.getClass().getMethod("getHealth");
+            if (health.invoke(vehicle) instanceof Number number && number.floatValue() <= 0.0F) {
+                return true;
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
         }
         return false;
     }

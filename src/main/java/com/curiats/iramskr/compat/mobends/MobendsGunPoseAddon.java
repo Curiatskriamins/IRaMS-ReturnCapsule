@@ -35,6 +35,6 @@ public final class MobendsGunPoseAddon implements IAddon {
 
     @Override
     public String getDisplayName() {
-        return "IRaMS Return Capsule";
+        return "IRaMS-KR";
     }
 }

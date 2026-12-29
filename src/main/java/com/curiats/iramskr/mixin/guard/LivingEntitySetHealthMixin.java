@@ -9,6 +9,7 @@ import com.curiats.iramskr.compat.vehicle.VehicleAbnormalDamageGuard;
 import com.curiats.iramskr.entity.MannedCapsuleEntity;
 import com.curiats.iramskr.entity.humanoid.NeutralHumanoid;
 import com.curiats.iramskr.event.DailyLastStand;
+import com.curiats.iramskr.event.DownedState;
 import com.curiats.iramskr.event.StandardLock;
 import com.curiats.iramskr.guard.anchor.AnchorGuardHealth;
 import com.curiats.iramskr.guard.damage.PlayerEquipmentDamage;
@@ -34,6 +35,11 @@ public abstract class LivingEntitySetHealthMixin {
         Object self = this;
         if (self instanceof ServerPlayer player) {
             if (player.level().isClientSide) {
+                return;
+            }
+            if (DownedState.isDowned(player)) {
+                HealthProtection.cancelExpected(player);
+                ci.cancel();
                 return;
             }
             if (!ServerHurtContext.inside() && !PlayerEquipment.isPaying(player)

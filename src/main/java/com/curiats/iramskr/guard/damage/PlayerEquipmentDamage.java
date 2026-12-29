@@ -228,6 +228,8 @@ public final class PlayerEquipmentDamage {
         boolean excluded = isProtectionExcluded(event.getSource());
         if (excluded) {
             float amount = StigmataEvents.amplifyFinalDamage(player, event);
+            amount = InhibitorRemains.capSingleHit(player, amount);
+            amount = InhibitorRemains.applyPerSecondCap(player, amount);
             event.setAmount(amount);
             StandardLock.credit(player, amount);
             HealthProtection.expect(player, amount);
@@ -248,6 +250,8 @@ public final class PlayerEquipmentDamage {
         }
         LANDED_TOTAL.put(id, landed + Math.min(event.getAmount(), allowance));
         float amount = StigmataEvents.amplifyFinalDamage(player, event);
+        amount = InhibitorRemains.capSingleHit(player, amount);
+        amount = InhibitorRemains.applyPerSecondCap(player, amount);
         event.setAmount(amount);
         StandardLock.credit(player, amount);
         HealthProtection.expect(player, amount);

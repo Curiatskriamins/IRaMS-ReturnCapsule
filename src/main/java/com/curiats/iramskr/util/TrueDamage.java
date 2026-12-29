@@ -22,6 +22,8 @@ public final class TrueDamage {
             ResourceKey.create(Registries.DAMAGE_TYPE, IramskrMod.id("standard_lock"));
     public static final ResourceKey<DamageType> STANDARD_REFLECT =
             ResourceKey.create(Registries.DAMAGE_TYPE, IramskrMod.id("standard_reflect"));
+    public static final ResourceKey<DamageType> STIGMATA_PURSUIT =
+            ResourceKey.create(Registries.DAMAGE_TYPE, IramskrMod.id("stigmata_pursuit"));
     public static final ResourceKey<DamageType> IRAMS =
             ResourceKey.create(Registries.DAMAGE_TYPE, IramskrMod.id("irms"));
     public static final ResourceKey<DamageType> STRUCTURAL_CORROSION =
@@ -45,6 +47,10 @@ public final class TrueDamage {
 
     public static DamageSource reflect(ServerLevel level, Entity direct, @Nullable Entity owner) {
         return source(level, STANDARD_REFLECT, direct, owner);
+    }
+
+    public static DamageSource pursuit(ServerLevel level, Entity direct, @Nullable Entity owner) {
+        return source(level, STIGMATA_PURSUIT, direct, owner);
     }
 
     public static DamageSource irms(ServerLevel level, @Nullable Entity direct, @Nullable Entity owner) {

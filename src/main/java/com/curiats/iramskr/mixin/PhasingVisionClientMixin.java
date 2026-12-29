@@ -13,8 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PhasingVisionClientMixin {
     @Inject(method = "renderScreenEffect", at = @At("HEAD"), cancellable = true, require = 1)
     private static void iramskr$phasingVision(Minecraft minecraft, PoseStack pose, CallbackInfo info) {
-        if (minecraft.player != null && minecraft.player.isShiftKeyDown()
-                && DownedState.isDowned(minecraft.player)) {
+        if (minecraft.player != null && DownedState.isDowned(minecraft.player)) {
             info.cancel();
         }
     }

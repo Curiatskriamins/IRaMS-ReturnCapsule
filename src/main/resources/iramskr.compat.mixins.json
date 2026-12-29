@@ -4,12 +4,16 @@
     "package": "com.curiats.iramskr.mixin",
     "compatibilityLevel": "JAVA_17",
     "refmap": "iramskr.refmap.json",
+    "plugin": "com.curiats.iramskr.compat.LostCitiesLc2hCompatPlugin",
     "mixins": [
+        "LostCitiesLc2hLootSafetyShimMixin",
         "VehicleAmmoChunkLoadMixin",
         "HariumPaletteNullStateMixin",
         "EyelibSpawnGuardMixin",
         "ForgeRegistryIdGuardMixin",
-        "SporeHohlfresserPartsGuardMixin"
+        "SporeHohlfresserPartsGuardMixin",
+        "ReactionsDownedGuardMixin",
+        "ReactionsExplosionGuardMixin"
     ],
     "client": [
         "RagdollifiedSkinLayerMixin",
@@ -22,6 +26,7 @@
         "BodycamEventsNaNHealthMixin",
         "BodycamDamageNaNHealthMixin",
         "BodycamSpatialGuiCameraMixin",
+        "MeridianClientTickGuardMixin",
         "GeckoOrderMarkRenderTypeMixin",
         "LegacyEntityRendererOrderMarkMixin",
         "LegacyRenderContextOrderMarkMixin"

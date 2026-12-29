@@ -2,6 +2,7 @@ package com.curiats.iramskr.mixin.guard;
 
 import com.curiats.iramskr.Config;
 import com.curiats.iramskr.compat.PlayerEquipment;
+import com.curiats.iramskr.event.DownedState;
 import com.curiats.iramskr.guard.anchor.AnchorGuardHealth;
 import com.curiats.iramskr.guard.context.ServerHurtContext;
 import com.curiats.iramskr.guard.health.DirectHealthWriteGuard;
@@ -43,6 +44,12 @@ public abstract class SynchedEntityDataHealthGuardMixin {
         AnchorGuardHealth.ensureState(player);
         if (AnchorGuardHealth.enabled(player)) {
             ci.cancel();
+            return;
+        }
+        if (DownedState.isDowned(player)) {
+            if (!DirectHealthWriteGuard.isAllowed()) {
+                ci.cancel();
+            }
             return;
         }
         if (!Config.EQUIPMENT_SET_ENABLED.get() || !PlayerEquipment.wearingFullSet(player)) {

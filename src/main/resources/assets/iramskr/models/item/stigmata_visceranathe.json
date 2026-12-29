@@ -2,5 +2,13 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "iramskr:item/stigmata_visceranathe"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "iramskr:item/stigmata_visceranathe_compensation"
+    }
+  ]
 }

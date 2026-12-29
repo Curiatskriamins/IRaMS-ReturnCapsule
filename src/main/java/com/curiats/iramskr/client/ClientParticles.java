@@ -23,6 +23,13 @@ public final class ClientParticles {
             return (type, level, x, y, z, xSpeed, ySpeed, zSpeed) ->
                     new BasicSpike(level, x, y, z, spriteSet);
         });
+        event.registerSpriteSet(ModParticles.STIGMATA_TOTEM_BURST.get(), spriteSet ->
+                (type, level, x, y, z, xSpeed, ySpeed, zSpeed) ->
+                        new StigmataTotemParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, spriteSet));
+        event.registerSpriteSet(ModParticles.STIGMATA_TOTEM_LOOP.get(), spriteSet ->
+                (type, level, x, y, z, xSpeed, ySpeed, zSpeed) ->
+                        new StigmataTotemLoopParticle(level, x, y, z,
+                                xSpeed, ySpeed, zSpeed, spriteSet));
     }
 
     private static final class BasicSpike extends TextureSheetParticle {

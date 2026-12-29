@@ -3,6 +3,8 @@ package com.curiats.iramskr.network;
 import java.util.function.Supplier;
 
 import com.curiats.iramskr.IramskrMod;
+import com.curiats.iramskr.client.BrokenCrystalClientEffect;
+import com.curiats.iramskr.client.StigmataTotemAnimation;
 import com.curiats.iramskr.entity.MannedCapsuleEntity;
 import com.curiats.iramskr.entity.humanoid.HumanoidTraversal;
 import com.curiats.iramskr.entity.humanoid.NeutralHumanoid;
@@ -21,9 +23,11 @@ import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 
 public final class ModNetwork {
-    private static final String VERSION = "4";
+    private static final String VERSION = "6";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             IramskrMod.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -48,6 +52,12 @@ public final class ModNetwork {
         CHANNEL.registerMessage(id++, StigmataHatredMessage.class,
                 StigmataHatredMessage::encode, StigmataHatredMessage::decode,
                 StigmataHatredMessage::handle);
+        CHANNEL.registerMessage(id++, StigmataTotemMessage.class,
+                StigmataTotemMessage::encode, StigmataTotemMessage::decode,
+                StigmataTotemMessage::handle);
+        CHANNEL.registerMessage(id++, BrokenCrystalInvertMessage.class,
+                BrokenCrystalInvertMessage::encode, BrokenCrystalInvertMessage::decode,
+                BrokenCrystalInvertMessage::handle);
     }
 
     public static void sendControlInput(int entityId, float forward, float strafe, boolean jump) {
@@ -68,6 +78,14 @@ public final class ModNetwork {
 
     public static void syncStigmataHatred(ServerPlayer player, int hatred) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StigmataHatredMessage(hatred));
+    }
+
+    public static void playStigmataTotem(ServerPlayer player) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StigmataTotemMessage());
+    }
+
+    public static void invertBrokenCrystalTooltip(ServerPlayer player) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new BrokenCrystalInvertMessage());
     }
 
     public static void switchDaggerMode(int inventorySlot) {
@@ -249,6 +267,40 @@ public final class ModNetwork {
                                   Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
             context.enqueueWork(() -> StigmataEvents.setClientHatred(message.hatred));
+            context.setPacketHandled(true);
+        }
+    }
+
+    public record StigmataTotemMessage() {
+        public static void encode(StigmataTotemMessage message, FriendlyByteBuf buffer) {
+        }
+
+        public static StigmataTotemMessage decode(FriendlyByteBuf buffer) {
+            return new StigmataTotemMessage();
+        }
+
+        public static void handle(StigmataTotemMessage message,
+                                  Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                    Dist.CLIENT, () -> StigmataTotemAnimation::play));
+            context.setPacketHandled(true);
+        }
+    }
+
+    public record BrokenCrystalInvertMessage() {
+        public static void encode(BrokenCrystalInvertMessage message, FriendlyByteBuf buffer) {
+        }
+
+        public static BrokenCrystalInvertMessage decode(FriendlyByteBuf buffer) {
+            return new BrokenCrystalInvertMessage();
+        }
+
+        public static void handle(BrokenCrystalInvertMessage message,
+                                  Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                    Dist.CLIENT, () -> BrokenCrystalClientEffect::invert));
             context.setPacketHandled(true);
         }
     }

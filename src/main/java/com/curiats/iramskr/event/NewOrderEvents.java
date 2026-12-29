@@ -260,67 +260,6 @@ public final class NewOrderEvents {
         }
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onLethal(LivingHurtEvent event) {
-        LivingEntity victim = event.getEntity();
-        if (victim.level().isClientSide || !NewOrderStorage.isSpecial(victim)) {
-            return;
-        }
-        if (event.getAmount() < victim.getHealth()) {
-            return;
-        }
-        event.setCanceled(true);
-        if (!(victim.level() instanceof ServerLevel level)) {
-            return;
-        }
-        ItemStack crystal = NewOrderStorage.createCrystal(victim);
-        if (!crystal.isEmpty()) {
-            crystal.setDamageValue(crystal.getMaxDamage() - 1);
-        }
-        ServerPlayer owner = ownerPlayer(victim, NewOrderStorage.ownerOf(victim));
-        if (owner != null && !crystal.isEmpty()) {
-            if (!owner.getInventory().add(crystal)) {
-                owner.drop(crystal, false);
-            }
-            NewOrderStorage.clearActive(owner, victim.getUUID());
-            NewOrderStorage.clearMark(owner);
-        }
-        ConversionGuard.runBypassed(victim::discard);
-    }
-
-    @SubscribeEvent
-    public static void onSummonKill(LivingDeathEvent event) {
-        LivingEntity victim = event.getEntity();
-        if (victim.level().isClientSide || victim instanceof Player) {
-            return;
-        }
-        Entity killer = event.getSource().getEntity();
-        if (!NewOrderStorage.isSummon(killer) || NewOrderStorage.isTemporary(killer)) {
-            return;
-        }
-        ServerPlayer owner = ownerPlayer(killer, NewOrderStorage.ownerOf(killer));
-        if (owner == null) {
-            return;
-        }
-        ItemStack crystal = NewOrderStorage.createCrystal(victim);
-        if (crystal.isEmpty()) {
-            return;
-        }
-        NewOrderStorage.addSpecialRecord(NewOrderStorage.findNewOrderStack(owner),
-                crystal.getTag().getCompound(NewOrderStorage.TAG_ENTITY));
-        dropCrystalAt(owner, crystal, victim.position());
-    }
-
-    private static void dropCrystalAt(ServerPlayer owner, ItemStack crystal, Vec3 pos) {
-        if (!(owner.level() instanceof ServerLevel level)) {
-            return;
-        }
-        ItemEntity drop = new ItemEntity(level, pos.x, pos.y + 0.5D, pos.z, crystal);
-        drop.getPersistentData().putBoolean(NewOrderStorage.TAG_FLOATING, true);
-        drop.setDefaultPickUpDelay();
-        level.addFreshEntity(drop);
-    }
-
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent event) {
         if (NewOrderStorage.isTemporary(event.getEntity())) {
@@ -350,12 +289,10 @@ public final class NewOrderEvents {
                 || !event.getItemStack().isEmpty()
                 || !(event.getTarget() instanceof LivingEntity target)
                 || target instanceof Player
+                || !target.hasEffect(ModEffects.ORDER_MARK.get())
                 || NewOrderStorage.isExcluded(target.getType())
                 || !NewOrderStorage.isArchivable(target)
                 || Pets.isPet(target)) {
-            return;
-        }
-        if (!NewOrderStorage.isSummon(target)) {
             return;
         }
         event.setCanceled(true);

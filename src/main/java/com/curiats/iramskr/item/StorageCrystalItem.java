@@ -87,8 +87,6 @@ public class StorageCrystalItem extends Item {
                     stack.getMaxDamage() - stack.getDamageValue(), stack.getMaxDamage())
                     .withStyle(ChatFormatting.RED));
         }
-        tooltip.add(Component.translatable("tooltip.iramskr.storage_crystal.special")
-                .withStyle(ChatFormatting.DARK_GRAY));
     }
 
     @Override

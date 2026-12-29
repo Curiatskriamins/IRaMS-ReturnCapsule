@@ -6,12 +6,19 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.curiats.iramskr.Config;
 import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.compat.BossBars;
+import com.curiats.iramskr.compat.CuriosBridge;
+import com.curiats.iramskr.compat.PlayerEquipment;
 import com.curiats.iramskr.entity.humanoid.NeutralHumanoid;
 import com.curiats.iramskr.guard.damage.PlayerEquipmentDamage;
+import com.curiats.iramskr.guard.health.DirectHealthWriteGuard;
+import com.curiats.iramskr.mixin.LivingEntityHealthAccessor;
 import com.curiats.iramskr.registry.ModEffects;
 import com.curiats.iramskr.registry.ModItems;
+import com.curiats.iramskr.util.NewOrderStorage;
+import com.curiats.iramskr.util.Pets;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,13 +34,17 @@ import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -43,8 +54,6 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = IramskrMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class InhibitorRemains {
-    private static final double TRIGGER_CHANCE = 0.10D;
-
     private static final double PROJECTILE_SCAN_RADIUS = 32.0D;
 
     private static final int OVERFLOW_WINDOW = 100;
@@ -55,11 +64,23 @@ public final class InhibitorRemains {
 
     private static final int REGEN_DURATION = 200;
 
-    private static final int SUPPRESS_DURATION = 200;
-
     private static final int SLOWNESS_FALLBACK_AMPLIFIER = 2;
 
     private static final Map<UUID, Long> CURIO_TICK = new ConcurrentHashMap<>();
+
+    private static final Map<UUID, Long> DEATH_GUARD_UNTIL = new ConcurrentHashMap<>();
+
+    private static final Map<UUID, Long> DAMAGE_SECOND = new ConcurrentHashMap<>();
+
+    private static final Map<UUID, Float> DAMAGE_TAKEN = new ConcurrentHashMap<>();
+
+    private static final float SINGLE_HIT_CAP_FRACTION = 0.35F;
+
+    private static final float STIGMATA_HIT_CAP_FRACTION = 0.25F;
+
+    private static final long DEATH_GUARD_TICKS = 60L;
+
+    private static final float DAMAGE_PER_SECOND_FRACTION = 0.50F;
 
     private static final Map<UUID, Map<UUID, Overflow>> OVERFLOW = new HashMap<>();
 
@@ -80,6 +101,95 @@ public final class InhibitorRemains {
         CURIO_TICK.put(player.getUUID(), player.level().getGameTime());
     }
 
+    public static boolean isEquippedInCurio(Player player) {
+        return player != null
+                && !CuriosBridge.findEquipped(player, ModItems.INHIBITOR_REMAINS.get()).isEmpty();
+    }
+
+    public static float capSingleHit(ServerPlayer player, float amount) {
+        if (amount <= 0.0F || !Float.isFinite(amount) || !isEquippedInCurio(player)) {
+            return amount;
+        }
+        float maxHealth = player.getMaxHealth();
+        if (!Float.isFinite(maxHealth) || maxHealth <= 0.0F) {
+            return amount;
+        }
+        return Math.min(amount, maxHealth * SINGLE_HIT_CAP_FRACTION);
+    }
+
+    public static float capStigmataHit(ServerPlayer player, float amount) {
+        if (amount <= 0.0F || !Float.isFinite(amount) || !isEquippedInCurio(player)) {
+            return amount;
+        }
+        float maxHealth = player.getMaxHealth();
+        if (!Float.isFinite(maxHealth) || maxHealth <= 0.0F) {
+            return amount;
+        }
+        return Math.min(amount, maxHealth * STIGMATA_HIT_CAP_FRACTION);
+    }
+
+    public static float applyPerSecondCap(ServerPlayer player, float amount) {
+        if (amount <= 0.0F || !Float.isFinite(amount) || !isEquippedInCurio(player)) {
+            return amount;
+        }
+        float maxHealth = player.getMaxHealth();
+        if (!Float.isFinite(maxHealth) || maxHealth <= 0.0F) {
+            return amount;
+        }
+        UUID id = player.getUUID();
+        long second = player.level().getGameTime() / 20L;
+        Long known = DAMAGE_SECOND.get(id);
+        float spent = known != null && known == second
+                ? DAMAGE_TAKEN.getOrDefault(id, 0.0F) : 0.0F;
+        float allowed = Math.max(0.0F, maxHealth * DAMAGE_PER_SECOND_FRACTION - spent);
+        float result = Math.min(amount, allowed);
+        DAMAGE_SECOND.put(id, second);
+        DAMAGE_TAKEN.put(id, spent + result);
+        return result;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onFinalDamage(LivingDamageEvent event) {
+        if (event.isCanceled() || event.getEntity().level().isClientSide
+                || !(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        boolean handledBySet = Config.EQUIPMENT_SET_ENABLED.get()
+                && PlayerEquipment.wearingFullSet(player);
+        if (handledBySet || StigmataEvents.wearing(player)) {
+            return;
+        }
+        float amount = capSingleHit(player, event.getAmount());
+        event.setAmount(applyPerSecondCap(player, amount));
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onLethal(LivingDeathEvent event) {
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (!isEquippedInCurio(player)) {
+            return;
+        }
+        long now = player.level().getGameTime();
+        Long until = DEATH_GUARD_UNTIL.get(player.getUUID());
+        if (until == null || now >= until) {
+            DEATH_GUARD_UNTIL.put(player.getUUID(), now + DEATH_GUARD_TICKS);
+        }
+        event.setCanceled(true);
+        restoreFullHealth(player);
+    }
+
+    private static void restoreFullHealth(ServerPlayer player) {
+        DirectHealthWriteGuard.enter();
+        try {
+            player.getEntityData().set(LivingEntityHealthAccessor.iramskr$healthData(),
+                    player.getMaxHealth());
+        } finally {
+            DirectHealthWriteGuard.exit();
+        }
+    }
+
     public static boolean isActive(Player player) {
         Long curio = CURIO_TICK.get(player.getUUID());
         long now = player.level().getGameTime();
@@ -97,43 +207,6 @@ public final class InhibitorRemains {
             }
         }
         return false;
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onDamageTaken(LivingDamageEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)
-                || (event.isCancelable() && event.isCanceled())) {
-            return;
-        }
-        if (!isActive(player) || event.getAmount() <= 0.0F) {
-            return;
-        }
-        Entity source = event.getSource().getEntity();
-        if (!(source instanceof LivingEntity attacker) || attacker instanceof Player || attacker == player) {
-            return;
-        }
-        if (player.getRandom().nextDouble() >= TRIGGER_CHANCE) {
-            return;
-        }
-        suppress(player, attacker, event.getAmount());
-    }
-
-    private static void suppress(ServerPlayer player, LivingEntity attacker, float damage) {
-        float maxHealth = Math.max(1.0F, player.getMaxHealth());
-        int weaknessLevel = (int) Math.ceil(damage * 5.0F / maxHealth);
-        attacker.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, SUPPRESS_DURATION,
-                Math.max(0, weaknessLevel - 1), false, false, false));
-
-        double playerSpeed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
-        if (playerSpeed <= 1.0E-4D) {
-            playerSpeed = 0.1D;
-        }
-        double attackerSpeed = attacker.getAttributeValue(Attributes.MOVEMENT_SPEED);
-        int slowLevel = Math.max(1, (int) Math.floor((attackerSpeed / playerSpeed) / 2.0D));
-        attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SUPPRESS_DURATION,
-                Math.max(0, slowLevel - 1), false, false, false));
-
-        applyFreeze(attacker, Math.min(100, 20 + (int) (damage * 2.0F)));
     }
 
     public static boolean isFrozen(Mob mob) {
@@ -175,6 +248,9 @@ public final class InhibitorRemains {
         if (!isActive(player)) {
             clearPlayer(player);
             return;
+        }
+        if (player.tickCount % 20 == 0) {
+            applySuppressionAura(player);
         }
         Map<UUID, Overflow> map = OVERFLOW.get(player.getUUID());
         if (map == null || map.isEmpty()) {
@@ -234,6 +310,33 @@ public final class InhibitorRemains {
         }
     }
 
+    private static void applySuppressionAura(ServerPlayer player) {
+        double centerY = player.getY() + player.getBbHeight() * 0.5D;
+        AABB area = new AABB(player.getX() - 4.0D, centerY - 2.0D, player.getZ() - 4.0D,
+                player.getX() + 4.0D, centerY + 2.0D, player.getZ() + 4.0D);
+        for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, area)) {
+            if (target == player || target.isDeadOrDying() || target instanceof Player
+                    || Pets.isPet(target) || NewOrderStorage.isSummon(target)
+                    || !(target instanceof Enemy
+                    || target.getType().getCategory() == MobCategory.MONSTER)) {
+                continue;
+            }
+            AttributeInstance attackAttribute = target.getAttribute(Attributes.ATTACK_DAMAGE);
+            AttributeInstance speedAttribute = target.getAttribute(Attributes.ATTACK_SPEED);
+            double attack = attackAttribute == null ? 0.0D : attackAttribute.getValue();
+            double speed = speedAttribute == null ? 0.0D : speedAttribute.getValue();
+            double score = (attack + target.getMaxHealth()) * 0.04D * speed;
+            if (!Double.isFinite(score) || score <= 0.0D) {
+                continue;
+            }
+            int amplifier = Math.min(19, Math.max(0, (int) Math.ceil(score / 10.0D) - 1));
+            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, amplifier,
+                    false, true, true));
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, amplifier,
+                    false, true, true));
+        }
+    }
+
     public static int regenerationLevel(float points) {
         int level = 0;
         while (5.0D * (level + 1) * (level + 4) <= points) {
@@ -264,6 +367,8 @@ public final class InhibitorRemains {
     private static void clearPlayer(ServerPlayer player) {
         OVERFLOW.remove(player.getUUID());
         releaseRegeneration(player);
+        DAMAGE_SECOND.remove(player.getUUID());
+        DAMAGE_TAKEN.remove(player.getUUID());
     }
 
     @SubscribeEvent
@@ -272,6 +377,9 @@ public final class InhibitorRemains {
         CURIO_TICK.remove(id);
         OVERFLOW.remove(id);
         APPLIED_REGEN.remove(id);
+        DEATH_GUARD_UNTIL.remove(id);
+        DAMAGE_SECOND.remove(id);
+        DAMAGE_TAKEN.remove(id);
     }
 
     private static void freeze(LivingEntity attacker, int ticks) {

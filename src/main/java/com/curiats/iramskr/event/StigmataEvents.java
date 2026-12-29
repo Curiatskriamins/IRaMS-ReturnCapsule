@@ -9,10 +9,13 @@ import com.curiats.iramskr.compat.PlayerEquipment;
 import com.curiats.iramskr.network.ModNetwork;
 import com.curiats.iramskr.registry.ModEffects;
 import com.curiats.iramskr.registry.ModItems;
+import com.curiats.iramskr.util.TrueDamage;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -48,6 +51,14 @@ public final class StigmataEvents {
 
     private static final int CURSE_THRESHOLD = 1000;
 
+    public static final int MAX_HATRED = 100_000;
+
+    private static final double MAX_STORED = MAX_HATRED * 10.0D;
+
+    private static final String TAG_DOWNED_PENDING_HATRED = "iramskr_downed_pending_hatred";
+
+    private static final String TAG_DOWNED_PENDING_STORED = "iramskr_downed_pending_stored";
+
     private static volatile int clientHatred;
 
     public static int hatred(Player player) {
@@ -64,6 +75,92 @@ public final class StigmataEvents {
 
     public static boolean wearing(Player player) {
         return player != null && !CuriosBridge.findEquipped(player, ModItems.STIGMATA_VISCERANATHE.get()).isEmpty();
+    }
+
+    public static int pursuitDurationTicks(Player player) {
+        int base = ModEffects.PURSUIT_DURATION_TICKS;
+        if (!wearing(player)) {
+            return base;
+        }
+        int current = hatred(player);
+        if (current < 100) {
+            return base;
+        }
+        double extra = current * 0.05D * base;
+        if (!Double.isFinite(extra) || extra <= 0.0D) {
+            return base;
+        }
+        long total = base + Math.min(Integer.MAX_VALUE - base, (long) Math.floor(extra));
+        return (int) Math.min(Integer.MAX_VALUE, total);
+    }
+
+    public static int addHatred(ServerPlayer player, int amount) {
+        if (amount <= 0) {
+            return hatred(player);
+        }
+        CompoundTag data = player.getPersistentData();
+        int current = hatred(player);
+        int next = (int) Math.min(MAX_HATRED, (long) current + amount);
+        if (next == current) {
+            return current;
+        }
+        data.putInt(TAG_HATRED, next);
+        data.putDouble(TAG_STORED, Math.min(MAX_STORED,
+                Math.max(data.getDouble(TAG_STORED), next * 10.0D)));
+        sync(player);
+        return next;
+    }
+
+    public static void onDownedMelee(ServerPlayer player, float amount) {
+        if (amount <= 0.0F || !Float.isFinite(amount)) {
+            return;
+        }
+        CompoundTag data = player.getPersistentData();
+        if (hatred(player) >= 100) {
+            double converted = Math.min(MAX_HATRED, Math.floor(amount * 3.0D));
+            if (converted > 0.0D) {
+                long pending = data.getLong(TAG_DOWNED_PENDING_HATRED);
+                data.putLong(TAG_DOWNED_PENDING_HATRED,
+                        Math.min(MAX_HATRED, pending + (long) converted));
+            }
+        } else {
+            double pending = data.getDouble(TAG_DOWNED_PENDING_STORED)
+                    + Math.min(MAX_STORED, amount * 0.5D);
+            if (Double.isFinite(pending) && pending > 0.0D) {
+                data.putDouble(TAG_DOWNED_PENDING_STORED, Math.min(MAX_STORED, pending));
+            }
+        }
+    }
+
+    public static void applyDeferredDownedHatred(ServerPlayer player) {
+        CompoundTag data = player.getPersistentData();
+        long pendingHatred = Math.max(0L, data.getLong(TAG_DOWNED_PENDING_HATRED));
+        double pendingStored = data.getDouble(TAG_DOWNED_PENDING_STORED);
+        if (!Double.isFinite(pendingStored) || pendingStored < 0.0D) {
+            pendingStored = 0.0D;
+        }
+        data.remove(TAG_DOWNED_PENDING_HATRED);
+        data.remove(TAG_DOWNED_PENDING_STORED);
+        if (pendingHatred <= 0L && pendingStored <= 0.0D) {
+            return;
+        }
+        int oldHatred = hatred(player);
+        double stored = Math.min(MAX_STORED,
+                Math.max(0.0D, data.getDouble(TAG_STORED)) + pendingStored);
+        int next = Math.max(oldHatred, hatredFromStored(stored));
+        if (pendingHatred > 0L) {
+            next = (int) Math.min(MAX_HATRED, (long) next + Math.min(pendingHatred, MAX_HATRED));
+        }
+        data.putDouble(TAG_STORED, Math.min(MAX_STORED,
+                Math.max(stored, next * 10.0D)));
+        data.putInt(TAG_HATRED, next);
+        sync(player);
+    }
+
+    public static void discardDeferredDownedHatred(ServerPlayer player) {
+        CompoundTag data = player.getPersistentData();
+        data.remove(TAG_DOWNED_PENDING_HATRED);
+        data.remove(TAG_DOWNED_PENDING_STORED);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -103,7 +200,8 @@ public final class StigmataEvents {
         }
         LivingEntity target = event.getEntity();
         if (target instanceof ServerPlayer player && !equipmentHandles(player)) {
-            event.setAmount(amplifyFinalDamage(player, event));
+            float amount = amplifyFinalDamage(player, event);
+            event.setAmount(InhibitorRemains.applyPerSecondCap(player, amount));
         }
         Entity source = event.getSource().getEntity();
         if (source instanceof ServerPlayer player && source != target && wearing(player)) {
@@ -113,14 +211,16 @@ public final class StigmataEvents {
 
     public static float amplifyFinalDamage(ServerPlayer player, LivingDamageEvent event) {
         float original = event.getAmount();
-        if (!wearing(player) || original <= 0.0F || player.isDeadOrDying()) {
+        if (!wearing(player) || original <= 0.0F || !Float.isFinite(original)
+                || player.isDeadOrDying() || excludedFromHatred(event.getSource())) {
             return original;
         }
         int oldHatred = hatred(player);
-        float scaled = (float) (original * (1.0D + Math.floorDiv(oldHatred, 100)));
+        float scaled = (float) Math.min(Float.MAX_VALUE,
+                original * (1.0D + Math.floorDiv(oldHatred, 100)));
         CompoundTag data = player.getPersistentData();
-        double stored = data.getDouble(TAG_STORED) + original * 0.5D;
-        int nextHatred = Math.max(oldHatred, (int) Math.floor(stored / 10.0D));
+        double stored = Math.min(MAX_STORED, data.getDouble(TAG_STORED) + original * 0.5D);
+        int nextHatred = Math.max(oldHatred, hatredFromStored(stored));
         data.putDouble(TAG_STORED, stored);
         data.putInt(TAG_HATRED, nextHatred);
         if (nextHatred != oldHatred) {
@@ -134,10 +234,38 @@ public final class StigmataEvents {
                 attachAttacker(player, attacker);
             }
         }
+        if (InhibitorRemains.isEquippedInCurio(player)) {
+            scaled = InhibitorRemains.capStigmataHit(player, scaled);
+            return InhibitorRemains.capSingleHit(player, scaled);
+        }
         return scaled;
     }
 
+    private static boolean excludedFromHatred(DamageSource source) {
+        return source.is(DamageTypes.GENERIC_KILL) || source.is(DamageTypes.FELL_OUT_OF_WORLD);
+    }
+
+    private static int hatredFromStored(double stored) {
+        if (!Double.isFinite(stored) || stored < 10.0D) {
+            return 0;
+        }
+        return (int) Math.min(MAX_HATRED, Math.floor(stored / 10.0D));
+    }
+
+    private static void sanitizeHatred(ServerPlayer player) {
+        CompoundTag data = player.getPersistentData();
+        int value = data.getInt(TAG_HATRED);
+        double stored = data.getDouble(TAG_STORED);
+        if (value < 0 || value > MAX_HATRED || !Double.isFinite(stored)
+                || stored < 0.0D || stored > MAX_STORED) {
+            clearState(player);
+        }
+    }
+
     private static void addAttackBonus(ServerPlayer player, LivingDamageEvent event) {
+        if (event.getSource().is(TrueDamage.STIGMATA_PURSUIT)) {
+            return;
+        }
         int hatred = hatred(player);
         if (hatred <= 0) {
             return;
@@ -239,11 +367,62 @@ public final class StigmataEvents {
     }
 
     @SubscribeEvent
+    public static void onPursuitBonusTick(LivingEvent.LivingTickEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (entity.level().isClientSide || entity instanceof Player || entity.isDeadOrDying()) {
+            return;
+        }
+        CompoundTag data = entity.getPersistentData();
+        long until = data.getLong(ModEffects.TAG_PURSUIT_UNTIL);
+        if (until <= 0L) {
+            return;
+        }
+        long now = entity.level().getGameTime();
+        if (now > until) {
+            data.remove(ModEffects.TAG_PURSUIT_UNTIL);
+            return;
+        }
+        String ownerId = data.getString(ModEffects.TAG_PURSUIT_OWNER);
+        if (ownerId.isEmpty() || !(entity.level() instanceof ServerLevel level)) {
+            return;
+        }
+        ServerPlayer owner = null;
+        try {
+            owner = level.getServer().getPlayerList().getPlayer(UUID.fromString(ownerId));
+        } catch (IllegalArgumentException exception) {
+        }
+        float damage = ModEffects.PURSUIT_TICK_DAMAGE;
+        if (owner != null && wearing(owner)) {
+            int ownerHatred = hatred(owner);
+            if (ownerHatred >= 100) {
+                double bonus = ownerHatred * 0.7D * ModEffects.PURSUIT_TICK_DAMAGE;
+                if (Double.isFinite(bonus) && bonus > 0.0D) {
+                    damage = (float) Math.min(Float.MAX_VALUE, damage + bonus);
+                }
+            }
+        }
+        entity.invulnerableTime = 0;
+        float before = entity.getHealth();
+        entity.hurt(owner != null
+                ? TrueDamage.pursuit(level, owner, owner)
+                : entity.damageSources().magic(), damage);
+        if (entity.getHealth() >= before) {
+            entity.setHealth(Math.max(0.0F, before - damage));
+        }
+        int activations = data.getInt(ModEffects.TAG_PURSUIT_ACTIVATIONS);
+        int drain = Config.pursuitDrainPerTick();
+        if (activations >= Config.pursuitDrainAfter() && drain > 0) {
+            ModEffects.drainPursuitMaxHealth(entity, drain);
+        }
+    }
+
+    @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide
                 || !(event.player instanceof ServerPlayer player)) {
             return;
         }
+        sanitizeHatred(player);
         if (player.isSleeping()) {
             clearState(player);
             return;
@@ -275,6 +454,7 @@ public final class StigmataEvents {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            sanitizeHatred(player);
             sync(player);
         }
     }
@@ -282,6 +462,7 @@ public final class StigmataEvents {
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            sanitizeHatred(player);
             sync(player);
         }
     }
@@ -338,6 +519,8 @@ public final class StigmataEvents {
         }
         data.remove(TAG_STORED);
         data.remove(TAG_HATRED);
+        data.remove(TAG_DOWNED_PENDING_HATRED);
+        data.remove(TAG_DOWNED_PENDING_STORED);
         endCurseFor(player);
         sync(player);
     }

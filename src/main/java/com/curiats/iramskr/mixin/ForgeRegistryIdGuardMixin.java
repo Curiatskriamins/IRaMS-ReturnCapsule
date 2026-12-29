@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(ForgeRegistry.class)
 public class ForgeRegistryIdGuardMixin {
     @Redirect(
-            method = "add",
+            method = "add(ILnet/minecraft/resources/ResourceLocation;Ljava/lang/Object;Ljava/lang/String;)I",
             at = @At(value = "INVOKE", target = "Ljava/util/BitSet;nextClearBit(I)I"),
             remap = false,
             require = 0)
@@ -19,7 +19,7 @@ public class ForgeRegistryIdGuardMixin {
     }
 
     @Redirect(
-            method = "add",
+            method = "add(ILnet/minecraft/resources/ResourceLocation;Ljava/lang/Object;Ljava/lang/String;)I",
             at = @At(value = "INVOKE", target = "Ljava/util/BitSet;set(I)V"),
             remap = false,
             require = 0)

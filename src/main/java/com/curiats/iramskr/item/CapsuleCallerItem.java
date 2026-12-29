@@ -5,10 +5,10 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 import com.curiats.iramskr.block.CapsuleStructure;
-import com.curiats.iramskr.client.ClientTooltip;
 import com.curiats.iramskr.entity.SupplyCapsuleEntity;
 import com.curiats.iramskr.progress.SummonTier;
 import com.curiats.iramskr.progress.TierResolver;
+import com.curiats.iramskr.util.ItemTooltips;
 import com.curiats.iramskr.util.NetherStars;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.core.BlockPos;
@@ -28,8 +28,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
 
 public class CapsuleCallerItem extends Item {
     private static final String TAG_NETHER = "NetherEntered";
@@ -115,16 +113,17 @@ public class CapsuleCallerItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         CompoundTag tag = stack.getOrCreateTag();
-        Boolean shift = DistExecutor.unsafeCallWhenOn(Dist.CLIENT, () -> ClientTooltip::isShiftDown);
-        if (tag.getBoolean(TAG_TIER_THREE) && !Boolean.TRUE.equals(shift)) {
-            tooltip.add(Component.translatable("item.iramskr.capsule_caller.tooltip.shift"));
-            return;
-        }
-        if (tag.getBoolean(TAG_NETHER)) {
-            tooltip.add(Component.translatable("item.iramskr.capsule_caller.tooltip.progress"));
-        }
-        if (tag.getBoolean(TAG_STAR)) {
-            tooltip.add(Component.translatable("item.iramskr.capsule_caller.tooltip.beacon"));
+        boolean progress = tag.getBoolean(TAG_NETHER);
+        boolean beacon = tag.getBoolean(TAG_STAR);
+        if (ItemTooltips.isShiftDown()) {
+            if (progress) {
+                tooltip.add(Component.translatable("item.iramskr.capsule_caller.tooltip.progress"));
+            }
+            if (beacon) {
+                tooltip.add(Component.translatable("item.iramskr.capsule_caller.tooltip.beacon"));
+            }
+        } else if (progress || beacon) {
+            tooltip.add(Component.translatable(ItemTooltips.SHIFT_HINT));
         }
     }
 

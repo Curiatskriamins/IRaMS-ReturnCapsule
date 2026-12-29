@@ -2,8 +2,8 @@ package com.curiats.iramskr.item;
 
 import java.util.List;
 
-import com.curiats.iramskr.client.ClientTooltip;
 import com.curiats.iramskr.event.StigmataEvents;
+import com.curiats.iramskr.util.ItemTooltips;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -24,17 +24,17 @@ public class StigmataVisceranatheItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.iramskr.stigmata_visceranathe.0")
-                .withStyle(style -> style.withColor(TOOLTIP_COLOR)));
-        tooltip.add(Component.translatable("tooltip.iramskr.stigmata_visceranathe.1")
-                .withStyle(ChatFormatting.DARK_RED));
-        Boolean shift = DistExecutor.unsafeCallWhenOn(Dist.CLIENT, () -> ClientTooltip::isShiftDown);
-        if (Boolean.TRUE.equals(shift)) {
+        if (ItemTooltips.isShiftDown()) {
             Integer hatred = DistExecutor.unsafeCallWhenOn(Dist.CLIENT, () -> StigmataEvents::clientHatred);
             tooltip.add(Component.translatable("tooltip.iramskr.stigmata_visceranathe.hatred",
                     hatred == null ? 0 : hatred).withStyle(style -> style.withColor(TOOLTIP_COLOR)));
         } else {
-            tooltip.add(Component.translatable("tooltip.iramskr.stigmata_visceranathe.shift")
+            tooltip.add(Component.translatable("tooltip.iramskr.stigmata_visceranathe.0")
+                    .withStyle(style -> style.withColor(TOOLTIP_COLOR)));
+            tooltip.add(Component.translatable("tooltip.iramskr.stigmata_visceranathe.1")
+                    .withStyle(ChatFormatting.DARK_RED));
+            tooltip.add(Component.empty());
+            tooltip.add(Component.translatable(ItemTooltips.SHIFT_HINT)
                     .withStyle(ChatFormatting.DARK_GRAY));
         }
     }

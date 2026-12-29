@@ -27,28 +27,10 @@ public class NewOrderGuiWithdrawMixin {
             return;
         }
         ItemStack stack = menu.getSlot(slotId).getItem();
-        if (stack.is(ModItems.POLYCRYSTALLINE_MATRIX_CORE.get())) {
-            CompoundTag record = NewOrderStorage.takeLastRecord(server);
-            if (record == null) {
-                return;
-            }
-            ItemStack crystal = NewOrderStorage.crystalFromRecord(record);
-            if (crystal.isEmpty()) {
-                return;
-            }
-            if (!server.getInventory().add(crystal)) {
-                server.drop(crystal, false);
-            }
-            server.displayClientMessage(
-                    Component.translatable("message.iramskr.new_order.withdrawn"), true);
-            menu.broadcastChanges();
-            ci.cancel();
-            return;
-        }
         if (!stack.is(ModItems.NEW_ORDER.get())) {
             return;
         }
-        CompoundTag record = NewOrderStorage.specialRecord(stack);
+        CompoundTag record = NewOrderStorage.takeLastArchiveRecord(stack);
         if (record == null) {
             return;
         }
@@ -56,7 +38,6 @@ public class NewOrderGuiWithdrawMixin {
         if (crystal.isEmpty()) {
             return;
         }
-        NewOrderStorage.clearSpecialRecord(stack);
         if (!server.getInventory().add(crystal)) {
             server.drop(crystal, false);
         }

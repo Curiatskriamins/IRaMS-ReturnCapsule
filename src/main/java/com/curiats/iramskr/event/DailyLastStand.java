@@ -9,9 +9,6 @@ import com.curiats.iramskr.guard.health.DirectHealthWriteGuard;
 import com.curiats.iramskr.mixin.LivingEntityHealthAccessor;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraftforge.event.TickEvent;
@@ -60,10 +57,8 @@ public final class DailyLastStand {
     }
 
     private static void sendSecond(ServerPlayer player, int seconds) {
-        player.connection.send(new ClientboundSetTitlesAnimationPacket(0, 25, 5));
-        player.connection.send(new ClientboundSetTitleTextPacket(Component.empty()));
-        player.connection.send(new ClientboundSetSubtitleTextPacket(
-                Component.literal(seconds + "s").withStyle(ChatFormatting.RED)));
+        player.displayClientMessage(
+                Component.literal(seconds + "s").withStyle(ChatFormatting.RED), true);
     }
 
     public static boolean isActive(ServerPlayer player) {

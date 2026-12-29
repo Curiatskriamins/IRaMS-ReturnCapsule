@@ -14,6 +14,12 @@ public final class ModParticles {
     public static final RegistryObject<SimpleParticleType> SPIKE =
             PARTICLES.register("spike", () -> new SimpleParticleType(false));
 
+    public static final RegistryObject<SimpleParticleType> STIGMATA_TOTEM_BURST =
+            PARTICLES.register("stigmata_totem_burst", () -> new SimpleParticleType(false));
+
+    public static final RegistryObject<SimpleParticleType> STIGMATA_TOTEM_LOOP =
+            PARTICLES.register("stigmata_totem_loop", () -> new SimpleParticleType(false));
+
     private ModParticles() {
     }
 }

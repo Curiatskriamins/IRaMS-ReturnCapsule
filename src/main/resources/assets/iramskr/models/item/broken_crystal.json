@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "iramskr:item/broken_crystal",
+    "layer1": "iramskr:item/broken_crystal_glow"
+  }
+}

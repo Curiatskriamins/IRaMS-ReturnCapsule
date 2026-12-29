@@ -2,9 +2,9 @@ package com.curiats.iramskr.item;
 
 import java.util.List;
 
-import com.curiats.iramskr.client.ClientTooltip;
 import com.curiats.iramskr.registry.ModEffects;
 import com.curiats.iramskr.registry.ModItems;
+import com.curiats.iramskr.util.ItemTooltips;
 import com.curiats.iramskr.util.NewOrderControl;
 import com.curiats.iramskr.util.NewOrderStorage;
 import com.curiats.iramskr.util.Pets;
@@ -18,10 +18,7 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickAction;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -30,8 +27,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
 import org.jetbrains.annotations.Nullable;
 
 public class NewOrderItem extends Item {
@@ -41,19 +36,12 @@ public class NewOrderItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        Boolean shift = DistExecutor.unsafeCallWhenOn(Dist.CLIENT, () -> ClientTooltip::isShiftDown);
-        if (Boolean.TRUE.equals(shift)) {
+        if (ItemTooltips.isShiftDown()) {
             tooltip.add(Component.translatable("tooltip.iramskr.new_order.ability.0")
                     .withStyle(ChatFormatting.WHITE));
             tooltip.add(Component.translatable("tooltip.iramskr.new_order.ability.1")
                     .withStyle(ChatFormatting.WHITE));
             tooltip.add(Component.translatable("tooltip.iramskr.new_order.ability.2")
-                    .withStyle(ChatFormatting.WHITE));
-            tooltip.add(Component.translatable("tooltip.iramskr.new_order.ability.3")
-                    .withStyle(ChatFormatting.WHITE));
-            tooltip.add(Component.translatable("tooltip.iramskr.new_order.ability.4")
-                    .withStyle(ChatFormatting.WHITE));
-            tooltip.add(Component.translatable("tooltip.iramskr.new_order.ability.5")
                     .withStyle(ChatFormatting.WHITE));
         } else {
             tooltip.add(Component.translatable("tooltip.iramskr.new_order.0")
@@ -61,13 +49,14 @@ public class NewOrderItem extends Item {
             tooltip.add(Component.translatable("tooltip.iramskr.new_order.1")
                     .withStyle(ChatFormatting.WHITE));
             tooltip.add(Component.empty());
-            tooltip.add(Component.translatable("tooltip.iramskr.new_order.shift")
+            tooltip.add(Component.translatable(ItemTooltips.SHIFT_HINT)
                     .withStyle(ChatFormatting.WHITE));
         }
-        Component specialName = NewOrderStorage.recordDisplayName(NewOrderStorage.specialRecord(stack));
-        if (specialName != null) {
+        int archiveCount = NewOrderStorage.archiveCount(stack);
+        if (archiveCount > 0) {
             tooltip.add(Component.empty());
-            tooltip.add(Component.translatable("tooltip.iramskr.new_order.special", specialName)
+            tooltip.add(Component.translatable("tooltip.iramskr.new_order.archive",
+                    archiveCount, NewOrderStorage.archiveDisplayNames(stack))
                     .withStyle(ChatFormatting.AQUA));
         }
     }
@@ -92,7 +81,7 @@ public class NewOrderItem extends Item {
             }
             return InteractionResultHolder.success(held);
         }
-        if (server.isShiftKeyDown() || NewOrderStorage.specialRecord(held) != null) {
+        if (server.isShiftKeyDown()) {
             return summonArchive(server, held, position)
                     ? InteractionResultHolder.success(held)
                     : InteractionResultHolder.fail(held);
@@ -134,38 +123,6 @@ public class NewOrderItem extends Item {
             return InteractionResult.FAIL;
         }
         return InteractionResult.PASS;
-    }
-
-    @Override
-    public boolean overrideOtherStackedOnMe(ItemStack stack, ItemStack carried, Slot slot,
-                                            ClickAction action, Player player,
-                                            SlotAccess access) {
-        if (action != ClickAction.SECONDARY || carried.isEmpty()
-                || !carried.is(ModItems.STORAGE_CRYSTAL.get())) {
-            return false;
-        }
-        if (!(player instanceof ServerPlayer server)) {
-            return true;
-        }
-        if (!NewOrderStorage.canUse(carried)) {
-            server.displayClientMessage(
-                    Component.translatable("message.iramskr.crystal_damaged"), true);
-            return true;
-        }
-        if (!NewOrderStorage.hasStored(carried)) {
-            server.displayClientMessage(
-                    Component.translatable("message.iramskr.new_order.failed"), true);
-            return true;
-        }
-        if (!NewOrderStorage.addSpecialRecord(stack, carried.getTag().getCompound(NewOrderStorage.TAG_ENTITY))) {
-            server.displayClientMessage(
-                    Component.translatable("message.iramskr.new_order.special_full"), true);
-            return true;
-        }
-        carried.shrink(1);
-        server.displayClientMessage(
-                Component.translatable("message.iramskr.new_order.archived"), true);
-        return true;
     }
 
     private static Mob aimedControllable(ServerPlayer server) {
@@ -217,11 +174,7 @@ public class NewOrderItem extends Item {
     }
 
     private static boolean summonArchive(ServerPlayer server, ItemStack holder, Vec3 position) {
-        CompoundTag record = NewOrderStorage.specialRecord(holder);
-        boolean special = record != null;
-        if (record == null) {
-            record = NewOrderStorage.takeRandomRecord(server);
-        }
+        CompoundTag record = NewOrderStorage.randomArchiveRecord(holder);
         if (record == null) {
             server.displayClientMessage(Component.translatable("message.iramskr.new_order.empty"), true);
             return false;
@@ -231,10 +184,6 @@ public class NewOrderItem extends Item {
             server.displayClientMessage(
                     Component.translatable("message.iramskr.new_order.summon_failed"), true);
             return false;
-        }
-        if (special) {
-            NewOrderStorage.markSpecial(summoned);
-            NewOrderStorage.clearSpecialRecord(holder);
         }
         return true;
     }

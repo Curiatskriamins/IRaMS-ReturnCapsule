@@ -151,12 +151,17 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue BOOM_CHUNK_LOADING;
     public static final ForgeConfigSpec.IntValue PURSUIT_DRAIN_AFTER;
     public static final ForgeConfigSpec.IntValue PURSUIT_DRAIN_PER_TICK;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> PURSUIT_DAMAGE_BLACKLIST;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> ANCHOR_GUARD_WHITELIST;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> ANCHOR_GUARD_BOSSES;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> EQUIPMENT_BLOCKED_EFFECTS;
     public static final ForgeConfigSpec.BooleanValue ORDER_MARK_SOLID;
     public static final ForgeConfigSpec.DoubleValue ORDER_MARK_THICKNESS;
-    public static final ForgeConfigSpec.BooleanValue POLYCRYSTAL_CAMERA_LOCK;
+    public static final ForgeConfigSpec.DoubleValue GHOST_ALPHA;
+    public static final ForgeConfigSpec.DoubleValue GHOST_MAX_DISTANCE;
+    public static final ForgeConfigSpec.BooleanValue GHOST_INCLUDE_ARMOR_STANDS;
+    public static final ForgeConfigSpec.BooleanValue GHOST_VISIBLE_TO_EVERYONE;
+    public static final ForgeConfigSpec.BooleanValue GHOST_ONLY_WITH_SHADER_PACK;
     public static final ForgeConfigSpec.IntValue ORDER_MARK_TINT;
     public static final ForgeConfigSpec.DoubleValue ORDER_MARK_ALPHA;
 
@@ -273,9 +278,21 @@ public final class Config {
         ORDER_MARK_THICKNESS = builder
                 .comment("玩家秩序烙印外壳的膨胀厚度，单位为格，16 模型单位 = 1 格；0 表示与本体同面(Shell thickness of the Order Mark overlay for players, in blocks; 0 hugs the model)")
                 .defineInRange("orderMarkThickness", 0.02D, 0.0D, 0.5D);
-        POLYCRYSTAL_CAMERA_LOCK = builder
-                .comment("聚晶核生效且潜行时拒绝相机偏移，把视角强制对齐玩家朝向；默认关闭(While the core is active and the player sneaks, refuse camera offsets and snap the view to the player's rotation; off by default)")
-                .define("polycrystalCameraLock", false);
+        GHOST_ALPHA = builder
+                .comment("聚晶核使隐身生物显现时的透明度(Opacity of ghosts shown by the Polycrystalline Matrix Core)")
+                .defineInRange("ghostAlpha", 0.15D, 0.01D, 1.0D);
+        GHOST_MAX_DISTANCE = builder
+                .comment("聚晶核幽灵显现的最大距离，单位为格(Maximum ghost render distance in blocks)")
+                .defineInRange("ghostMaxDistance", 96.0D, 1.0D, 512.0D);
+        GHOST_INCLUDE_ARMOR_STANDS = builder
+                .comment("是否让聚晶核也显现隐身盔甲架(Whether the core also reveals invisible armor stands)")
+                .define("ghostIncludeArmorStands", false);
+        GHOST_VISIBLE_TO_EVERYONE = builder
+                .comment("true = 所有玩家都能看到幽灵；false = 仅原版可见者可见(true = everyone sees ghosts; false = only where vanilla shows them)")
+                .define("ghostVisibleToEveryone", true);
+        GHOST_ONLY_WITH_SHADER_PACK = builder
+                .comment("仅在 Iris/Oculus 光影启用时显现幽灵(Only reveal ghosts while an Iris/Oculus shaderpack is active)")
+                .define("ghostOnlyWithShaderPack", false);
         ORDER_MARK_TINT = builder
                 .comment("orderMarkSolid 为 true 时玩家秩序烙印的纯色，0xRRGGBB(Solid overlay color used for players when orderMarkSolid is true, 0xRRGGBB)")
                 .defineInRange("orderMarkTint", 0x8FC7FF, 0, 0xFFFFFF);
@@ -359,9 +376,12 @@ public final class Config {
     PURSUIT_DRAIN_AFTER = builder
             .comment("第几次追击开始每 tick 扣最大生命(The pursuit activation that starts draining max health)")
             .defineInRange("pursuitDrainAfter", 3, 1, 100);
-    PURSUIT_DRAIN_PER_TICK = builder
-            .comment("追击期间每 tick 扣除的最大生命值(Max health removed per tick while pursuit is active)")
-            .defineInRange("pursuitDrainPerTick", 1, 0, 100);
+        PURSUIT_DRAIN_PER_TICK = builder
+                .comment("追击期间每 tick 扣除的最大生命值(Max health removed per tick while pursuit is active)")
+                .defineInRange("pursuitDrainPerTick", 1, 0, 100);
+        PURSUIT_DAMAGE_BLACKLIST = builder
+                .comment("玩家手动追加的恶意伤害类型黑名单，支持完整 id 或 namespace:* 通配(Extra malicious damage type ids; exact ids or namespace:* wildcards)")
+                .defineListAllowEmpty("pursuitDamageBlacklist", List.of(), entry -> entry instanceof String);
     ANCHOR_GUARD_WHITELIST = builder
             .comment("允许的位移物品，使用后短时间内不会被反制(Self displacement items that bypass the guard)")
             .defineListAllowEmpty("anchorGuardWhitelist",
