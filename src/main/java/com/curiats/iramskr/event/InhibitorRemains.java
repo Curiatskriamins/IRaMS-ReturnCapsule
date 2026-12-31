@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.curiats.iramskr.Config;
 import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.compat.BossBars;
-import com.curiats.iramskr.compat.CuriosBridge;
+import com.curiats.iramskr.compat.CurioAccess;
 import com.curiats.iramskr.compat.PlayerEquipment;
 import com.curiats.iramskr.entity.humanoid.NeutralHumanoid;
 import com.curiats.iramskr.guard.damage.PlayerEquipmentDamage;
@@ -101,13 +101,12 @@ public final class InhibitorRemains {
         CURIO_TICK.put(player.getUUID(), player.level().getGameTime());
     }
 
-    public static boolean isEquippedInCurio(Player player) {
-        return player != null
-                && !CuriosBridge.findEquipped(player, ModItems.INHIBITOR_REMAINS.get()).isEmpty();
+    public static boolean isEquipped(Player player) {
+        return CurioAccess.isEquipped(player, ModItems.INHIBITOR_REMAINS.get());
     }
 
     public static float capSingleHit(ServerPlayer player, float amount) {
-        if (amount <= 0.0F || !Float.isFinite(amount) || !isEquippedInCurio(player)) {
+        if (amount <= 0.0F || !Float.isFinite(amount) || !isEquipped(player)) {
             return amount;
         }
         float maxHealth = player.getMaxHealth();
@@ -118,7 +117,7 @@ public final class InhibitorRemains {
     }
 
     public static float capStigmataHit(ServerPlayer player, float amount) {
-        if (amount <= 0.0F || !Float.isFinite(amount) || !isEquippedInCurio(player)) {
+        if (amount <= 0.0F || !Float.isFinite(amount) || !isEquipped(player)) {
             return amount;
         }
         float maxHealth = player.getMaxHealth();
@@ -129,7 +128,7 @@ public final class InhibitorRemains {
     }
 
     public static float applyPerSecondCap(ServerPlayer player, float amount) {
-        if (amount <= 0.0F || !Float.isFinite(amount) || !isEquippedInCurio(player)) {
+        if (amount <= 0.0F || !Float.isFinite(amount) || !isEquipped(player)) {
             return amount;
         }
         float maxHealth = player.getMaxHealth();
@@ -168,7 +167,7 @@ public final class InhibitorRemains {
         if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        if (!isEquippedInCurio(player)) {
+        if (!isEquipped(player)) {
             return;
         }
         long now = player.level().getGameTime();
@@ -191,22 +190,15 @@ public final class InhibitorRemains {
     }
 
     public static boolean isActive(Player player) {
+        if (player == null) {
+            return false;
+        }
         Long curio = CURIO_TICK.get(player.getUUID());
         long now = player.level().getGameTime();
         if (curio != null && now >= curio && now - curio <= 2L) {
             return true;
         }
-        if (player.getInventory() == null) {
-            return false;
-        }
-        int size = player.getInventory().getContainerSize();
-        for (int i = 0; i < size; i++) {
-            ItemStack stack = player.getInventory().getItem(i);
-            if (stack.is(ModItems.INHIBITOR_REMAINS.get())) {
-                return true;
-            }
-        }
-        return false;
+        return CurioAccess.isCarried(player, ModItems.INHIBITOR_REMAINS.get());
     }
 
     public static boolean isFrozen(Mob mob) {

@@ -40,6 +40,7 @@
         "DownedHorizontalPhasingMixin",
         "PathFinderCycleGuardMixin",
         "guard.ChunkSectionNullStateGuardMixin",
+        "guard.ChunkInvalidBlockStateSanitizerMixin",
         "ChunkMapDuplicateUuidLogMixin",
         "guard.LivingEntityHurtContextMixin",
         "guard.ServerPlayerPacketContextMixin",
@@ -78,7 +79,8 @@
         "PhasingVisionClientMixin",
         "guard.ClientVelocityPacketContextMixin",
         "GuiGraphicsOverlayMixin",
-        "GuiEffectOverlayMixin"
+        "GuiEffectOverlayMixin",
+        "GuiHeartMixin"
     ],
     "server": []
 }

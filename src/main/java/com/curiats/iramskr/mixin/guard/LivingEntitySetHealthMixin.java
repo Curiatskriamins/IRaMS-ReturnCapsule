@@ -10,6 +10,7 @@ import com.curiats.iramskr.entity.MannedCapsuleEntity;
 import com.curiats.iramskr.entity.humanoid.NeutralHumanoid;
 import com.curiats.iramskr.event.DailyLastStand;
 import com.curiats.iramskr.event.DownedState;
+import com.curiats.iramskr.event.CounterattackDeterminationEvents;
 import com.curiats.iramskr.event.StandardLock;
 import com.curiats.iramskr.guard.anchor.AnchorGuardHealth;
 import com.curiats.iramskr.guard.damage.PlayerEquipmentDamage;
@@ -47,6 +48,16 @@ public abstract class LivingEntitySetHealthMixin {
                     && VehicleAbnormalDamageGuard.isYwzjVehicle(player.getVehicle())
                     && health < player.getHealth() - 0.0001F) {
                 VehicleAbnormalDamageGuard.onDirectHealthLoss(player);
+                HealthProtection.cancelExpected(player);
+                ci.cancel();
+                return;
+            }
+            if (health < player.getHealth() - 0.0001F
+                    && !ServerHurtContext.inside()
+                    && !PlayerEquipment.isPaying(player)
+                    && !DirectHealthWriteGuard.isAllowed()
+                    && !AnchorGuardHealth.isApplying()
+                    && CounterattackDeterminationEvents.absorbDirect(player, player.getHealth() - health)) {
                 HealthProtection.cancelExpected(player);
                 ci.cancel();
                 return;

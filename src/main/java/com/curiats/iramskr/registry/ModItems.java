@@ -4,6 +4,7 @@ import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.item.AdvancedDaggerItem;
 import com.curiats.iramskr.item.BrokenCrystalItem;
 import com.curiats.iramskr.item.CapsuleCallerItem;
+import com.curiats.iramskr.item.CounterattackDeterminationItem;
 import com.curiats.iramskr.item.FusionKernelCoreItem;
 import com.curiats.iramskr.item.GeneralSteelItem;
 import com.curiats.iramskr.item.HumanoidArmorItem;
@@ -94,6 +95,9 @@ public final class ModItems {
 
     public static final RegistryObject<Item> BROKEN_CRYSTAL = ITEMS.register("broken_crystal",
             () -> new BrokenCrystalItem(new Item.Properties()));
+
+    public static final RegistryObject<Item> COUNTERATTACK_DETERMINATION = ITEMS.register("counterattack_determination",
+            () -> new CounterattackDeterminationItem(new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<Item> NEW_ORDER = ITEMS.register("new_order",
             () -> new NewOrderItem(new Item.Properties().stacksTo(1).fireResistant()));

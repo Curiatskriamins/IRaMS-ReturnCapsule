@@ -29,7 +29,8 @@
         "MeridianClientTickGuardMixin",
         "GeckoOrderMarkRenderTypeMixin",
         "LegacyEntityRendererOrderMarkMixin",
-        "LegacyRenderContextOrderMarkMixin"
+        "LegacyRenderContextOrderMarkMixin",
+        "OverflowingBarsHeartMixin"
     ],
     "injectors": {
         "defaultRequire": 1

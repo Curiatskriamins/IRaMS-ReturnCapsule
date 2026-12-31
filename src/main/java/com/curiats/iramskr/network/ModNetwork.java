@@ -4,6 +4,7 @@ import java.util.function.Supplier;
 
 import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.client.BrokenCrystalClientEffect;
+import com.curiats.iramskr.client.CounterattackClientState;
 import com.curiats.iramskr.client.StigmataTotemAnimation;
 import com.curiats.iramskr.entity.MannedCapsuleEntity;
 import com.curiats.iramskr.entity.humanoid.HumanoidTraversal;
@@ -27,7 +28,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 
 public final class ModNetwork {
-    private static final String VERSION = "6";
+    private static final String VERSION = "7";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             IramskrMod.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -58,6 +59,9 @@ public final class ModNetwork {
         CHANNEL.registerMessage(id++, BrokenCrystalInvertMessage.class,
                 BrokenCrystalInvertMessage::encode, BrokenCrystalInvertMessage::decode,
                 BrokenCrystalInvertMessage::handle);
+        CHANNEL.registerMessage(id++, CounterattackStateMessage.class,
+                CounterattackStateMessage::encode, CounterattackStateMessage::decode,
+                CounterattackStateMessage::handle);
     }
 
     public static void sendControlInput(int entityId, float forward, float strafe, boolean jump) {
@@ -86,6 +90,10 @@ public final class ModNetwork {
 
     public static void invertBrokenCrystalTooltip(ServerPlayer player) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new BrokenCrystalInvertMessage());
+    }
+
+    public static void sendCounterattackState(ServerPlayer player, boolean active) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new CounterattackStateMessage(active));
     }
 
     public static void switchDaggerMode(int inventorySlot) {
@@ -301,6 +309,24 @@ public final class ModNetwork {
             NetworkEvent.Context context = supplier.get();
             context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
                     Dist.CLIENT, () -> BrokenCrystalClientEffect::invert));
+            context.setPacketHandled(true);
+        }
+    }
+
+    public record CounterattackStateMessage(boolean active) {
+        public static void encode(CounterattackStateMessage message, FriendlyByteBuf buffer) {
+            buffer.writeBoolean(message.active);
+        }
+
+        public static CounterattackStateMessage decode(FriendlyByteBuf buffer) {
+            return new CounterattackStateMessage(buffer.readBoolean());
+        }
+
+        public static void handle(CounterattackStateMessage message,
+                                  Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                    Dist.CLIENT, () -> () -> CounterattackClientState.setActive(message.active)));
             context.setPacketHandled(true);
         }
     }

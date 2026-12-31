@@ -31,6 +31,7 @@ public final class ModTabs {
                         output.accept(ModItems.FUSION_KERNEL.get());
                         output.accept(ModItems.STIGMATA_VISCERANATHE.get());
                         output.accept(ModItems.BROKEN_CRYSTAL.get());
+                        output.accept(ModItems.COUNTERATTACK_DETERMINATION.get());
                         output.accept(ModItems.BASE_HUMANOID_SPAWN_EGG.get());
                         output.accept(ModItems.STANDARD_ISSUE_HELMET.get());
                         output.accept(ModItems.STANDARD_ISSUE_CHESTPLATE.get());

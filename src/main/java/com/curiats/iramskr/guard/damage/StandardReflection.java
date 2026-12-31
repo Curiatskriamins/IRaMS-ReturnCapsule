@@ -3,8 +3,8 @@ package com.curiats.iramskr.guard.damage;
 import com.curiats.iramskr.Config;
 import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.compat.PlayerEquipment;
+import com.curiats.iramskr.event.CounterattackDeterminationEvents;
 import com.curiats.iramskr.util.TrueDamage;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -18,6 +18,8 @@ import net.minecraftforge.fml.common.Mod;
  * Below 30% health the set reflects part of every incoming hit back to the attacker.
  * The share grows as health drops and is capped at 95%, so the player keeps taking 5%
  * of the hit (which still goes through conversion and mitigation).
+ * This legacy set reflection only runs while Counterattack Determination is equipped;
+ * all outgoing counterattack damage is routed through that item's helper.
  *
  * The reflected hit uses the IRaMS damage type, which is registered in every bypass tag
  * (armor, resistance, invulnerability, cooldown, shield, effects, enchantments) so no
@@ -59,7 +61,13 @@ public final class StandardReflection {
         if (!Config.EQUIPMENT_SET_ENABLED.get() || !PlayerEquipment.wearingFullSet(player)) {
             return;
         }
+        if (!CounterattackDeterminationEvents.isEquipped(player)) {
+            return;
+        }
         DamageSource source = event.getSource();
+        if (CounterattackDeterminationEvents.wouldAbsorb(player, source)) {
+            return;
+        }
         if (source.is(TrueDamage.IRAMS)) {
             return;
         }
@@ -87,10 +95,6 @@ public final class StandardReflection {
         }
         float reflected = amount * share;
         event.setAmount(amount * (1.0F - share));
-        if (!(player.level() instanceof ServerLevel level)) {
-            return;
-        }
-        attacker.invulnerableTime = 0;
-        DamageBypass.apply(level, player, attacker, reflected);
+        CounterattackDeterminationEvents.dealCounterattack(player, attacker, reflected);
     }
 }

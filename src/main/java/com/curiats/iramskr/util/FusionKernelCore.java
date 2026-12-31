@@ -7,6 +7,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.curiats.iramskr.IramskrMod;
+import com.curiats.iramskr.compat.CurioAccess;
 import com.curiats.iramskr.registry.ModItems;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -24,7 +25,6 @@ import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.ModList;
 
 @Mod.EventBusSubscriber(modid = IramskrMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class FusionKernelCore {
@@ -48,13 +48,8 @@ public final class FusionKernelCore {
         if (player == null) {
             return false;
         }
-        if (!ModList.get().isLoaded("curios")) {
-            for (ItemStack stack : player.getInventory().items) {
-                if (stack.is(ModItems.FUSION_KERNEL.get())) {
-                    return true;
-                }
-            }
-            return player.getOffhandItem().is(ModItems.FUSION_KERNEL.get());
+        if (!CurioAccess.isCuriosLoaded()) {
+            return CurioAccess.isCarried(player, ModItems.FUSION_KERNEL.get());
         }
         Long tick = CURIO_TICK.get(player.getUUID());
         long now = player.level().getGameTime();

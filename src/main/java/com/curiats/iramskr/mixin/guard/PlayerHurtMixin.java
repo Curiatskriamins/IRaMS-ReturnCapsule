@@ -1,6 +1,7 @@
 package com.curiats.iramskr.mixin.guard;
 
 import com.curiats.iramskr.compat.PlayerEquipment;
+import com.curiats.iramskr.event.CounterattackDeterminationEvents;
 import com.curiats.iramskr.guard.anchor.AnchorGuardHealth;
 import com.curiats.iramskr.guard.damage.PlayerEquipmentDamage;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,8 +22,8 @@ public abstract class PlayerHurtMixin {
                 cir.setReturnValue(false);
                 return;
             }
-            if (PlayerEquipmentDamage
-                    .isLowDamageImmune(player, source, amount)) {
+            if (PlayerEquipmentDamage.isLowDamageImmune(player, source, amount)
+                    && !CounterattackDeterminationEvents.wouldAbsorb(player, source)) {
                 cir.setReturnValue(false);
                 return;
             }

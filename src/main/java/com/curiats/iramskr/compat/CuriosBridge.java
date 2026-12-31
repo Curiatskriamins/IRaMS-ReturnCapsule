@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.event.BrokenCrystalEvents;
+import com.curiats.iramskr.event.CounterattackDeterminationEvents;
 import com.curiats.iramskr.event.InhibitorRemains;
 import com.curiats.iramskr.registry.ModItems;
 import com.curiats.iramskr.util.FusionKernelCore;
@@ -39,7 +40,7 @@ public final class CuriosBridge {
             Method register = api.getMethod("registerCurio", Item.class, curioInterface);
             Item[] items = {ModItems.INHIBITOR_REMAINS.get(), ModItems.POLYCRYSTALLINE_MATRIX_CORE.get(),
                     ModItems.FUSION_KERNEL.get(), ModItems.STIGMATA_VISCERANATHE.get(),
-                    ModItems.BROKEN_CRYSTAL.get()};
+                    ModItems.BROKEN_CRYSTAL.get(), ModItems.COUNTERATTACK_DETERMINATION.get()};
             for (Item item : items) {
                 Object proxy = Proxy.newProxyInstance(curioInterface.getClassLoader(), new Class<?>[]{curioInterface},
                         new Handler(item));
@@ -146,6 +147,8 @@ public final class CuriosBridge {
                 FusionKernelCore.noteCurio(player);
             } else if (item == ModItems.STIGMATA_VISCERANATHE.get()) {
                 return;
+            } else if (item == ModItems.COUNTERATTACK_DETERMINATION.get()) {
+                CounterattackDeterminationEvents.noteCurio(player);
             } else {
                 InhibitorRemains.noteCurio(player);
             }

@@ -5,6 +5,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.curiats.iramskr.compat.CuriosBridge;
+import com.curiats.iramskr.compat.CurioAccess;
 import com.curiats.iramskr.registry.ModItems;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -46,12 +47,7 @@ public final class PolycrystallineMatrixCore {
         if (tick != null && now >= tick && now - tick <= 2L) {
             return true;
         }
-        for (ItemStack stack : player.getInventory().items) {
-            if (stack.is(ModItems.POLYCRYSTALLINE_MATRIX_CORE.get())) {
-                return true;
-            }
-        }
-        return player.getOffhandItem().is(ModItems.POLYCRYSTALLINE_MATRIX_CORE.get());
+        return CurioAccess.isCarried(player, ModItems.POLYCRYSTALLINE_MATRIX_CORE.get());
     }
 
     private PolycrystallineMatrixCore() {

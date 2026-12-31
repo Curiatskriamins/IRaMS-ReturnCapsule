@@ -5,6 +5,7 @@ import java.util.UUID;
 import com.curiats.iramskr.Config;
 import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.compat.CuriosBridge;
+import com.curiats.iramskr.compat.CurioAccess;
 import com.curiats.iramskr.compat.PlayerEquipment;
 import com.curiats.iramskr.network.ModNetwork;
 import com.curiats.iramskr.registry.ModEffects;
@@ -74,7 +75,7 @@ public final class StigmataEvents {
     }
 
     public static boolean wearing(Player player) {
-        return player != null && !CuriosBridge.findEquipped(player, ModItems.STIGMATA_VISCERANATHE.get()).isEmpty();
+        return CurioAccess.isEquipped(player, ModItems.STIGMATA_VISCERANATHE.get());
     }
 
     public static int pursuitDurationTicks(Player player) {
@@ -234,7 +235,7 @@ public final class StigmataEvents {
                 attachAttacker(player, attacker);
             }
         }
-        if (InhibitorRemains.isEquippedInCurio(player)) {
+        if (InhibitorRemains.isEquipped(player)) {
             scaled = InhibitorRemains.capStigmataHit(player, scaled);
             return InhibitorRemains.capSingleHit(player, scaled);
         }

@@ -10,18 +10,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import com.curiats.iramskr.Config;
 import com.curiats.iramskr.IramskrMod;
 import com.curiats.iramskr.compat.BossBars;
-import com.curiats.iramskr.event.InhibitorRemains;
+import com.curiats.iramskr.event.CounterattackDeterminationEvents;
 import com.curiats.iramskr.guard.context.TickingContext;
 import com.curiats.iramskr.item.StandardStorageAnchorItem;
 import com.curiats.iramskr.registry.ModEffects;
 import com.curiats.iramskr.registry.ModItems;
 import com.curiats.iramskr.util.Pets;
-import com.curiats.iramskr.util.TrueDamage;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -181,8 +179,8 @@ public final class ForcedDisplacementGuard {
     }
 
     public static void reflectDirect(LivingEntity victim, float loss) {
-        if (loss <= 0.0F || !(victim instanceof Player player)
-                || !InhibitorRemains.isActive(player)) {
+        if (loss <= 0.0F || !(victim instanceof ServerPlayer player)
+                || !CounterattackDeterminationEvents.isEquipped(player)) {
             return;
         }
         LivingEntity attacker = LAST_ATTACKER.get(victim.getUUID());
@@ -192,23 +190,7 @@ public final class ForcedDisplacementGuard {
         if (attacker == null || !attacker.isAlive() || attacker == victim) {
             return;
         }
-        reflect(victim, attacker, attacker.damageSources().mobAttack(attacker), loss);
-    }
-
-    private static void reflect(LivingEntity victim, LivingEntity attacker, DamageSource source,
-                                float amount) {
-        if (!victim.isAlive() || !attacker.isAlive()) {
-            return;
-        }
-
-        attacker.invulnerableTime = 0;
-        if (victim.level() instanceof ServerLevel level) {
-            attacker.hurt(TrueDamage.neutralReflect(level),
-                    Math.max(amount, 0.1F));
-        }
-        if (attacker.isAlive() && attacker.getHealth() > attacker.getMaxHealth()) {
-            attacker.setHealth(attacker.getMaxHealth());
-        }
+        CounterattackDeterminationEvents.dealCounterattack(player, attacker, loss);
     }
 
     @SubscribeEvent

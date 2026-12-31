@@ -2,10 +2,12 @@ package com.curiats.iramskr.mixin.guard;
 
 import com.curiats.iramskr.Config;
 import com.curiats.iramskr.compat.PlayerEquipment;
+import com.curiats.iramskr.event.CounterattackDeterminationEvents;
 import com.curiats.iramskr.event.DownedState;
 import com.curiats.iramskr.guard.anchor.AnchorGuardHealth;
 import com.curiats.iramskr.guard.context.ServerHurtContext;
 import com.curiats.iramskr.guard.health.DirectHealthWriteGuard;
+import com.curiats.iramskr.guard.health.HealthProtection;
 import com.curiats.iramskr.mixin.LivingEntityHealthAccessor;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -50,6 +52,19 @@ public abstract class SynchedEntityDataHealthGuardMixin {
             if (!DirectHealthWriteGuard.isAllowed()) {
                 ci.cancel();
             }
+            return;
+        }
+        float currentHealth = player.getHealth();
+        if (currentHealth > 0.0F
+                && (Float.isNaN(proposed) || proposed < currentHealth - 0.0001F)
+                && !ServerHurtContext.inside()
+                && !PlayerEquipment.isPaying(player)
+                && !DirectHealthWriteGuard.isAllowed()
+                && !AnchorGuardHealth.isApplying()
+                && CounterattackDeterminationEvents.absorbDirect(player,
+                        Float.isNaN(proposed) || proposed < 0.0F ? currentHealth : currentHealth - proposed)) {
+            HealthProtection.cancelExpected(player);
+            ci.cancel();
             return;
         }
         if (!Config.EQUIPMENT_SET_ENABLED.get() || !PlayerEquipment.wearingFullSet(player)) {

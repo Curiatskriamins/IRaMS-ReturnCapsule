@@ -104,7 +104,8 @@ public final class SetTooltipEvents {
                 || stack.is(ModItems.POLYCRYSTALLINE_MATRIX_CORE.get())
                 || stack.is(ModItems.FUSION_KERNEL.get())
                 || stack.is(ModItems.STIGMATA_VISCERANATHE.get())
-                || stack.is(ModItems.BROKEN_CRYSTAL.get());
+                || stack.is(ModItems.BROKEN_CRYSTAL.get())
+                || stack.is(ModItems.COUNTERATTACK_DETERMINATION.get());
     }
 
     private static void applyCurioSlots(List<Component> tooltip, boolean fallback) {

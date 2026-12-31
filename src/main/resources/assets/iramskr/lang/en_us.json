@@ -131,6 +131,7 @@
   "item.iramskr.global_steel_beating_center": "Global Steel Beating Center",
   "item.iramskr.stigmata_visceranathe": "Stigmata Visceranathe",
   "item.iramskr.broken_crystal": "Broken Crystal",
+  "item.iramskr.counterattack_determination": "Counterattack Determination",
   "tooltip.iramskr.stigmata_visceranathe.0": "It is a scourge...",
   "tooltip.iramskr.stigmata_visceranathe.1": "§kabc",
   "tooltip.iramskr.stigmata_visceranathe.hatred": "Current Hatred: %s",
@@ -152,5 +153,12 @@
   "tooltip.iramskr.cdcho.ability.0": "A debug item for clearing entities or custom entities.",
   "tooltip.iramskr.cdcho.ability.1": "Be careful: all non-player entities and hitboxes will be removed.",
   "message.iramskr.cdcho.cleared": "Cleared %d entities",
+  "tooltip.iramskr.counterattack_determination.description.0": "When an enemy tries to shatter you with its filthy body",
+  "tooltip.iramskr.counterattack_determination.description.1": "this fragile heart will ward off that harm for you",
+  "tooltip.iramskr.counterattack_determination.description.2": "...and repay it all in full",
+  "tooltip.iramskr.counterattack_determination.description.3": "*This fills you with determination",
+  "tooltip.iramskr.counterattack_determination.detail.0": "When an enemy's attack involves *true damage*, *direct health modification*, or *forced death*,",
+  "tooltip.iramskr.counterattack_determination.detail.1": "Counterattack Determination absorbs and accumulates that damage, multiplies it by its own accumulated damage value, and finally applies the damage to the enemy that harmed you",
+  "tooltip.iramskr.counterattack_determination.detail.2": "The accumulated value resets to zero if no *true damage*, *direct health modification*, or *forced death* is received for 60 seconds",
   "tooltip.iramskr.shift": "Hold shift for more"
 }

@@ -6,10 +6,12 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.curiats.iramskr.IramskrMod;
+import com.curiats.iramskr.compat.CurioAccess;
 import com.curiats.iramskr.guard.motion.VelocityGuard;
 import com.curiats.iramskr.guard.health.DirectHealthWriteGuard;
 import com.curiats.iramskr.mixin.LivingEntityHealthAccessor;
 import com.curiats.iramskr.network.ModNetwork;
+import com.curiats.iramskr.registry.ModItems;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.TickEvent;
@@ -42,6 +44,9 @@ public final class BrokenCrystalEvents {
         long now = player.level().getGameTime();
         Long last = CURIO_TICK.get(id);
         boolean active = last != null && now >= last && now - last <= 2L;
+        if (!active && !CurioAccess.isCuriosLoaded()) {
+            active = CurioAccess.isCarried(player, ModItems.BROKEN_CRYSTAL.get());
+        }
         if (last != null && now - last > 2L) {
             CURIO_TICK.remove(id);
         }
